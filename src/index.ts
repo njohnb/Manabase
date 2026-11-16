@@ -5,12 +5,18 @@ import { createScryfallClient } from "./scryfall/client.ts";
 import { createNodeImageFs, createScryfallImageClient } from "./scryfall/images.ts";
 import { createSpellbookClient } from "./spellbook/client.ts";
 import { registerTools } from "./tools/register.ts";
+import type { Surface } from "./tools/register.ts";
 import { createWizardsClients } from "./wizards/client.ts";
 import { createNodeRulesFs, createRulesStore } from "./rules/store.ts";
 
 // This is the only module allowed to read process.env / process.platform —
 // everything below it is a plain, testable function (MCP-PRD D-03, §3.2).
 const config = resolveConfig(process.env, process.platform);
+
+// The MCPB bundle's manifest sets MANABASE_SURFACE=mcpb; the plugin's .mcp.json sets nothing. On
+// the bundle's surface (the Chat tab) the plugin-only tools are neither registered nor built —
+// card_images' local paths are useless without a shell or the Artifact tool (MCP-PRD CAP-05).
+const surface: Surface = process.env["MANABASE_SURFACE"] === "mcpb" ? "mcpb" : "plugin";
 
 const server = new Server(
   { name: "manabase-mtg", version: APP_VERSION },
@@ -31,14 +37,18 @@ const scryfall = createScryfallClient(config);
 const clients = {
   scryfall,
   // Images come from a second host on its own polite lane, cached under <cacheDir>/images/
-  // (MCP-PRD CAP-05). Nothing is fetched at startup.
-  cardImages: {
-    scryfall,
-    images: createScryfallImageClient(config),
-    imagesBaseUrl: config.scryfallImagesBaseUrl,
-    fs: createNodeImageFs(String(process.pid)),
-    cacheDir: config.cacheDir,
-  },
+  // (MCP-PRD CAP-05). Nothing is fetched at startup. Plugin surface only.
+  ...(surface === "plugin"
+    ? {
+        cardImages: {
+          scryfall,
+          images: createScryfallImageClient(config),
+          imagesBaseUrl: config.scryfallImagesBaseUrl,
+          fs: createNodeImageFs(String(process.pid)),
+          cacheDir: config.cacheDir,
+        },
+      }
+    : {}),
   spellbook: createSpellbookClient(config),
   rules: createRulesStore({
     site: wizards.site,
@@ -53,7 +63,7 @@ const clients = {
 };
 
 // register.ts owns both tools/list and tools/call.
-registerTools(server, clients);
+registerTools(server, clients, surface);
 
 // stdout is the MCP protocol channel — nothing else may write to it.
 await server.connect(new StdioServerTransport());

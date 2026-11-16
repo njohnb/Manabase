@@ -17134,12 +17134,18 @@ async function dispatchCardImages(deps, args) {
   const raw = typeof args === "object" && args !== null && !Array.isArray(args) ? args : {};
   return toolResult(await cardImages(deps, { names: asNames(raw.names) ?? [] }));
 }
-function registerTools(server2, clients2) {
-  server2.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: toolDefinitions }));
-  server2.setRequestHandler(
-    CallToolRequestSchema,
-    async (request) => dispatchToolCall(clients2, request.params.name, request.params.arguments)
-  );
+var PLUGIN_ONLY_TOOL_NAMES = /* @__PURE__ */ new Set([CARD_IMAGES_TOOL_NAME]);
+function toolDefinitionsFor(surface2) {
+  return surface2 === "mcpb" ? toolDefinitions.filter((t) => !PLUGIN_ONLY_TOOL_NAMES.has(t.name)) : toolDefinitions;
+}
+function registerTools(server2, clients2, surface2) {
+  const tools = toolDefinitionsFor(surface2);
+  const registered = new Set(tools.map((t) => t.name));
+  server2.setRequestHandler(ListToolsRequestSchema, async () => ({ tools }));
+  server2.setRequestHandler(CallToolRequestSchema, async (request) => {
+    if (!registered.has(request.params.name)) throw new Error(`Unknown tool: ${request.params.name}`);
+    return dispatchToolCall(clients2, request.params.name, request.params.arguments);
+  });
 }
 
 // src/wizards/client.ts
@@ -17486,6 +17492,7 @@ function createRulesStore(deps) {
 
 // src/index.ts
 var config2 = resolveConfig(process.env, process.platform);
+var surface = process.env["MANABASE_SURFACE"] === "mcpb" ? "mcpb" : "plugin";
 var server = new Server(
   { name: "manabase-mtg", version: APP_VERSION },
   { capabilities: { tools: {} } }
@@ -17495,14 +17502,16 @@ var scryfall = createScryfallClient(config2);
 var clients = {
   scryfall,
   // Images come from a second host on its own polite lane, cached under <cacheDir>/images/
-  // (MCP-PRD CAP-05). Nothing is fetched at startup.
-  cardImages: {
-    scryfall,
-    images: createScryfallImageClient(config2),
-    imagesBaseUrl: config2.scryfallImagesBaseUrl,
-    fs: createNodeImageFs(String(process.pid)),
-    cacheDir: config2.cacheDir
-  },
+  // (MCP-PRD CAP-05). Nothing is fetched at startup. Plugin surface only.
+  ...surface === "plugin" ? {
+    cardImages: {
+      scryfall,
+      images: createScryfallImageClient(config2),
+      imagesBaseUrl: config2.scryfallImagesBaseUrl,
+      fs: createNodeImageFs(String(process.pid)),
+      cacheDir: config2.cacheDir
+    }
+  } : {},
   spellbook: createSpellbookClient(config2),
   rules: createRulesStore({
     site: wizards.site,
@@ -17515,5 +17524,5 @@ var clients = {
     cacheDir: config2.cacheDir
   })
 };
-registerTools(server, clients);
+registerTools(server, clients, surface);
 await server.connect(new StdioServerTransport());

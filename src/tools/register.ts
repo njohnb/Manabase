@@ -507,11 +507,36 @@ async function dispatchCardImages(deps: CardImagesDeps | undefined, args: unknow
   return toolResult(await cardImages(deps, { names: asNames(raw.names) ?? [] }));
 }
 
-/** Installs the two request handlers; both are thin delegations. */
-export function registerTools(server: Server, clients: Clients): void {
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: toolDefinitions }));
+/**
+ * Which distribution started this server (PLUGIN-PRD P-14): the Claude Code plugin, or the MCPB
+ * bundle for the Claude Desktop Chat tab. `index.ts` reads it from the environment the bundle's
+ * manifest sets; nothing below `index.ts` does.
+ */
+export type Surface = "plugin" | "mcpb";
 
-  server.setRequestHandler(CallToolRequestSchema, async (request) =>
-    dispatchToolCall(clients, request.params.name, request.params.arguments),
-  );
+/**
+ * Tools the MCPB surface does not register. `card_images` (MCP-PRD CAP-05) answers with local
+ * file paths for the card-gallery skill to publish; the Chat tab has neither a shell nor the
+ * Artifact tool to use them, so there it would only download images nobody can show.
+ */
+export const PLUGIN_ONLY_TOOL_NAMES: ReadonlySet<string> = new Set([CARD_IMAGES_TOOL_NAME]);
+
+/** The tools `surface` registers, in `toolDefinitions` order. */
+export function toolDefinitionsFor(surface: Surface): typeof toolDefinitions {
+  return surface === "mcpb" ? toolDefinitions.filter((t) => !PLUGIN_ONLY_TOOL_NAMES.has(t.name)) : toolDefinitions;
+}
+
+/**
+ * Installs the two request handlers; both are thin delegations. A tool the surface does not
+ * register is an unknown tool there — the same harness-misuse error `dispatchToolCall` raises.
+ */
+export function registerTools(server: Server, clients: Clients, surface: Surface): void {
+  const tools = toolDefinitionsFor(surface);
+  const registered = new Set(tools.map((t) => t.name));
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools }));
+
+  server.setRequestHandler(CallToolRequestSchema, async (request) => {
+    if (!registered.has(request.params.name)) throw new Error(`Unknown tool: ${request.params.name}`);
+    return dispatchToolCall(clients, request.params.name, request.params.arguments);
+  });
 }

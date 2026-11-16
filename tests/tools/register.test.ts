@@ -9,7 +9,7 @@ import type { CardSearchData } from "../../src/tools/card-search.ts";
 import { cardSearch } from "../../src/tools/card-search.ts";
 import type { ComboSearchData } from "../../src/tools/combo-search.ts";
 import type { ComboFindDeckData } from "../../src/tools/combo-find-deck.ts";
-import { dispatchToolCall, toolDefinitions } from "../../src/tools/register.ts";
+import { dispatchToolCall, registerTools, toolDefinitions, toolDefinitionsFor } from "../../src/tools/register.ts";
 import type { Clients } from "../../src/tools/register.ts";
 import { createRulesStore } from "../../src/rules/store.ts";
 import type { RulesStore } from "../../src/rules/store.ts";
@@ -900,5 +900,41 @@ describe("dispatchToolCall — card_images", () => {
 
     assert.equal(result.isError, true);
     assert.equal(JSON.parse(result.content[0]!.text).error.code, "unexpected");
+  });
+});
+
+describe("registerTools — per-surface registration (code review)", () => {
+  /** A stand-in for the SDK server that records the two handlers registerTools installs. */
+  function fakeServer() {
+    const handlers: Array<(request: unknown) => Promise<unknown>> = [];
+    const server = {
+      setRequestHandler: (_schema: unknown, handler: (request: unknown) => Promise<unknown>) => handlers.push(handler),
+    };
+    return {
+      server: server as unknown as Parameters<typeof registerTools>[0],
+      list: async () =>
+        ((await handlers[0]!({ method: "tools/list" })) as { tools: Array<{ name: string }> }).tools.map((t) => t.name),
+      call: (name: string, args: unknown) => handlers[1]!({ method: "tools/call", params: { name, arguments: args } }),
+    };
+  }
+
+  test("the plugin surface lists every tool, card_images included", async () => {
+    const fake = fakeServer();
+    registerTools(fake.server, makeClients().clients, "plugin");
+    assert.deepEqual(await fake.list(), toolDefinitions.map((t) => t.name));
+    assert.ok((await fake.list()).includes("card_images"));
+  });
+
+  test("the MCPB surface lists every tool except card_images", async () => {
+    const fake = fakeServer();
+    registerTools(fake.server, makeClients().clients, "mcpb");
+    assert.deepEqual(await fake.list(), ["card_search", "combo_search", "combo_find_deck", "card_rulings", "rules_lookup"]);
+    assert.deepEqual(toolDefinitionsFor("mcpb").map((t) => t.name), await fake.list());
+  });
+
+  test("on the MCPB surface a card_images call is an unknown tool, never dispatched", async () => {
+    const fake = fakeServer();
+    registerTools(fake.server, makeClients().clients, "mcpb");
+    await assert.rejects(fake.call("card_images", { names: ["Sol Ring"] }), /Unknown tool: card_images/);
   });
 });
