@@ -11,6 +11,8 @@ import type { ComboFindDeckParams, ComboInclude } from "./combo-find-deck.ts";
 import { MAX_CARDS as MAX_RULINGS_CARDS, cardRulings } from "./card-rulings.ts";
 import { rulesLookup } from "./rules-lookup.ts";
 import type { RulesStore } from "../rules/store.ts";
+import { MAX_IMAGE_CARDS, cardImages } from "./card-images.ts";
+import type { CardImagesDeps } from "./card-images.ts";
 
 /**
  * The tool result shape this slice emits: text-JSON only, no `structuredContent`.
@@ -41,6 +43,11 @@ export interface Clients {
    * call without it is a structured failure.
    */
   rules?: RulesStore;
+  /**
+   * `card_images`' dependencies: the Scryfall API client for names, the image host's own client,
+   * the filesystem and the cache directory (MCP-PRD CAP-05). Optional for the reason `rules` is.
+   */
+  cardImages?: CardImagesDeps;
 }
 
 // (MCP-PRD OQ-01) Deep Scryfall-syntax teaching ships in the plugin's skill, not here —
@@ -202,6 +209,38 @@ const RULES_LOOKUP_INPUT_SCHEMA = {
 } as const;
 
 export const RULES_LOOKUP_TOOL_NAME = "rules_lookup";
+
+// (MCP-PRD CAP-05) Plugin-only: the answer is local file paths, for a skill that publishes them.
+// The description says a missing image lands on the face rather than dropping the card, so the
+// model never reads a short `faces` list as "this card has no image".
+const CARD_IMAGES_DESCRIPTION =
+  "Download full-size Magic: The Gathering card images from Scryfall to a local cache and return " +
+  `their file paths — at most ${MAX_IMAGE_CARDS} distinct card names per call; pass every card a ` +
+  "page needs in one call. Names go in as typed; a `Front // Back` name is looked up by its front " +
+  "face. Each card returns its canonical `name` (plus `requested`, your spelling, only when it " +
+  "differs), `scryfall_id`, " +
+  "`mana_value`, `type_line`, `image_status` (`missing` or `placeholder` means Scryfall has no " +
+  "final image yet), and `faces`: one per face, each with a `file` inside `image_dir`, or an " +
+  "`error` when that image could not be saved — the card is still listed. Images are cached, so a " +
+  "repeat call downloads nothing new. Names Scryfall does not recognize are in " +
+  "`unresolved_cards`; names it matched without a usable id are in `unhandled`. Both are always " +
+  "present.";
+
+const CARD_IMAGES_INPUT_SCHEMA = {
+  type: "object",
+  properties: {
+    names: {
+      type: "array",
+      items: { type: "string" },
+      minItems: 1,
+      maxItems: MAX_IMAGE_CARDS,
+      description: "Card names, one per distinct card. Duplicates are collapsed.",
+    },
+  },
+  required: ["names"],
+} as const;
+
+export const CARD_IMAGES_TOOL_NAME = "card_images";
 export const COMBO_SEARCH_TOOL_NAME = "combo_search";
 export const COMBO_FIND_DECK_TOOL_NAME = "combo_find_deck";
 
@@ -233,6 +272,11 @@ export const toolDefinitions: Array<{ name: string; description: string; inputSc
     name: RULES_LOOKUP_TOOL_NAME,
     description: RULES_LOOKUP_DESCRIPTION,
     inputSchema: RULES_LOOKUP_INPUT_SCHEMA,
+  },
+  {
+    name: CARD_IMAGES_TOOL_NAME,
+    description: CARD_IMAGES_DESCRIPTION,
+    inputSchema: CARD_IMAGES_INPUT_SCHEMA,
   },
 ];
 
@@ -289,6 +333,7 @@ export async function dispatchToolCall(
   if (name === COMBO_FIND_DECK_TOOL_NAME) return dispatchComboFindDeck(clients, args);
   if (name === CARD_RULINGS_TOOL_NAME) return dispatchCardRulings(clients.scryfall, args);
   if (name === RULES_LOOKUP_TOOL_NAME) return dispatchRulesLookup(clients.rules, args);
+  if (name === CARD_IMAGES_TOOL_NAME) return dispatchCardImages(clients.cardImages, args);
   throw new Error(`Unknown tool: ${name}`);
 }
 
@@ -440,6 +485,23 @@ async function dispatchCardRulings(client: HttpClient, args: unknown): Promise<T
       ? (args as Record<string, unknown>)
       : {};
   return toolResult(await cardRulings(client, { cards: asNames(raw.cards) ?? [] }));
+}
+
+/**
+ * `card_images` reaches Scryfall's API (names) and its image host, through its own dependencies.
+ * A non-array `names` arrives as an empty list, where the one message describing a valid call lives.
+ */
+async function dispatchCardImages(deps: CardImagesDeps | undefined, args: unknown): Promise<ToolCallResult> {
+  if (deps === undefined) {
+    return errorResult({
+      error: { code: "unexpected", message: "card_images is not configured in this server build." },
+    });
+  }
+  const raw =
+    typeof args === "object" && args !== null && !Array.isArray(args)
+      ? (args as Record<string, unknown>)
+      : {};
+  return toolResult(await cardImages(deps, { names: asNames(raw.names) ?? [] }));
 }
 
 /** Installs the two request handlers; both are thin delegations. */

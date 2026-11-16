@@ -123,8 +123,21 @@ describe("resolveNames — batching at 75", () => {
     const result = await resolveNames(client, []);
 
     assert.equal(result.ok, true);
-    assert.deepEqual(result.ok && result.value, { resolved: [], unresolved: [], cards: [], unhandled: [] });
+    assert.deepEqual(result.ok && result.value, { resolved: [], unresolved: [], cards: [], unhandled: [], objects: [] });
     assert.equal(calls.length, 0);
+  });
+});
+
+describe("resolveNames — the matched card objects", () => {
+  test("every matched card object is returned whole, in response order, for readers needing more than a handle", async () => {
+    const { client } = scriptedClient([{ ok: true, value: collectionNotFound }]);
+
+    const result = await resolveNames(client, ["Demonic Consultation", "Thassa's Oracle", "Zzzz Not A Real Card 9999"]);
+
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.deepEqual(result.value.objects.map((card) => card.name), ["Demonic Consultation", "Thassa's Oracle"]);
+    assert.equal(result.value.objects[1]!.type_line, "Creature — Merfolk Wizard");
   });
 });
 

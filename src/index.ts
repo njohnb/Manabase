@@ -2,6 +2,7 @@ import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { APP_VERSION, resolveConfig } from "./config.ts";
 import { createScryfallClient } from "./scryfall/client.ts";
+import { createNodeImageFs, createScryfallImageClient } from "./scryfall/images.ts";
 import { createSpellbookClient } from "./spellbook/client.ts";
 import { registerTools } from "./tools/register.ts";
 import { createWizardsClients } from "./wizards/client.ts";
@@ -23,8 +24,21 @@ const server = new Server(
 // Nothing is fetched here: the rules download on the first `rules_lookup` call, never at startup.
 const wizards = createWizardsClients(config);
 
+// One Scryfall API client, shared: `card_images` resolves names on the same card lane every other
+// card call queues on, so two tools together cannot exceed 2/second (MCP-PRD §3.4).
+const scryfall = createScryfallClient(config);
+
 const clients = {
-  scryfall: createScryfallClient(config),
+  scryfall,
+  // Images come from a second host on its own polite lane, cached under <cacheDir>/images/
+  // (MCP-PRD CAP-05). Nothing is fetched at startup.
+  cardImages: {
+    scryfall,
+    images: createScryfallImageClient(config),
+    imagesBaseUrl: config.scryfallImagesBaseUrl,
+    fs: createNodeImageFs(String(process.pid)),
+    cacheDir: config.cacheDir,
+  },
   spellbook: createSpellbookClient(config),
   rules: createRulesStore({
     site: wizards.site,

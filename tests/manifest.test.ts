@@ -20,8 +20,36 @@ const pkg = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url), "utf8"),
 ) as { version: string };
 
+/**
+ * Registered tools DELIBERATELY absent from the bundle, each named with its reason. Nothing else
+ * may differ: the drift checks below compare everything not listed here.
+ *
+ * `card_images` (MCP-PRD CAP-05) returns local file paths for the card-gallery skill to publish
+ * from. The Chat tab — the bundle's only surface — has neither a shell nor the Artifact tool, so
+ * the paths would be useless there. It is plugin-only.
+ */
+const PLUGIN_ONLY_TOOLS: ReadonlyMap<string, string> = new Map([
+  ["card_images", "returns local file paths; the Chat tab has no shell or Artifact tool to use them"],
+]);
+
+describe("the plugin-only exemption is exact", () => {
+  test("every exempted tool is registered, and none is declared in the manifest", () => {
+    const registeredNames = new Set(toolDefinitions.map((t) => t.name));
+    for (const name of PLUGIN_ONLY_TOOLS.keys()) {
+      assert.ok(registeredNames.has(name), `exempted tool is not registered: ${name}`);
+      assert.ok(!manifest.tools.some((t) => t.name === name), `plugin-only tool is in the manifest: ${name}`);
+    }
+  });
+
+  test("the exemption names card_images and nothing else", () => {
+    assert.deepEqual([...PLUGIN_ONLY_TOOLS.keys()], ["card_images"]);
+  });
+});
+
 describe("mcpb/manifest.json tools vs register.ts", () => {
-  const registered = new Set(toolDefinitions.map((t) => t.name));
+  const registered = new Set(
+    toolDefinitions.map((t) => t.name).filter((name) => !PLUGIN_ONLY_TOOLS.has(name)),
+  );
   const declared = new Set(manifest.tools.map((t) => t.name));
 
   // Set equality in BOTH directions, never a count — so a tool added on either side without the
@@ -46,7 +74,7 @@ describe("mcpb/manifest.json tools vs register.ts", () => {
   // names-only check would let Desktop keep rendering the old capability.
   test("every declared tool carries its registered description verbatim", () => {
     const declaredTools = manifest.tools as Array<{ name: string; description?: string }>;
-    for (const tool of toolDefinitions) {
+    for (const tool of toolDefinitions.filter((t) => !PLUGIN_ONLY_TOOLS.has(t.name))) {
       const entry = declaredTools.find((t) => t.name === tool.name);
       assert.equal(entry?.description, tool.description, `manifest description drifted: ${tool.name}`);
     }

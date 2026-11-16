@@ -10,6 +10,7 @@ const config: Config = {
   userAgent: USER_AGENT,
   cacheDir: "unused",
   scryfallBaseUrl: "https://scryfall.test",
+  scryfallImagesBaseUrl: "https://images.scryfall.test",
   spellbookBaseUrl: "https://spellbook.test",
   wizardsSiteBaseUrl: "https://site.wizards.test",
   wizardsMediaBaseUrl: "https://media.wizards.test",

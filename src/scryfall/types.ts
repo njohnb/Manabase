@@ -20,6 +20,16 @@ export interface ScryfallCardFace {
   power?: string;
   toughness?: string;
   loyalty?: string;
+  /** On each face of a multi-faced card, which then has NO top-level `image_uris` (MCP-PRD §4.1.4). */
+  image_uris?: ScryfallImageUris;
+}
+
+/**
+ * Only the one format read: `display`, the 672×936 WebP (MCP-PRD §4.1.4, addendum 2026-11-15).
+ * The URI is used exactly as served — never assembled from a card `id`.
+ */
+export interface ScryfallImageUris {
+  display?: string;
 }
 
 export interface ScryfallCard {
@@ -48,6 +58,10 @@ export interface ScryfallCard {
   legalities: Record<string, string>;
   prices: ScryfallPrices;
   card_faces?: ScryfallCardFace[];
+  /** Absent on a multi-faced card, whose faces carry their own (MCP-PRD §4.1.4). */
+  image_uris?: ScryfallImageUris;
+  /** `missing` | `placeholder` | `lowres` | `highres_scan`, documented; passed through verbatim. */
+  image_status?: string;
 }
 
 export interface ScryfallList {
