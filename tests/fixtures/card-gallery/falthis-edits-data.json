@@ -1,0 +1,1915 @@
+{
+  "schema": 1,
+  "kind": "deck",
+  "title": "Falthis, Shadowcat Familiar & Tana, the Bloodsower",
+  "generated": "2026-11-15",
+  "decks": [
+    {
+      "name": "Falthis, Shadowcat Familiar & Tana, the Bloodsower",
+      "stated_total": 100,
+      "cards": [
+        {
+          "name": "Falthis, Shadowcat Familiar",
+          "quantity": 1,
+          "role": "Commanders",
+          "commander": true
+        },
+        {
+          "name": "Tana, the Bloodsower",
+          "quantity": 1,
+          "role": "Commanders",
+          "commander": true
+        },
+        {
+          "name": "Sol Ring",
+          "quantity": 1,
+          "role": "Ramp"
+        },
+        {
+          "name": "Arcane Signet",
+          "quantity": 1,
+          "role": "Ramp"
+        },
+        {
+          "name": "Commander's Sphere",
+          "quantity": 1,
+          "role": "Ramp"
+        },
+        {
+          "name": "Cultivate",
+          "quantity": 1,
+          "role": "Ramp"
+        },
+        {
+          "name": "Kodama's Reach",
+          "quantity": 1,
+          "role": "Ramp"
+        },
+        {
+          "name": "Farseek",
+          "quantity": 1,
+          "role": "Ramp"
+        },
+        {
+          "name": "Yavimaya Elder",
+          "quantity": 1,
+          "role": "Ramp"
+        },
+        {
+          "name": "Deathbloom Gardener",
+          "quantity": 1,
+          "role": "Ramp"
+        },
+        {
+          "name": "Garruk's Uprising",
+          "quantity": 1,
+          "role": "Card Draw"
+        },
+        {
+          "name": "Colossal Majesty",
+          "quantity": 1,
+          "role": "Card Draw"
+        },
+        {
+          "name": "Elemental Bond",
+          "quantity": 1,
+          "role": "Card Draw"
+        },
+        {
+          "name": "Ohran Frostfang",
+          "quantity": 1,
+          "role": "Card Draw"
+        },
+        {
+          "name": "Toski, Bearer of Secrets",
+          "quantity": 1,
+          "role": "Card Draw"
+        },
+        {
+          "name": "Return of the Wildspeaker",
+          "quantity": 1,
+          "role": "Card Draw"
+        },
+        {
+          "name": "Rishkar's Expertise",
+          "quantity": 1,
+          "role": "Card Draw"
+        },
+        {
+          "name": "Guardian Project",
+          "quantity": 1,
+          "role": "Card Draw"
+        },
+        {
+          "name": "Beast Within",
+          "quantity": 1,
+          "role": "Removal & Interaction"
+        },
+        {
+          "name": "Terminate",
+          "quantity": 1,
+          "role": "Removal & Interaction"
+        },
+        {
+          "name": "Bedevil",
+          "quantity": 1,
+          "role": "Removal & Interaction"
+        },
+        {
+          "name": "Bite Down",
+          "quantity": 1,
+          "role": "Removal & Interaction"
+        },
+        {
+          "name": "Master's Rebuke",
+          "quantity": 1,
+          "role": "Removal & Interaction"
+        },
+        {
+          "name": "Abyssal Hunter",
+          "quantity": 1,
+          "role": "Removal & Interaction"
+        },
+        {
+          "name": "Burning Anger",
+          "quantity": 1,
+          "role": "Removal & Interaction"
+        },
+        {
+          "name": "Vhati il-Dal",
+          "quantity": 1,
+          "role": "Removal & Interaction"
+        },
+        {
+          "name": "Acidic Slime",
+          "quantity": 1,
+          "role": "Removal & Interaction"
+        },
+        {
+          "name": "Binding the Old Gods",
+          "quantity": 1,
+          "role": "Removal & Interaction"
+        },
+        {
+          "name": "Heroic Intervention",
+          "quantity": 1,
+          "role": "Protection"
+        },
+        {
+          "name": "Snakeskin Veil",
+          "quantity": 1,
+          "role": "Protection"
+        },
+        {
+          "name": "Basilisk Collar",
+          "quantity": 1,
+          "role": "Deathtouch, Trample, Force-Block & Damage Payoffs"
+        },
+        {
+          "name": "Bow of Nylea",
+          "quantity": 1,
+          "role": "Deathtouch, Trample, Force-Block & Damage Payoffs"
+        },
+        {
+          "name": "Nylea, God of the Hunt",
+          "quantity": 1,
+          "role": "Deathtouch, Trample, Force-Block & Damage Payoffs"
+        },
+        {
+          "name": "Fireshrieker",
+          "quantity": 1,
+          "role": "Deathtouch, Trample, Force-Block & Damage Payoffs"
+        },
+        {
+          "name": "Chariot of Victory",
+          "quantity": 1,
+          "role": "Deathtouch, Trample, Force-Block & Damage Payoffs"
+        },
+        {
+          "name": "Power Fist",
+          "quantity": 1,
+          "role": "Deathtouch, Trample, Force-Block & Damage Payoffs"
+        },
+        {
+          "name": "Scepter of Celebration",
+          "quantity": 1,
+          "role": "Deathtouch, Trample, Force-Block & Damage Payoffs"
+        },
+        {
+          "name": "Bladebrand",
+          "quantity": 1,
+          "role": "Deathtouch, Trample, Force-Block & Damage Payoffs"
+        },
+        {
+          "name": "Nemesis Mask",
+          "quantity": 1,
+          "role": "Deathtouch, Trample, Force-Block & Damage Payoffs"
+        },
+        {
+          "name": "Gratuitous Violence",
+          "quantity": 1,
+          "role": "Deathtouch, Trample, Force-Block & Damage Payoffs"
+        },
+        {
+          "name": "Fiery Emancipation",
+          "quantity": 1,
+          "role": "Deathtouch, Trample, Force-Block & Damage Payoffs"
+        },
+        {
+          "name": "Bloodletter of Aclazotz",
+          "quantity": 1,
+          "role": "Deathtouch, Trample, Force-Block & Damage Payoffs"
+        },
+        {
+          "name": "Aphelia, Viper Whisperer",
+          "quantity": 1,
+          "role": "Creatures: Threats & Synergy"
+        },
+        {
+          "name": "Tervigon",
+          "quantity": 1,
+          "role": "Creatures: Threats & Synergy"
+        },
+        {
+          "name": "Cryptborn Horror",
+          "quantity": 1,
+          "role": "Creatures: Threats & Synergy"
+        },
+        {
+          "name": "Ashroot Animist",
+          "quantity": 1,
+          "role": "Creatures: Threats & Synergy"
+        },
+        {
+          "name": "Aveline de Grandpré",
+          "quantity": 1,
+          "role": "Creatures: Threats & Synergy"
+        },
+        {
+          "name": "Axebane Ferox",
+          "quantity": 1,
+          "role": "Creatures: Threats & Synergy"
+        },
+        {
+          "name": "Bone Picker",
+          "quantity": 1,
+          "role": "Creatures: Threats & Synergy"
+        },
+        {
+          "name": "Brawn",
+          "quantity": 1,
+          "role": "Creatures: Threats & Synergy"
+        },
+        {
+          "name": "Goblin Sharpshooter",
+          "quantity": 1,
+          "role": "Creatures: Threats & Synergy"
+        },
+        {
+          "name": "Doomskar Warrior",
+          "quantity": 1,
+          "role": "Creatures: Threats & Synergy"
+        },
+        {
+          "name": "Archpriest of Shadows",
+          "quantity": 1,
+          "role": "Creatures: Threats & Synergy"
+        },
+        {
+          "name": "Maha, Its Feathers Night",
+          "quantity": 1,
+          "role": "Creatures: Threats & Synergy"
+        },
+        {
+          "name": "Quartzwood Crasher",
+          "quantity": 1,
+          "role": "Creatures: Threats & Synergy"
+        },
+        {
+          "name": "Archetype of Finality",
+          "quantity": 1,
+          "role": "Creatures: Threats & Synergy"
+        },
+        {
+          "name": "Conclave Sledge-Captain",
+          "quantity": 1,
+          "role": "Creatures: Threats & Synergy"
+        },
+        {
+          "name": "Deathbringer Thoctar",
+          "quantity": 1,
+          "role": "Creatures: Threats & Synergy"
+        },
+        {
+          "name": "Giant Adephage",
+          "quantity": 1,
+          "role": "Creatures: Threats & Synergy"
+        },
+        {
+          "name": "Ghalta, Primal Hunger",
+          "quantity": 1,
+          "role": "Creatures: Threats & Synergy"
+        },
+        {
+          "name": "Ochran Assassin",
+          "quantity": 1,
+          "role": "Creatures: Threats & Synergy"
+        },
+        {
+          "name": "Neyith of the Dire Hunt",
+          "quantity": 1,
+          "role": "Creatures: Threats & Synergy"
+        },
+        {
+          "name": "Command Tower",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Exotic Orchard",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Path of Ancestry",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Ziatora's Proving Ground",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Dragonskull Summit",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Haunted Ridge",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Rootbound Crag",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Woodland Cemetery",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Deathcap Glade",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Golgari Rot Farm",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Gruul Turf",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Rakdos Carnarium",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Thriving Bluff",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Thriving Grove",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Thriving Moor",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Riveteers Overlook",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Ash Barrens",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Evolving Wilds",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Terramorphic Expanse",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Blighted Woodland",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Rogue's Passage",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Kessig Wolf Run",
+          "quantity": 1,
+          "role": "Lands"
+        },
+        {
+          "name": "Forest",
+          "quantity": 10,
+          "role": "Lands"
+        },
+        {
+          "name": "Swamp",
+          "quantity": 3,
+          "role": "Lands"
+        },
+        {
+          "name": "Mountain",
+          "quantity": 3,
+          "role": "Lands"
+        }
+      ],
+      "edits": [
+        {
+          "title": "Changes from the original list",
+          "date": null,
+          "swaps": [
+            {
+              "out": "Nyxborn Hydra",
+              "in": "Garruk's Uprising"
+            },
+            {
+              "out": "Assassin Initiate",
+              "in": "Colossal Majesty"
+            },
+            {
+              "out": "Baleful Eidolon",
+              "in": "Elemental Bond"
+            },
+            {
+              "out": "Gorgon's Head",
+              "in": "Ohran Frostfang"
+            },
+            {
+              "out": "Quietus Spike",
+              "in": "Gratuitous Violence"
+            },
+            {
+              "out": "Aberrant",
+              "in": "Cultivate"
+            },
+            {
+              "out": "Commando Raid",
+              "in": "Farseek"
+            },
+            {
+              "out": "Backlash",
+              "in": "Beast Within"
+            },
+            {
+              "out": "Battle-Rage Blessing",
+              "in": "Terminate"
+            },
+            {
+              "out": "Rune of Mortality",
+              "in": "Fireshrieker"
+            },
+            {
+              "out": "Bronzeplate Boar",
+              "in": "Return of the Wildspeaker"
+            },
+            {
+              "out": "Dreamstealer",
+              "in": "Toski, Bearer of Secrets"
+            },
+            {
+              "out": "Ghoulish Impetus",
+              "in": "Rishkar's Expertise"
+            },
+            {
+              "out": "Mimic Vat",
+              "in": "Kodama's Reach"
+            },
+            {
+              "out": "Aspect of Gorgon",
+              "in": "Bedevil"
+            },
+            {
+              "out": "Ezuri's Brigade",
+              "in": "Snakeskin Veil"
+            },
+            {
+              "out": "Silvos, Rogue Elemental",
+              "in": "Bloodletter of Aclazotz"
+            },
+            {
+              "out": "Goldvein Hydra",
+              "in": "Fiery Emancipation"
+            },
+            {
+              "out": "Haunted Cloak",
+              "in": "Heroic Intervention"
+            },
+            {
+              "out": "Ambush Viper",
+              "in": "Guardian Project"
+            }
+          ]
+        },
+        {
+          "title": "Synergy pass",
+          "date": "2026-09-09",
+          "note": "sharpen deathtouch+trample, add a force-block package",
+          "swaps": [
+            {
+              "out": "Rabid Bite",
+              "in": "Nylea, God of the Hunt",
+              "reason": "team-wide TRAMPLE anthem — the bottleneck fix"
+            },
+            {
+              "out": "Hunter's Blowgun",
+              "in": "Ochran Assassin",
+              "reason": "deathtouch + forces all creatures to block it"
+            },
+            {
+              "out": "Fall of the Hammer",
+              "in": "Nemesis Mask",
+              "reason": "equip: all creatures able to block it must do so"
+            },
+            {
+              "out": "Soul's Fire",
+              "in": "Neyith of the Dire Hunt",
+              "reason": "force-block + draws cards on fight/block"
+            }
+          ]
+        },
+        {
+          "title": "Manabase pass",
+          "date": "2026-09-09",
+          "note": "more multicolor fixing; NO life-payment lands, NO filter (\"pay 1 for 2\") lands",
+          "cut": [
+            {
+              "name": "Cliffgate",
+              "quantity": 1
+            }
+          ],
+          "quantities": [
+            {
+              "name": "Forest",
+              "from": 16,
+              "to": 10
+            },
+            {
+              "name": "Swamp",
+              "from": 6,
+              "to": 3
+            },
+            {
+              "name": "Mountain",
+              "from": 2,
+              "to": 3
+            }
+          ],
+          "added": [
+            {
+              "name": "Ziatora's Proving Ground",
+              "quantity": 1,
+              "reason": "BRG triome"
+            },
+            {
+              "name": "Dragonskull Summit",
+              "quantity": 1,
+              "reason": "B/R"
+            },
+            {
+              "name": "Haunted Ridge",
+              "quantity": 1,
+              "reason": "B/R"
+            },
+            {
+              "name": "Rootbound Crag",
+              "quantity": 1,
+              "reason": "R/G"
+            },
+            {
+              "name": "Woodland Cemetery",
+              "quantity": 1,
+              "reason": "B/G"
+            },
+            {
+              "name": "Deathcap Glade",
+              "quantity": 1,
+              "reason": "B/G"
+            },
+            {
+              "name": "Path of Ancestry",
+              "quantity": 1,
+              "reason": "any Jund + scry"
+            },
+            {
+              "name": "Rogue's Passage",
+              "quantity": 1,
+              "reason": "unblockable finisher"
+            },
+            {
+              "name": "Kessig Wolf Run",
+              "quantity": 1,
+              "reason": "R/G: +X/+0 & trample mana sink"
+            }
+          ]
+        },
+        {
+          "title": "Pinger-combo pass",
+          "date": "2026-09-09",
+          "note": "deathtouch + repeatable ping = board control",
+          "swaps": [
+            {
+              "out": "Deathgaze Cockatrice",
+              "in": "Goblin Sharpshooter",
+              "reason": "untaps on any creature death; deathtouch = board wipe"
+            },
+            {
+              "out": "Borborygmos",
+              "in": "Deathbringer Thoctar",
+              "reason": "gains a counter per death; spend it to ping"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cards": {
+    "Aberrant": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000001",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Aberrant"
+        }
+      ]
+    },
+    "Abyssal Hunter": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000002",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Abyssal Hunter"
+        }
+      ]
+    },
+    "Acidic Slime": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000003",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Acidic Slime"
+        }
+      ]
+    },
+    "Ambush Viper": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000004",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Ambush Viper"
+        }
+      ]
+    },
+    "Aphelia, Viper Whisperer": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000005",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Aphelia, Viper Whisperer"
+        }
+      ]
+    },
+    "Arcane Signet": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000006",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Arcane Signet"
+        }
+      ]
+    },
+    "Archetype of Finality": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000007",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Archetype of Finality"
+        }
+      ]
+    },
+    "Archpriest of Shadows": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000008",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Archpriest of Shadows"
+        }
+      ]
+    },
+    "Ash Barrens": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000009",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Ash Barrens"
+        }
+      ]
+    },
+    "Ashroot Animist": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000010",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Ashroot Animist"
+        }
+      ]
+    },
+    "Aspect of Gorgon": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000011",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Aspect of Gorgon"
+        }
+      ]
+    },
+    "Assassin Initiate": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000012",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Assassin Initiate"
+        }
+      ]
+    },
+    "Aveline de Grandpré": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000013",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Aveline de Grandpré"
+        }
+      ]
+    },
+    "Axebane Ferox": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000014",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Axebane Ferox"
+        }
+      ]
+    },
+    "Backlash": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000015",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Backlash"
+        }
+      ]
+    },
+    "Baleful Eidolon": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000016",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Baleful Eidolon"
+        }
+      ]
+    },
+    "Basilisk Collar": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000017",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Basilisk Collar"
+        }
+      ]
+    },
+    "Battle-Rage Blessing": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000018",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Battle-Rage Blessing"
+        }
+      ]
+    },
+    "Beast Within": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000019",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Beast Within"
+        }
+      ]
+    },
+    "Bedevil": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000020",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Bedevil"
+        }
+      ]
+    },
+    "Binding the Old Gods": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000021",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Binding the Old Gods"
+        }
+      ]
+    },
+    "Bite Down": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000022",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Bite Down"
+        }
+      ]
+    },
+    "Bladebrand": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000023",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Bladebrand"
+        }
+      ]
+    },
+    "Blighted Woodland": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000024",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Blighted Woodland"
+        }
+      ]
+    },
+    "Bloodletter of Aclazotz": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000025",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Bloodletter of Aclazotz"
+        }
+      ]
+    },
+    "Bone Picker": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000026",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Bone Picker"
+        }
+      ]
+    },
+    "Borborygmos": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000027",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Borborygmos"
+        }
+      ]
+    },
+    "Bow of Nylea": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000028",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Bow of Nylea"
+        }
+      ]
+    },
+    "Brawn": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000029",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Brawn"
+        }
+      ]
+    },
+    "Bronzeplate Boar": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000030",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Bronzeplate Boar"
+        }
+      ]
+    },
+    "Burning Anger": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000031",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Burning Anger"
+        }
+      ]
+    },
+    "Chariot of Victory": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000032",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Chariot of Victory"
+        }
+      ]
+    },
+    "Cliffgate": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000033",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Cliffgate"
+        }
+      ]
+    },
+    "Colossal Majesty": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000034",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Colossal Majesty"
+        }
+      ]
+    },
+    "Command Tower": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000035",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Command Tower"
+        }
+      ]
+    },
+    "Commander's Sphere": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000036",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Commander's Sphere"
+        }
+      ]
+    },
+    "Commando Raid": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000037",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Commando Raid"
+        }
+      ]
+    },
+    "Conclave Sledge-Captain": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000038",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Conclave Sledge-Captain"
+        }
+      ]
+    },
+    "Cryptborn Horror": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000039",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Cryptborn Horror"
+        }
+      ]
+    },
+    "Cultivate": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000040",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Cultivate"
+        }
+      ]
+    },
+    "Deathbloom Gardener": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000041",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Deathbloom Gardener"
+        }
+      ]
+    },
+    "Deathbringer Thoctar": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000042",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Deathbringer Thoctar"
+        }
+      ]
+    },
+    "Deathcap Glade": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000043",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Deathcap Glade"
+        }
+      ]
+    },
+    "Deathgaze Cockatrice": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000044",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Deathgaze Cockatrice"
+        }
+      ]
+    },
+    "Doomskar Warrior": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000045",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Doomskar Warrior"
+        }
+      ]
+    },
+    "Dragonskull Summit": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000046",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Dragonskull Summit"
+        }
+      ]
+    },
+    "Dreamstealer": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000047",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Dreamstealer"
+        }
+      ]
+    },
+    "Elemental Bond": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000048",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Elemental Bond"
+        }
+      ]
+    },
+    "Evolving Wilds": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000049",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Evolving Wilds"
+        }
+      ]
+    },
+    "Exotic Orchard": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000050",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Exotic Orchard"
+        }
+      ]
+    },
+    "Ezuri's Brigade": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000051",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Ezuri's Brigade"
+        }
+      ]
+    },
+    "Fall of the Hammer": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000052",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Fall of the Hammer"
+        }
+      ]
+    },
+    "Falthis, Shadowcat Familiar": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000053",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Falthis, Shadowcat Familiar"
+        }
+      ]
+    },
+    "Farseek": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000054",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Farseek"
+        }
+      ]
+    },
+    "Fiery Emancipation": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000055",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Fiery Emancipation"
+        }
+      ]
+    },
+    "Fireshrieker": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000056",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Fireshrieker"
+        }
+      ]
+    },
+    "Forest": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000057",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Forest"
+        }
+      ]
+    },
+    "Garruk's Uprising": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000058",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Garruk's Uprising"
+        }
+      ]
+    },
+    "Ghalta, Primal Hunger": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000059",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Ghalta, Primal Hunger"
+        }
+      ]
+    },
+    "Ghoulish Impetus": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000060",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Ghoulish Impetus"
+        }
+      ]
+    },
+    "Giant Adephage": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000061",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Giant Adephage"
+        }
+      ]
+    },
+    "Goblin Sharpshooter": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000062",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Goblin Sharpshooter"
+        }
+      ]
+    },
+    "Goldvein Hydra": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000063",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Goldvein Hydra"
+        }
+      ]
+    },
+    "Golgari Rot Farm": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000064",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Golgari Rot Farm"
+        }
+      ]
+    },
+    "Gorgon's Head": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000065",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Gorgon's Head"
+        }
+      ]
+    },
+    "Gratuitous Violence": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000066",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Gratuitous Violence"
+        }
+      ]
+    },
+    "Gruul Turf": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000067",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Gruul Turf"
+        }
+      ]
+    },
+    "Guardian Project": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000068",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Guardian Project"
+        }
+      ]
+    },
+    "Haunted Cloak": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000069",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Haunted Cloak"
+        }
+      ]
+    },
+    "Haunted Ridge": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000070",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Haunted Ridge"
+        }
+      ]
+    },
+    "Heroic Intervention": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000071",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Heroic Intervention"
+        }
+      ]
+    },
+    "Hunter's Blowgun": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000072",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Hunter's Blowgun"
+        }
+      ]
+    },
+    "Kessig Wolf Run": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000073",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Kessig Wolf Run"
+        }
+      ]
+    },
+    "Kodama's Reach": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000074",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Kodama's Reach"
+        }
+      ]
+    },
+    "Maha, Its Feathers Night": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000075",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Maha, Its Feathers Night"
+        }
+      ]
+    },
+    "Master's Rebuke": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000076",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Master's Rebuke"
+        }
+      ]
+    },
+    "Mimic Vat": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000077",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Mimic Vat"
+        }
+      ]
+    },
+    "Mountain": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000078",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Mountain"
+        }
+      ]
+    },
+    "Nemesis Mask": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000079",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Nemesis Mask"
+        }
+      ]
+    },
+    "Neyith of the Dire Hunt": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000080",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Neyith of the Dire Hunt"
+        }
+      ]
+    },
+    "Nylea, God of the Hunt": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000081",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Nylea, God of the Hunt"
+        }
+      ]
+    },
+    "Nyxborn Hydra": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000082",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Nyxborn Hydra"
+        }
+      ]
+    },
+    "Ochran Assassin": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000083",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Ochran Assassin"
+        }
+      ]
+    },
+    "Ohran Frostfang": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000084",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Ohran Frostfang"
+        }
+      ]
+    },
+    "Path of Ancestry": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000085",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Path of Ancestry"
+        }
+      ]
+    },
+    "Power Fist": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000086",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Power Fist"
+        }
+      ]
+    },
+    "Quartzwood Crasher": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000087",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Quartzwood Crasher"
+        }
+      ]
+    },
+    "Quietus Spike": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000088",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Quietus Spike"
+        }
+      ]
+    },
+    "Rabid Bite": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000089",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Rabid Bite"
+        }
+      ]
+    },
+    "Rakdos Carnarium": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000090",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Rakdos Carnarium"
+        }
+      ]
+    },
+    "Return of the Wildspeaker": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000091",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Return of the Wildspeaker"
+        }
+      ]
+    },
+    "Rishkar's Expertise": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000092",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Rishkar's Expertise"
+        }
+      ]
+    },
+    "Riveteers Overlook": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000093",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Riveteers Overlook"
+        }
+      ]
+    },
+    "Rogue's Passage": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000094",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Rogue's Passage"
+        }
+      ]
+    },
+    "Rootbound Crag": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000095",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Rootbound Crag"
+        }
+      ]
+    },
+    "Rune of Mortality": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000096",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Rune of Mortality"
+        }
+      ]
+    },
+    "Scepter of Celebration": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000097",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Scepter of Celebration"
+        }
+      ]
+    },
+    "Silvos, Rogue Elemental": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000098",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Silvos, Rogue Elemental"
+        }
+      ]
+    },
+    "Snakeskin Veil": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000099",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Snakeskin Veil"
+        }
+      ]
+    },
+    "Sol Ring": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000100",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Sol Ring"
+        }
+      ]
+    },
+    "Soul's Fire": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000101",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Soul's Fire"
+        }
+      ]
+    },
+    "Swamp": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000102",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Swamp"
+        }
+      ]
+    },
+    "Tana, the Bloodsower": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000103",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Tana, the Bloodsower"
+        }
+      ]
+    },
+    "Terminate": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000104",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Terminate"
+        }
+      ]
+    },
+    "Terramorphic Expanse": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000105",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Terramorphic Expanse"
+        }
+      ]
+    },
+    "Tervigon": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000106",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Tervigon"
+        }
+      ]
+    },
+    "Thriving Bluff": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000107",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Thriving Bluff"
+        }
+      ]
+    },
+    "Thriving Grove": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000108",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Thriving Grove"
+        }
+      ]
+    },
+    "Thriving Moor": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000109",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Thriving Moor"
+        }
+      ]
+    },
+    "Toski, Bearer of Secrets": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000110",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Toski, Bearer of Secrets"
+        }
+      ]
+    },
+    "Vhati il-Dal": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000111",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Vhati il-Dal"
+        }
+      ]
+    },
+    "Woodland Cemetery": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000112",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Woodland Cemetery"
+        }
+      ]
+    },
+    "Yavimaya Elder": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000113",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Yavimaya Elder"
+        }
+      ]
+    },
+    "Ziatora's Proving Ground": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000114",
+      "mana_value": null,
+      "type_line": null,
+      "image_status": null,
+      "faces": [
+        {
+          "name": "Ziatora's Proving Ground"
+        }
+      ]
+    }
+  },
+  "not_found": []
+}

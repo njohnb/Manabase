@@ -23,6 +23,7 @@ memory.
 | `name` | string | yes | The deck name. |
 | `stated_total` | integer or `null` | yes | The card count the source itself states ("100 cards", "IMPORT LIST (100 cards)"). `null` when the source states none. Never computed by you — the page computes its own total and compares. |
 | `cards` | array | yes | One entry per line of the deck: `{ name, quantity, role?, commander? }`. |
+| `edits` | array | no | The deck's edit passes, oldest first (see "Edit passes" below). |
 
 Each entry:
 
@@ -52,7 +53,41 @@ Copied from the card images tool's entry for that card:
 out while the image is not uploaded yet, or when the tool returned an `error` for that face; the
 page then shows a labeled stand-in in its place. Two or more faces give the card a flip control.
 
+## Edit passes — `decks[0].edits`
+
+Optional, and additive: `schema` stays `1`. Leave it out when the deck has no edit history; the
+page then shows no Edits tab. When present, it is an array of passes **oldest first**, in the order
+the changes happened (the source's order when it gives no other). The page reverses it, so the
+newest pass shows first and an undated pass keeps its place among the others.
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `title` | string | yes | The pass's name as the source gives it (`Synergy pass`, `Changes from the original list`). Your own label only when it has none (`Before/after diff`). |
+| `date` | `YYYY-MM-DD` or `null` | yes | The date the source states. `null` when it states none; the page labels the pass undated. Never guessed. |
+| `note` | string | no | The pass's own one-line purpose, as written (`sharpen deathtouch+trample, add a force-block package`). |
+| `swaps` | array | no | Paired changes: `{ out, in, reason?, out_role?, in_role? }`. |
+| `added` | array | no | Cards added with no pair: `{ name, quantity, reason?, role? }`. |
+| `cut` | array | no | Cards cut with no pair: `{ name, quantity, reason?, role? }`. |
+| `quantities` | array | no | Count changes to a card that stays: `{ name, from, to, reason?, role? }` (`Forest` 16 → 10). |
+| `other` | array of strings | no | Any change none of the above can hold, **quoted as written**. |
+
+A pass records at least one change. Every rule:
+
+- `out`, `in` and every `name` is a key into `cards` or an entry in `not_found`, exactly like a deck
+  line. **Cut cards included**: the Edits tab shows them, so they go into the card images call and
+  get a `cards` entry, though they are not in `decks[0].cards`.
+- `reason` is the source's own words for why (the parenthesis after a swap, the note beside a
+  land). Omit it when there are none; never write one yourself.
+- `from` and `to` are whole numbers, different from each other; `0` is allowed.
+- `out_role`, `in_role` and `role` name the role category a card filled, spelled like the deck's
+  roles. The page takes a card still in the deck's role from the deck line, so set these only for a
+  card that is not in the deck now (a cut card, mostly) and only when the source or your own earlier
+  recommendation says which role it filled. The page shows a net change per role and counts a card
+  with no known role as "role not known".
+- **No pairing known** (a before/after diff): leave `swaps` out and list the changes in `added` and
+  `cut`. The page shows the pass as a plain diff.
+
 ## Not yet
 
-`edits`, comparison, combo and deck-vs-deck pages are later versions of this schema. Do not add
-fields the table above does not name; the viewer ignores them.
+Comparison, combo and deck-vs-deck pages are later versions of this schema. Do not add fields the
+tables above do not name; the viewer ignores them.

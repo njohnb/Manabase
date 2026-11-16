@@ -20,6 +20,31 @@
         { "name": "Mahadi Emporium Mastr", "quantity": 1, "role": "Death payoffs & drains" },
         { "name": "Swamp", "quantity": 2, "role": "Lands" },
         { "name": "Command Tower", "quantity": 1, "role": "Lands" }
+      ],
+      "edits": [
+        {
+          "title": "Changes from the precon",
+          "date": null,
+          "swaps": [
+            { "out": "Carrion Feeder", "in": "Viscera Seer", "reason": "a free sacrifice outlet", "out_role": "Sacrifice outlets" }
+          ],
+          "added": [{ "name": "Village Rites", "quantity": 1 }],
+          "cut": [{ "name": "Evolving Wilds", "quantity": 1, "role": "Lands" }]
+        },
+        {
+          "title": "Before/after diff",
+          "date": "2026-10-01",
+          "added": [{ "name": "Grave Pact", "quantity": 1 }],
+          "cut": [{ "name": "Reassembling Skeleton", "quantity": 1 }]
+        },
+        {
+          "title": "Manabase pass",
+          "date": "2026-11-01",
+          "note": "one fewer basic for the second outlet",
+          "swaps": [{ "out": "Reassembling Skeleton", "in": "Ashnod's Altar" }],
+          "quantities": [{ "name": "Swamp", "from": 3, "to": 2 }],
+          "other": ["Sol Ring: swapped the foil for a non-foil printing"]
+        }
       ]
     }
   ],
@@ -114,6 +139,27 @@
       "colors": "",
       "image_status": "highres_scan",
       "faces": [{ "name": "Command Tower", "src": "/_blob/a3b4c5d6e7f801122334455667788990" }]
+    },
+    "Carrion Feeder": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000012",
+      "mana_value": 1,
+      "type_line": "Creature — Zombie",
+      "image_status": "highres_scan",
+      "faces": [{ "name": "Carrion Feeder", "src": "/_blob/b4c5d6e7f80112233445566778899001" }]
+    },
+    "Evolving Wilds": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000013",
+      "mana_value": 0,
+      "type_line": "Land",
+      "image_status": "highres_scan",
+      "faces": [{ "name": "Evolving Wilds" }]
+    },
+    "Reassembling Skeleton": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000014",
+      "mana_value": 2,
+      "type_line": "Creature — Skeleton Warrior",
+      "image_status": "highres_scan",
+      "faces": [{ "name": "Reassembling Skeleton", "src": "/_blob/c5d6e7f8011223344556677889900112" }]
     }
   },
   "not_found": ["Mahadi Emporium Mastr"]

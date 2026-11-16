@@ -158,6 +158,41 @@ dialog::backdrop { background: rgb(8 10 14 / .72); }
 .btn { border: 1px solid var(--line); background: var(--bg); border-radius: 6px; padding: 6px 14px; cursor: pointer; }
 .btn:hover { border-color: var(--accent); }
 
+/* Edits tab: one section per pass, newest first. Cut cards carry the warn colour, added cards the
+   ok colour, so OUT and IN read at a glance without relying on the arrow alone. */
+.passes { display: grid; gap: 22px; }
+.pass { display: grid; gap: 14px; padding: 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+.pass-h { display: grid; gap: 4px; }
+.pass-h h2 { margin: 0; font: 600 18px/1.25 var(--font-display); letter-spacing: .03em; text-wrap: balance; }
+.pass-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font: 500 12px/1.4 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.pass-meta .undated { color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+.pass-note { margin: 0; font-size: 14px; color: var(--muted); max-width: 70ch; }
+.pass h3 { margin: 0 0 8px; font: 600 12px/1.3 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.net { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
+.net li { font: 500 13px/1 var(--font-mono); padding: 5px 8px; border-radius: 4px; border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.net .up { color: var(--ok); }
+.net .down { color: var(--warn); }
+.swaps { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+.swap { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px 8px; align-items: center; padding: 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); min-width: 0; }
+.swap .arrow { font: 600 18px var(--font-mono); color: var(--muted); }
+.swap .reason { grid-column: 1 / -1; margin: 0; font-size: 13.5px; }
+.side { display: grid; gap: 4px; justify-items: center; min-width: 0; }
+.side .card { width: min(130px, 100%); }
+.side-label { font: 600 11px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.side.out .side-label { color: var(--warn); }
+.side.in .side-label { color: var(--ok); }
+.side.out .card { opacity: .82; }
+.loose { display: grid; gap: 14px 22px; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+.loose-cards { display: flex; flex-wrap: wrap; gap: 10px; }
+.loose-cards .side .card { width: 112px; }
+.qty-rows { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.qty-rows b { font: 500 14px var(--font-mono); }
+.qty-rows .d { font: 500 12px var(--font-mono); color: var(--muted); }
+.qty-rows .why, .side .why { font-size: 12.5px; color: var(--muted); }
+.side .why { text-align: center; max-width: 130px; }
+.other { margin: 0; display: grid; gap: 6px; }
+.other blockquote { margin: 0; padding: 6px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
 .notice { padding: 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }
 footer { border-top: 1px solid var(--line); padding-top: 14px; font-size: 12.5px; color: var(--muted); max-width: 80ch; display: grid; gap: 4px; }
 footer p { margin: 0; }
@@ -264,6 +299,7 @@ footer p { margin: 0; }
     $("eyebrow").textContent = "Card gallery · generated " + (data.generated || "on an unknown date");
     const views = [];
     if (data.kind === "deck") views.push({ id: "deck", label: "Deck", render: () => renderDeck(data) });
+    if (data.kind === "deck" && hasEdits(data)) views.push({ id: "edits", label: "Edits", render: () => renderEdits(data) });
     if (views.length === 0) return fail("Pages of kind \"" + data.kind + "\" are not supported by this viewer yet.");
     renderMissing(data.not_found || []);
     $("bar").hidden = false;
@@ -315,6 +351,7 @@ footer p { margin: 0; }
     let group = readStore();
     if (!keys.includes(group)) group = "type";
     const fs = $("group-by");
+    fs.hidden = false; // the Edits tab parks it hidden
     fs.querySelectorAll("label").forEach((l) => l.remove());
     for (const k of keys) {
       const label = el("label");
@@ -489,6 +526,148 @@ footer p { margin: 0; }
     }
     stats.append(left, facts);
     stats.hidden = false;
+  }
+
+  // ---- edits tab: decks[0].edits, written oldest first, shown newest first ------------------
+  function hasEdits(data) {
+    const edits = (data.decks || [])[0]?.edits;
+    return Array.isArray(edits) && edits.length > 0;
+  }
+
+  function renderEdits(data) {
+    const deck = data.decks[0];
+    const cards = data.cards || {};
+    const deckRole = new Map(deck.cards.filter((e) => e.role).map((e) => [e.name, e.role]));
+    const hasRoles = deckRole.size > 0;
+    // The deck tab moved the group-by control into the view; park it in the bar, hidden, so the
+    // deck tab finds it again. The stats strip describes the deck, not a pass.
+    const fs = $("group-by");
+    fs.hidden = true;
+    $("bar").insertBefore(fs, $("count"));
+    $("stats").hidden = true;
+    const passes = deck.edits.slice().reverse().map((p) => passEl(p, cards, deckRole, hasRoles));
+    const wrap = el("div", "passes");
+    wrap.append(...passes);
+    $("view").replaceChildren(wrap);
+  }
+
+  const arr = (v) => (Array.isArray(v) ? v : []);
+  const signed = (n) => (n > 0 ? "+" + n : "−" + Math.abs(n));
+
+  function sideEl(kind, name, quantity, cards, why) {
+    const s = el("div", "side " + kind);
+    s.append(el("span", "side-label", kind === "out" ? "Out" : "In"));
+    s.append(cardEl({ name, quantity: quantity || 1 }, cards[name]));
+    if (why) s.append(el("span", "why", why));
+    return s;
+  }
+
+  function netByRole(pass, deckRole) {
+    const net = new Map();
+    const add = (role, n) => {
+      const k = role || "Role not known";
+      net.set(k, (net.get(k) || 0) + n);
+    };
+    const roleOf = (name, explicit) => explicit || deckRole.get(name) || null;
+    for (const s of arr(pass.swaps)) { add(roleOf(s.out, s.out_role), -1); add(roleOf(s.in, s.in_role), 1); }
+    for (const c of arr(pass.added)) add(roleOf(c.name, c.role), c.quantity || 1);
+    for (const c of arr(pass.cut)) add(roleOf(c.name, c.role), -(c.quantity || 1));
+    for (const q of arr(pass.quantities)) add(roleOf(q.name, q.role), (q.to || 0) - (q.from || 0));
+    return [...net.entries()].filter(([, n]) => n !== 0);
+  }
+
+  function passEl(pass, cards, deckRole, hasRoles) {
+    const swaps = arr(pass.swaps), added = arr(pass.added), cut = arr(pass.cut);
+    const quantities = arr(pass.quantities), other = arr(pass.other);
+    const sec = el("section", "pass");
+    const h = el("div", "pass-h");
+    h.append(el("h2", "", pass.title || "Edit pass"));
+    const meta = el("div", "pass-meta");
+    if (typeof pass.date === "string") meta.append(el("span", "", pass.date));
+    else meta.append(el("span", "undated", "Undated"));
+    const bits = [];
+    if (swaps.length) bits.push(swaps.length + (swaps.length === 1 ? " swap" : " swaps"));
+    if (cut.length) bits.push(cut.length + " cut");
+    if (added.length) bits.push(added.length + " added");
+    if (quantities.length) bits.push(quantities.length + (quantities.length === 1 ? " count change" : " count changes"));
+    if (other.length) bits.push(other.length + (other.length === 1 ? " other change" : " other changes"));
+    meta.append(el("span", "", bits.join(" · ")));
+    h.append(meta);
+    if (pass.note) h.append(el("p", "pass-note", pass.note));
+    sec.append(h);
+
+    if (hasRoles) {
+      const net = netByRole(pass, deckRole);
+      const box = el("div");
+      box.append(el("h3", "", "Net change by role"));
+      const ul = el("ul", "net");
+      if (!net.length) ul.append(el("li", "", "No net change"));
+      for (const [role, n] of net) {
+        const li = el("li", n > 0 ? "up" : "down");
+        li.textContent = signed(n) + " " + role;
+        ul.append(li);
+      }
+      box.append(ul);
+      sec.append(box);
+    }
+
+    if (swaps.length) {
+      const box = el("div");
+      box.append(el("h3", "", "Swaps"));
+      const grid = el("div", "swaps");
+      for (const s of swaps) {
+        const row = el("div", "swap");
+        row.setAttribute("role", "group");
+        row.setAttribute("aria-label", s.out + " replaced by " + s.in);
+        row.append(sideEl("out", s.out, 1, cards), el("span", "arrow", "→"), sideEl("in", s.in, 1, cards));
+        if (s.reason) row.append(el("p", "reason", s.reason));
+        grid.append(row);
+      }
+      box.append(grid);
+      sec.append(box);
+    }
+
+    if (cut.length || added.length) {
+      // With no pairs this is the before/after diff; with pairs, the changes that had no partner.
+      const paired = swaps.length > 0;
+      const loose = el("div", "loose");
+      const col = (title, kind, items) => {
+        const c = el("div");
+        c.append(el("h3", "", title));
+        const row = el("div", "loose-cards");
+        for (const it of items) row.append(sideEl(kind, it.name, it.quantity, cards, it.reason));
+        if (!items.length) row.append(el("span", "pass-note", "None"));
+        c.append(row);
+        return c;
+      };
+      loose.append(
+        col(paired ? "Also cut" : "Before only · cut", "out", cut),
+        col(paired ? "Also added" : "After only · added", "in", added),
+      );
+      sec.append(loose);
+    }
+
+    if (quantities.length) {
+      const box = el("div");
+      box.append(el("h3", "", "Count changes"));
+      const ul = el("ul", "qty-rows");
+      for (const q of quantities) {
+        const li = el("li");
+        li.append(q.name + " ", el("b", "", q.from + " → " + q.to), " ", el("span", "d", "(" + signed(q.to - q.from) + ")"));
+        if (q.reason) li.append(" ", el("span", "why", q.reason));
+        ul.append(li);
+      }
+      box.append(ul);
+      sec.append(box);
+    }
+
+    if (other.length) {
+      const box = el("div", "other");
+      box.append(el("h3", "", "Other changes, as written"));
+      for (const o of other) box.append(el("blockquote", "", o));
+      sec.append(box);
+    }
+    return sec;
   }
 
   // ---- one card ----------------------------------------------------------------------------
