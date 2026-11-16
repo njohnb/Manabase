@@ -1,0 +1,448 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Manabase card gallery: one fixed template, rendered from ./data.json. Never edited per deck.
+   Layout: a playmat. Commanders sit in a command zone band; every other card lies in overlapping
+   piles, one pile per group, each card's name bar showing. Hover, focus or tap shows a card whole. */
+:root {
+  --bg: #e6eaef;          /* cool slate playmat */
+  --surface: #f5f7fa;
+  --fg: #19202c;
+  --muted: #586374;
+  --line: #c3ccd7;
+  --accent: #7d5310;      /* brass, the colour of a foil stamp */
+  --accent-soft: #efe2c6;
+  --warn: #a32a1d;
+  --warn-soft: #f7dcd7;
+  --ok: #2d6a3e;
+  --ph: #d4dbe4;          /* stand-in card body */
+  --shadow: 0 1px 2px rgb(16 22 32 / .18), 0 6px 18px rgb(16 22 32 / .12);
+  --font-display: "Cinzel", "Trajan Pro", Georgia, serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --card-ratio: 63 / 88;
+  --strip: -118%;         /* overlap: each card shows ~22% of its width above the next */
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f131a; --surface: #171d27; --fg: #e5e9ef; --muted: #96a1b3; --line: #2b3442;
+    --accent: #d9a94c; --accent-soft: #3a2f1a; --warn: #ff8f7f; --warn-soft: #3d1d19; --ok: #7fcf94;
+    --ph: #232b38; --shadow: 0 1px 2px rgb(0 0 0 / .5), 0 8px 22px rgb(0 0 0 / .45);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f131a; --surface: #171d27; --fg: #e5e9ef; --muted: #96a1b3; --line: #2b3442;
+  --accent: #d9a94c; --accent-soft: #3a2f1a; --warn: #ff8f7f; --warn-soft: #3d1d19; --ok: #7fcf94;
+  --ph: #232b38; --shadow: 0 1px 2px rgb(0 0 0 / .5), 0 8px 22px rgb(0 0 0 / .45);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font: 15px/1.5 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 32px;
+}
+.wrap { max-width: 1440px; margin: 0 auto; display: grid; gap: 22px; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Header */
+header { display: grid; gap: 12px; }
+.eyebrow { font: 500 12px/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font: 700 clamp(26px, 4.4vw, 40px)/1.1 var(--font-display); letter-spacing: .02em; text-wrap: balance; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.tabs { display: flex; gap: 4px; }
+.tab { border: 1px solid var(--line); background: var(--surface); padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.group-by { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border: 0; margin: 0; padding: 0; }
+.group-by legend { float: left; margin-right: 6px; font-size: 13px; color: var(--muted); }
+.group-by label { position: relative; }
+.group-by input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.group-by span { display: block; padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-size: 14px; }
+.group-by input:checked + span { border-color: var(--accent); background: var(--accent-soft); color: var(--fg); font-weight: 600; }
+.group-by input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.count { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 6px 12px; border-radius: 6px;
+  border: 1px solid var(--line); background: var(--surface); font-size: 14px; font-variant-numeric: tabular-nums; }
+.count b { font: 500 14px var(--font-mono); }
+.count .verdict { font-weight: 600; color: var(--ok); }
+.count.mismatch { border-color: var(--warn); background: var(--warn-soft); }
+.count.mismatch .verdict { color: var(--warn); }
+
+/* Not-found strip */
+.missing { border: 1px solid var(--warn); background: var(--warn-soft); border-radius: 8px; padding: 10px 14px; display: grid; gap: 6px; }
+.missing h2 { margin: 0; font: 600 14px var(--font-body); color: var(--warn); }
+.missing ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; }
+
+/* Command zone */
+.zone { display: grid; gap: 10px; padding: 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.zone h2, .pile h2 { margin: 0; font: 600 13px/1.3 var(--font-display); letter-spacing: .08em; text-transform: uppercase; display: flex; justify-content: space-between; gap: 8px; }
+.pile h2 .n, .zone h2 .n { font: 500 12px var(--font-mono); color: var(--muted); letter-spacing: 0; }
+.zone-cards { display: flex; flex-wrap: wrap; gap: 14px; }
+.zone-cards .card { width: min(220px, 100%); }
+
+/* Piles */
+.piles { display: grid; gap: 26px 16px; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); align-items: start; }
+.pile { display: grid; gap: 8px; min-width: 0; }
+.stack { display: flex; flex-direction: column; }
+.stack > .card + .card { margin-top: var(--strip); }
+
+.card { position: relative; width: 100%; aspect-ratio: var(--card-ratio); max-width: 100%; }
+.card .face { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 4.5% / 3.2%; }
+.card img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .35)); }
+.card .face:hover img { filter: drop-shadow(0 0 0 var(--accent)) drop-shadow(0 2px 6px rgb(0 0 0 / .45)); }
+.stack > .card:hover, .stack > .card:focus-within { z-index: 2; }
+.ph { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 6px; padding: 8% 7%; text-align: left;
+  border-radius: 4.5% / 3.2%; background: var(--ph); border: 2px dashed var(--line); box-shadow: var(--shadow); overflow: hidden; }
+.ph strong { font: 600 13px/1.25 var(--font-body); overflow-wrap: anywhere; }
+.ph small { font-size: 12px; color: var(--muted); }
+.ph .why { margin-top: auto; font: 600 11px/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--warn); }
+.ph.notfound { border-color: var(--warn); }
+.tags { position: absolute; top: 3.5%; right: 4%; max-width: 92%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; align-items: center; pointer-events: none; }
+.tag { font: 600 11px/1 var(--font-mono); padding: 4px 6px; border-radius: 4px; background: var(--fg); color: var(--bg); pointer-events: none; }
+.tag.warn { background: var(--warn); color: var(--surface); }
+.flip { pointer-events: auto; cursor: pointer; border: 1px solid var(--line); background: var(--surface); border-radius: 4px; padding: 2px 7px; font: 600 11px/1.3 var(--font-mono); }
+.flip:hover { border-color: var(--accent); }
+
+/* Hover preview: fixed to the viewport and sized to fit it, so the card is never clipped. */
+#preview { position: fixed; z-index: 50; pointer-events: none; display: none; filter: drop-shadow(0 10px 28px rgb(0 0 0 / .45)); }
+#preview.on { display: block; }
+#preview img { width: 100%; height: 100%; display: block; }
+#preview .ph { border-style: solid; }
+
+/* Full-card sheet for tap, click and keyboard */
+dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--fg); padding: 16px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); }
+dialog::backdrop { background: rgb(8 10 14 / .72); }
+.sheet { display: grid; gap: 12px; justify-items: center; }
+.sheet-card { width: min(calc(100vw - 58px), calc((100dvh - 190px) * 63 / 88), 488px); aspect-ratio: var(--card-ratio); }
+.sheet-card img { width: 100%; height: 100%; display: block; }
+.sheet-meta { display: grid; gap: 2px; text-align: center; }
+.sheet-meta strong { font: 600 16px var(--font-body); }
+.sheet-meta span { font-size: 13px; color: var(--muted); }
+.sheet-actions { display: flex; gap: 8px; }
+.btn { border: 1px solid var(--line); background: var(--bg); border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+
+.notice { padding: 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }
+footer { border-top: 1px solid var(--line); padding-top: 14px; font-size: 12.5px; color: var(--muted); max-width: 80ch; display: grid; gap: 4px; }
+footer p { margin: 0; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow" id="eyebrow">Card gallery</div>
+    <h1 id="title">Loading the gallery…</h1>
+    <div class="bar" id="bar" hidden>
+      <div class="tabs" role="tablist" id="tabs" hidden></div>
+      <fieldset class="group-by" id="group-by"><legend>Group by</legend></fieldset>
+      <div class="count" id="count" role="status"></div>
+    </div>
+  </header>
+  <section class="missing" id="missing" hidden aria-labelledby="missing-h">
+    <h2 id="missing-h">Not found on Scryfall</h2>
+    <ul id="missing-list"></ul>
+  </section>
+  <main id="view"></main>
+  <footer>
+    <p>Manabase Card Gallery is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
+    <p>Card images from Scryfall, shown whole and unaltered. This page is a snapshot taken on the date above.</p>
+  </footer>
+</div>
+<div id="preview" aria-hidden="true"></div>
+<dialog id="sheet" aria-labelledby="sheet-name">
+  <div class="sheet">
+    <div class="sheet-card" id="sheet-card"></div>
+    <div class="sheet-meta"><strong id="sheet-name"></strong><span id="sheet-info"></span></div>
+    <div class="sheet-actions">
+      <button class="btn" id="sheet-flip" type="button" hidden>Show back face</button>
+      <button class="btn" id="sheet-close" type="button">Close</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+  const STORE_KEY = "manabase.gallery.group";
+  const TYPE_ORDER = ["Creature", "Planeswalker", "Battle", "Instant", "Sorcery", "Artifact", "Enchantment", "Land"];
+  const NO_FINAL = new Set(["missing", "placeholder"]);
+  const flipped = new Map(); // card name -> face index shown
+
+  function readStore() { try { return localStorage.getItem(STORE_KEY); } catch { return null; } }
+  function writeStore(v) { try { localStorage.setItem(STORE_KEY, v); } catch { /* storage blocked: the choice lasts this visit only */ } }
+
+  function fail(message) {
+    $("title").textContent = "This gallery could not be shown";
+    $("view").replaceChildren(el("p", "notice", message));
+  }
+
+  fetch("./data.json", { cache: "no-store" })
+    .then((r) => { if (!r.ok) throw new Error("data.json answered HTTP " + r.status); return r.json(); })
+    .then(start)
+    .catch((e) => fail("The page data did not load (" + e.message + "). Ask Claude to publish the gallery again."));
+
+  // ---- data helpers ------------------------------------------------------------------------
+  function frontType(typeLine) {
+    if (typeof typeLine !== "string") return "";
+    return typeLine.split(" // ")[0].split("—")[0];
+  }
+  function typeBucket(card) {
+    if (!card) return "Not found";
+    const words = frontType(card.type_line);
+    for (const t of TYPE_ORDER) if (new RegExp("\\b" + t + "\\b").test(words)) return t;
+    return "Other";
+  }
+  function mvBucket(card) {
+    if (!card || typeof card.mana_value !== "number") return "—";
+    return card.mana_value >= 7 ? "7+" : String(Math.floor(card.mana_value));
+  }
+  function letterBucket(name) {
+    const c = name.normalize("NFD").replace(/[^A-Za-z0-9]/g, "").charAt(0).toUpperCase();
+    return /[A-Z]/.test(c) ? c : "#";
+  }
+  const byName = (a, b) => a.name.localeCompare(b.name);
+
+  // ---- deck view ---------------------------------------------------------------------------
+  const GROUPINGS = {
+    type: { label: "Type", key: (e, c) => typeBucket(c),
+      order: (keys) => [...TYPE_ORDER, "Other", "Not found"].filter((k) => keys.includes(k)) },
+    role: { label: "Role", key: (e) => e.role || "No role", order: null },
+    name: { label: "Name", key: (e) => letterBucket(e.name), order: (keys) => keys.slice().sort() },
+    mv: { label: "Mana value", key: (e, c) => mvBucket(c),
+      order: (keys) => ["0", "1", "2", "3", "4", "5", "6", "7+", "—"].filter((k) => keys.includes(k)),
+      title: (k) => (k === "—" ? "No mana value" : "Mana value " + k) },
+  };
+
+  function start(data) {
+    if (!data || data.schema !== 1) return fail("This page data uses a schema this viewer does not know.");
+    document.title = data.title || "Card gallery";
+    $("title").textContent = data.title || "Card gallery";
+    $("eyebrow").textContent = "Card gallery · generated " + (data.generated || "on an unknown date");
+    const views = [];
+    if (data.kind === "deck") views.push({ id: "deck", label: "Deck", render: () => renderDeck(data) });
+    if (views.length === 0) return fail("Pages of kind \"" + data.kind + "\" are not supported by this viewer yet.");
+    renderMissing(data.not_found || []);
+    $("bar").hidden = false;
+    if (views.length > 1) {
+      const tabs = $("tabs");
+      tabs.hidden = false;
+      views.forEach((v, i) => {
+        const b = el("button", "tab", v.label);
+        b.type = "button"; b.role = "tab"; b.setAttribute("aria-selected", String(i === 0));
+        b.addEventListener("click", () => {
+          tabs.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t === b)));
+          v.render();
+        });
+        tabs.append(b);
+      });
+    }
+    views[0].render();
+  }
+
+  function renderMissing(names) {
+    if (!names.length) return;
+    $("missing").hidden = false;
+    $("missing-h").textContent = names.length === 1 ? "1 card not found on Scryfall" : names.length + " cards not found on Scryfall";
+    $("missing-list").replaceChildren(...names.map((n) => el("li", "", n)));
+  }
+
+  function renderDeck(data) {
+    const deck = (data.decks || [])[0];
+    if (!deck || !Array.isArray(deck.cards)) return fail("The page data has no deck in it.");
+    const cards = data.cards || {};
+    const entries = deck.cards;
+    const hasRoles = entries.some((e) => e.role);
+
+    // Count check: the source's own total beside the total this page shows.
+    const shown = entries.reduce((n, e) => n + (Number.isInteger(e.quantity) ? e.quantity : 1), 0);
+    const count = $("count");
+    count.replaceChildren();
+    if (Number.isInteger(deck.stated_total)) {
+      const ok = deck.stated_total === shown;
+      count.classList.toggle("mismatch", !ok);
+      count.append("Source says ", el("b", "", String(deck.stated_total)), " · Gallery shows ", el("b", "", String(shown)),
+        el("span", "verdict", ok ? "Counts match" : "Mismatch: " + Math.abs(deck.stated_total - shown) + (shown < deck.stated_total ? " missing" : " extra")));
+    } else {
+      count.append("Source states no total · Gallery shows ", el("b", "", String(shown)));
+    }
+
+    // Group-by control. Role appears only when roles exist.
+    const keys = ["type", ...(hasRoles ? ["role"] : []), "name", "mv"];
+    let group = readStore();
+    if (!keys.includes(group)) group = "type";
+    const fs = $("group-by");
+    fs.querySelectorAll("label").forEach((l) => l.remove());
+    for (const k of keys) {
+      const label = el("label");
+      const input = el("input");
+      input.type = "radio"; input.name = "group"; input.value = k; input.id = "group-" + k; input.checked = k === group;
+      input.addEventListener("change", () => { writeStore(k); draw(k); });
+      label.append(input, el("span", "", GROUPINGS[k].label));
+      fs.append(label);
+    }
+
+    const view = $("view");
+    function draw(by) {
+      const g = GROUPINGS[by];
+      const commanders = entries.filter((e) => e.commander);
+      const rest = entries.filter((e) => !e.commander);
+      const groups = new Map();
+      for (const e of rest) {
+        const k = g.key(e, cards[e.name]);
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(e);
+      }
+      const order = g.order ? g.order([...groups.keys()]) : [...groups.keys()];
+      const mvThenName = (a, b) => {
+        const ma = cards[a.name]?.mana_value ?? 99, mb = cards[b.name]?.mana_value ?? 99;
+        return ma - mb || byName(a, b);
+      };
+      const out = [];
+      if (commanders.length) {
+        const zone = el("section", "zone");
+        const h = el("h2", "", commanders.length > 1 ? "Commanders" : "Commander");
+        zone.append(h, el("div", "zone-cards"));
+        commanders.forEach((e) => zone.lastChild.append(cardEl(e, cards[e.name])));
+        out.push(zone);
+      }
+      const piles = el("div", "piles");
+      for (const k of order) {
+        const list = groups.get(k).slice().sort(by === "name" || by === "mv" ? byName : mvThenName);
+        const qty = list.reduce((n, e) => n + (e.quantity || 1), 0);
+        const pile = el("section", "pile");
+        const h = el("h2", "", g.title ? g.title(k) : k);
+        h.append(el("span", "n", String(qty)));
+        const stack = el("div", "stack");
+        list.forEach((e) => stack.append(cardEl(e, cards[e.name])));
+        pile.append(h, stack);
+        piles.append(pile);
+      }
+      out.push(piles);
+      view.replaceChildren(...out);
+    }
+    draw(group);
+  }
+
+  // ---- one card ----------------------------------------------------------------------------
+  function faceOf(name, card) {
+    const faces = card?.faces || [];
+    const i = Math.min(flipped.get(name) || 0, Math.max(faces.length - 1, 0));
+    return { faces, i, face: faces[i] };
+  }
+
+  function art(entry, card) {
+    const { face, faces, i } = faceOf(entry.name, card);
+    if (face && face.src) {
+      const img = el("img");
+      img.src = face.src; img.alt = face.name + (faces.length > 1 ? " (face " + (i + 1) + " of " + faces.length + ")" : "");
+      img.loading = "lazy"; img.decoding = "async";
+      return img;
+    }
+    const ph = el("div", card ? "ph" : "ph notfound");
+    ph.append(el("strong", "", face ? face.name : entry.name));
+    if (card && card.type_line) ph.append(el("small", "", card.type_line));
+    ph.append(el("span", "why", card ? "Image not available" : "Not found on Scryfall"));
+    return ph;
+  }
+
+  function cardEl(entry, card) {
+    const wrap = el("div", "card");
+    const btn = el("button", "face");
+    btn.type = "button";
+    btn.setAttribute("aria-label", entry.name + (entry.quantity > 1 ? ", " + entry.quantity + " copies" : "") + ". Show the full card");
+    btn.append(art(entry, card));
+    wrap.append(btn);
+    const tags = el("div", "tags");
+    if (card && NO_FINAL.has(card.image_status)) tags.append(el("span", "tag warn", "No final image yet"));
+    if (entry.quantity > 1) tags.append(el("span", "tag", "×" + entry.quantity));
+    if (card && card.faces && card.faces.length > 1) {
+      const flip = el("button", "flip", "Flip");
+      flip.type = "button";
+      flip.setAttribute("aria-label", "Flip " + entry.name + " to its other face");
+      flip.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        flipped.set(entry.name, ((flipped.get(entry.name) || 0) + 1) % card.faces.length);
+        btn.replaceChildren(art(entry, card));
+        showPreview(btn, entry, card);
+      });
+      tags.append(flip);
+    }
+    if (tags.childElementCount) wrap.append(tags);
+    btn.addEventListener("click", () => openSheet(entry, card, btn));
+    btn.addEventListener("pointerenter", (ev) => { if (ev.pointerType === "mouse") showPreview(btn, entry, card); });
+    btn.addEventListener("pointerleave", hidePreview);
+    btn.addEventListener("focus", () => { if (btn.matches(":focus-visible")) showPreview(btn, entry, card); });
+    btn.addEventListener("blur", hidePreview);
+    return wrap;
+  }
+
+  // ---- hover preview: sized to the viewport, placed beside the card, never clipped ----------
+  const preview = $("preview");
+  function fitSize(maxW, maxH) {
+    let h = Math.min(maxH, 620), w = h * 63 / 88;
+    if (w > maxW) { w = maxW; h = w * 88 / 63; }
+    return { w, h };
+  }
+  function showPreview(anchor, entry, card) {
+    const vw = document.documentElement.clientWidth, vh = window.innerHeight, m = 12;
+    const r = anchor.getBoundingClientRect();
+    const right = vw - r.right - m * 2, left = r.left - m * 2;
+    const { w, h } = fitSize(Math.max(right, left, 160), vh - m * 2);
+    preview.replaceChildren(art(entry, card));
+    preview.style.width = w + "px"; preview.style.height = h + "px";
+    const x = right >= w ? r.right + m : left >= w ? r.left - m - w : Math.max(m, (vw - w) / 2);
+    const y = Math.min(Math.max(m, r.top), vh - h - m);
+    preview.style.left = x + "px"; preview.style.top = Math.max(m, y) + "px";
+    preview.classList.add("on");
+  }
+  function hidePreview() { preview.classList.remove("on"); }
+  window.addEventListener("scroll", hidePreview, { passive: true });
+
+  // ---- full-card sheet: tap, click, Enter --------------------------------------------------
+  const sheet = $("sheet");
+  let sheetEntry = null, sheetCard = null, sheetReturn = null;
+  function fillSheet() {
+    const { face, faces, i } = faceOf(sheetEntry.name, sheetCard);
+    $("sheet-card").replaceChildren(art(sheetEntry, sheetCard));
+    $("sheet-name").textContent = face ? face.name : sheetEntry.name;
+    const bits = [];
+    if (sheetCard) {
+      if (sheetCard.type_line) bits.push(sheetCard.type_line);
+      if (typeof sheetCard.mana_value === "number") bits.push("Mana value " + sheetCard.mana_value);
+      if (NO_FINAL.has(sheetCard.image_status)) bits.push("Scryfall has no final image yet");
+    } else bits.push("Not found on Scryfall");
+    if (sheetEntry.quantity > 1) bits.push(sheetEntry.quantity + " copies");
+    if (sheetEntry.role) bits.push(sheetEntry.role);
+    $("sheet-info").textContent = bits.join(" · ");
+    const flip = $("sheet-flip");
+    flip.hidden = faces.length < 2;
+    flip.textContent = i === 0 ? "Show back face" : "Show front face";
+  }
+  function openSheet(entry, card, from) {
+    hidePreview();
+    sheetEntry = entry; sheetCard = card; sheetReturn = from;
+    fillSheet();
+    if (typeof sheet.showModal === "function") sheet.showModal(); else sheet.setAttribute("open", "");
+  }
+  $("sheet-flip").addEventListener("click", () => {
+    const n = sheetCard.faces.length;
+    flipped.set(sheetEntry.name, ((flipped.get(sheetEntry.name) || 0) + 1) % n);
+    fillSheet();
+    if (sheetReturn) sheetReturn.replaceChildren(art(sheetEntry, sheetCard));
+  });
+  $("sheet-close").addEventListener("click", () => sheet.close ? sheet.close() : sheet.removeAttribute("open"));
+  sheet.addEventListener("click", (ev) => { if (ev.target === sheet && sheet.close) sheet.close(); });
+  sheet.addEventListener("close", () => { if (sheetReturn) sheetReturn.focus(); });
+})();
+</script>
