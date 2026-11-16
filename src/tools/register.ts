@@ -219,7 +219,8 @@ const CARD_IMAGES_DESCRIPTION =
   "page needs in one call. Names go in as typed; a `Front // Back` name is looked up by its front " +
   "face. Each card returns its canonical `name` (plus `requested`, your spelling, only when it " +
   "differs), `scryfall_id`, " +
-  "`mana_value`, `type_line`, `image_status` (`missing` or `placeholder` means Scryfall has no " +
+  "`mana_value`, `type_line`, `colors` (WUBRG letters such as `\"BRG\"`; `\"\"` is colorless), " +
+  "`color_identity` (only when it differs from `colors`), `image_status` (`missing` or `placeholder` means Scryfall has no " +
   "final image yet), and `faces`: one per face, each with a `file` inside `image_dir`, or an " +
   "`error` when that image could not be saved — the card is still listed. Images are cached, so a " +
   "repeat call downloads nothing new. Names Scryfall does not recognize are in " +

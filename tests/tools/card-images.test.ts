@@ -128,6 +128,8 @@ describe("cardImages — one card, end to end", () => {
           scryfall_id: CONSULTATION_ID,
           mana_value: 1,
           type_line: "Instant",
+          // Colors in WUBRG order as one string; `color_identity` is absent because it equals `colors`.
+          colors: "B",
           image_status: "highres_scan",
           faces: [{ name: "Demonic Consultation", file: `${CONSULTATION_ID}-0.webp` }],
         },
@@ -413,5 +415,47 @@ describe("cardImages — failures land on the face, never on the card", () => {
 
     assert.equal(result.ok, false);
     assert.equal(!result.ok && result.error.code, "unexpected");
+  });
+});
+
+describe("cardImages — colors (card gallery ticket 09)", () => {
+  async function colorsOf(card: Record<string, unknown>) {
+    const { deps } = setup({ collections: [collection([card])], fs: fakeFs([join(IMAGE_DIR, `${CONSULTATION_ID}-0.webp`), join(IMAGE_DIR, `${DELVER_ID}-0.webp`), join(IMAGE_DIR, `${DELVER_ID}-1.webp`)]) });
+    const result = await cardImages(deps, { names: [String(card["name"]).split(" // ")[0]!] });
+    assert.equal(result.ok, true);
+    if (!result.ok) throw new Error("unreachable");
+    const entry = result.value.cards[0]!;
+    return { colors: entry.colors, color_identity: entry.color_identity };
+  }
+
+  test("a mono-colored card carries its color, and no color_identity when it would repeat colors", async () => {
+    assert.deepEqual(await colorsOf(consultation), { colors: "B", color_identity: undefined });
+  });
+
+  test("colors are written in WUBRG order whatever order Scryfall served them in", async () => {
+    const card = { ...consultation, colors: ["G", "R", "B"], color_identity: ["R", "G", "B", "W"] };
+    assert.deepEqual(await colorsOf(card), { colors: "BRG", color_identity: "WBRG" });
+  });
+
+  test("a colorless card is the empty string, and a land's identity is reported when it differs", async () => {
+    const forest = { ...consultation, name: "Forest", colors: [], color_identity: ["G"] };
+    assert.deepEqual(await colorsOf(forest), { colors: "", color_identity: "G" });
+  });
+
+  test("a double-faced card with no top-level colors reads the union of its faces", async () => {
+    const card = {
+      ...delver,
+      color_identity: ["U"],
+      card_faces: [
+        { ...delver.card_faces[0]!, colors: ["U"] },
+        { ...delver.card_faces[1]!, colors: ["U", "B"] },
+      ],
+    };
+    assert.deepEqual(await colorsOf(card), { colors: "UB", color_identity: "U" });
+  });
+
+  test("colors Scryfall did not serve at all are null, never read as colorless", async () => {
+    const { colors: _c, ...noColors } = consultation;
+    assert.deepEqual(await colorsOf(noColors), { colors: null, color_identity: "B" });
   });
 });

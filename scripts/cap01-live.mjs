@@ -545,6 +545,10 @@ const checks = [
         delver !== undefined && delver.faces.length === 2 && delver.requested === undefined,
         `expected Delver with two faces and no differing requested name: ${JSON.stringify(delver)}`,
       );
+      // Colors (card gallery ticket 09): Sol Ring is colorless with an identical identity, so no
+      // `color_identity`; Delver is a transform card, whose colors are read from its faces.
+      assert(ring.colors === "" && ring.color_identity === undefined, `Sol Ring colors: ${JSON.stringify(ring)}`);
+      assert(delver.colors === "U" && delver.color_identity === undefined, `Delver colors: ${JSON.stringify(delver)}`);
       for (const card of data.cards) {
         assert(typeof card.mana_value === "number" && typeof card.type_line === "string", `missing facts on ${card.name}`);
         for (const face of card.faces) {
@@ -557,7 +561,7 @@ const checks = [
         }
       }
       return data.cards
-        .map((c) => `${c.name}: ${c.faces.length} face(s), mv=${c.mana_value}, status=${c.image_status}`)
+        .map((c) => `${c.name}: ${c.faces.length} face(s), mv=${c.mana_value}, colors=${JSON.stringify(c.colors)}, status=${c.image_status}`)
         .join("; ") + ` unresolved=${JSON.stringify(data.unresolved_cards)}`;
     },
   },

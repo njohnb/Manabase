@@ -16699,10 +16699,26 @@ function imageFaces(card) {
   }
   return [{ name: card.name, uri: card.image_uris?.display }];
 }
+var WUBRG = ["W", "U", "B", "R", "G"];
+function colorString(...lists) {
+  const served = lists.filter((l) => Array.isArray(l));
+  if (served.length === 0) return null;
+  const present = new Set(served.flat());
+  return WUBRG.filter((c) => present.has(c)).join("");
+}
+function colorsOf(card) {
+  if (Array.isArray(card.colors)) return colorString(card.colors);
+  return colorString(...(card.card_faces ?? []).map((face) => face.colors));
+}
 function typeLineOf(card) {
   if (typeof card.type_line === "string") return card.type_line;
   const faces = (card.card_faces ?? []).map((face) => face.type_line).filter((t) => typeof t === "string");
   return faces.length > 0 ? faces.join(SPLIT) : null;
+}
+function colorFields(card) {
+  const colors = colorsOf(card);
+  const identity = colorString(Array.isArray(card.color_identity) ? card.color_identity : void 0);
+  return { colors, ...identity !== null && identity !== colors ? { color_identity: identity } : {} };
 }
 async function fetchFace(deps, state, file, name, uri) {
   if (uri === void 0) return { name, error: "Scryfall returned no display image for this face." };
@@ -16800,6 +16816,7 @@ async function fetchImages(deps, params) {
       scryfall_id: card.id,
       mana_value: typeof card.cmc === "number" ? card.cmc : null,
       type_line: typeLineOf(card),
+      ...colorFields(card),
       image_status: typeof card.image_status === "string" ? card.image_status : null,
       faces
     });
@@ -16903,7 +16920,7 @@ var RULES_LOOKUP_INPUT_SCHEMA = {
   }
 };
 var RULES_LOOKUP_TOOL_NAME = "rules_lookup";
-var CARD_IMAGES_DESCRIPTION = `Download full-size Magic: The Gathering card images from Scryfall to a local cache and return their file paths \u2014 at most ${MAX_IMAGE_CARDS} distinct card names per call; pass every card a page needs in one call. Names go in as typed; a \`Front // Back\` name is looked up by its front face. Each card returns its canonical \`name\` (plus \`requested\`, your spelling, only when it differs), \`scryfall_id\`, \`mana_value\`, \`type_line\`, \`image_status\` (\`missing\` or \`placeholder\` means Scryfall has no final image yet), and \`faces\`: one per face, each with a \`file\` inside \`image_dir\`, or an \`error\` when that image could not be saved \u2014 the card is still listed. Images are cached, so a repeat call downloads nothing new. Names Scryfall does not recognize are in \`unresolved_cards\`; names it matched without a usable id are in \`unhandled\`. Both are always present.`;
+var CARD_IMAGES_DESCRIPTION = `Download full-size Magic: The Gathering card images from Scryfall to a local cache and return their file paths \u2014 at most ${MAX_IMAGE_CARDS} distinct card names per call; pass every card a page needs in one call. Names go in as typed; a \`Front // Back\` name is looked up by its front face. Each card returns its canonical \`name\` (plus \`requested\`, your spelling, only when it differs), \`scryfall_id\`, \`mana_value\`, \`type_line\`, \`colors\` (WUBRG letters such as \`"BRG"\`; \`""\` is colorless), \`color_identity\` (only when it differs from \`colors\`), \`image_status\` (\`missing\` or \`placeholder\` means Scryfall has no final image yet), and \`faces\`: one per face, each with a \`file\` inside \`image_dir\`, or an \`error\` when that image could not be saved \u2014 the card is still listed. Images are cached, so a repeat call downloads nothing new. Names Scryfall does not recognize are in \`unresolved_cards\`; names it matched without a usable id are in \`unhandled\`. Both are always present.`;
 var CARD_IMAGES_INPUT_SCHEMA = {
   type: "object",
   properties: {

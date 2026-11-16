@@ -44,6 +44,18 @@ export interface CardImagesEntry {
   /** `null` only when Scryfall served none (some reversible cards carry it per face). */
   mana_value: number | null;
   type_line: string | null;
+  /**
+   * The card's colors as one string in WUBRG order (`"BRG"`); `""` is colorless. For a multi-faced
+   * card with no top-level `colors`, the union of its faces'. `null` only when Scryfall served
+   * none anywhere — never read as colorless (MCP-PRD §3.6). A string, not an array, for size.
+   */
+  colors: string | null;
+  /**
+   * Scryfall's `color_identity` in the same encoding. Present ONLY when it differs from `colors`
+   * (a land, a card with a colored ability): on most cards it would repeat `colors`, and the
+   * response is already over the 50,000 budget at the cap. Absent means "equal to `colors`".
+   */
+  color_identity?: string;
   /** Scryfall's `image_status` verbatim; `missing` or `placeholder` means no final image yet. */
   image_status: string | null;
   faces: FaceImage[];
@@ -66,7 +78,8 @@ export interface CardImagesData {
  * largest page: two 100-card Commander decks compared, which share basics and staples, plus the
  * cards an edit pass cut. 200 names is three batch-resolution requests on the 2/second lane. The
  * response is paths, not bytes: 200 single-faced cards with long names and type lines measured
- * ~60,000 characters — above the 50,000 budget the combo and rules tools fill to, and well under
+ * ~60,000 characters, and the color fields add ~3,100 more on a Commander deck's mix (7,000 at
+ * worst) — above the 50,000 budget the combo and rules tools fill to, and well under
  * the 116,626 that broke a harness ceiling in issue #25. Not budget-filled: every card asked for
  * is answered, because a gallery missing cards is the failure this tool exists to prevent.
  */
@@ -124,10 +137,32 @@ function imageFaces(card: ScryfallCard): Array<{ name: string; uri: string | und
   return [{ name: card.name, uri: card.image_uris?.display }];
 }
 
+const WUBRG = ["W", "U", "B", "R", "G"];
+
+/** The color letters among `lists`, deduplicated, in WUBRG order; `null` when no list was served. */
+function colorString(...lists: Array<string[] | undefined>): string | null {
+  const served = lists.filter((l): l is string[] => Array.isArray(l));
+  if (served.length === 0) return null;
+  const present = new Set(served.flat());
+  return WUBRG.filter((c) => present.has(c)).join("");
+}
+
+function colorsOf(card: ScryfallCard): string | null {
+  if (Array.isArray(card.colors)) return colorString(card.colors);
+  return colorString(...(card.card_faces ?? []).map((face) => face.colors));
+}
+
 function typeLineOf(card: ScryfallCard): string | null {
   if (typeof card.type_line === "string") return card.type_line;
   const faces = (card.card_faces ?? []).map((face) => face.type_line).filter((t): t is string => typeof t === "string");
   return faces.length > 0 ? faces.join(SPLIT) : null;
+}
+
+/** `colors` always; `color_identity` only when it says something `colors` does not. */
+function colorFields(card: ScryfallCard): { colors: string | null; color_identity?: string } {
+  const colors = colorsOf(card);
+  const identity = colorString(Array.isArray(card.color_identity) ? card.color_identity : undefined);
+  return { colors, ...(identity !== null && identity !== colors ? { color_identity: identity } : {}) };
 }
 
 interface Downloader {
@@ -272,6 +307,7 @@ async function fetchImages(deps: CardImagesDeps, params: CardImagesParams): Prom
       scryfall_id: card.id,
       mana_value: typeof card.cmc === "number" ? card.cmc : null,
       type_line: typeLineOf(card),
+      ...colorFields(card),
       image_status: typeof card.image_status === "string" ? card.image_status : null,
       faces,
     });
