@@ -20,7 +20,7 @@ pending.
       prose-category file, all 63 nonland roles matched and 35 land lines given the Lands role;
       Falthis vs Azula — 78 / 9 / 90, regions, sorts and dark mode checked by the author;
       comparison of three cards; combo `2577-4050` from a live `combo_search`. The author accepted
-      every page, including phone-independent visuals in both themes on the versus page. The pages
+      every page. Phone width was not checked by the author on any page. The pages
       were built by running the skill's steps through `card_images` called as a function from
       the branch, since the installed plugin predates the tool — the installed-session check is
       the first criterion's.)*
