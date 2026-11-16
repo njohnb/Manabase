@@ -12,13 +12,13 @@ skill, tool, template and artifact, and every later layout builds on it. Details
 
 **Blocked by:** 03.
 
-**Status:** ready-for-agent
+**Status:** in progress — AFK half on ticket/04-deck-view; live run pending with the author
 
-- [ ] The `card-gallery` skill exists, with its frontmatter quoted so it parses and passes the
+- [x] The `card-gallery` skill exists, with its frontmatter quoted so it parses and passes the
       frontmatter-parse test. It carries no card facts
       ([PLUGIN-PRD §3.6](../../../PLUGIN-PRD.md#36-skills-carry-instructions-never-facts)), names
       tools by their bare registered names, and links nothing outside its own folder.
-- [ ] The skill triggers on explicit requests to see cards. Otherwise Claude may offer the gallery
+- [x] The skill triggers on explicit requests to see cards. Otherwise Claude may offer the gallery
       in one line, and it never runs after a plain card search. If the Artifact tool or
       `card_images` is unavailable, the skill says so and stops; there is no fallback.
 - [ ] Claude reads both of the author's real deck formats into the target structure: the
@@ -40,6 +40,6 @@ skill, tool, template and artifact, and every later layout builds on it. Details
       and works in both themes.
 - [ ] Re-running on the same deck finds the existing page by title, republishes it in place, and
       uploads only images it doesn't already have.
-- [ ] A PC-07 block is appended to [PLUGIN-PRD §5](../../../PLUGIN-PRD.md#5-components) under its
+- [x] A PC-07 block is appended to [PLUGIN-PRD §5](../../../PLUGIN-PRD.md#5-components) under its
       template, and §6, §7 and §9 are updated.
 - [ ] The author has looked at a gallery of a real deck and accepted it.

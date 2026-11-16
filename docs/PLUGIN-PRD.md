@@ -1975,6 +1975,113 @@ basis, not just the number — [§4.6](#46-context-cost-accounting) has the meas
 
 ---
 
+### PC-07 — Card gallery
+
+- **Type:** skill
+- **Status:** specified
+- **Phase:** unassigned
+- **User need:** When I'm working on a deck, I want to see the actual cards — full images, laid
+  out the way I think about the deck — on a page I can reopen, instead of taking Claude's word for
+  which card is which.
+- **Surface:** auto-invoked by description when the user explicitly asks to see or visualize
+  cards. Also reachable as `/manabase:card-gallery`. Otherwise Claude may **offer** it in one line
+  at the end of a deck, edit or combo answer and runs it only on a yes; it **never** runs or is
+  offered after a plain card search. **Claude Code only** (the CLI and the Desktop Code tab): it
+  needs the Artifact tool and a shell, which the Chat tab lacks.
+- **Behavior:**
+  - **Files:** [`skills/card-gallery/SKILL.md`](../skills/card-gallery/SKILL.md), the one page
+    template [`skills/card-gallery/viewer.html`](../skills/card-gallery/viewer.html), and the page
+    data schema [`skills/card-gallery/data-schema.md`](../skills/card-gallery/data-schema.md).
+    Nothing links outside the skill folder. The template is copied unchanged; Claude writes only
+    `data.json`.
+  - **Reading the deck is Claude's job; there is no parser.** The skill describes the target —
+    deck name, the total the source states, cards and quantities, roles from section or category
+    headings, commanders — and Claude fills it from the quantity-line format with
+    `# --- Role (n) ---` headers or from the prose category format, taking names and quantities
+    from a quantity list when a file has both.
+  - **One [`docs/MCP-PRD.md` CAP-05](./MCP-PRD.md#cap-05--card-images) `card_images` call** with
+    every name on the page plus the cards the source's swap logs cut. `unresolved_cards` and
+    `unhandled` become the page's `not_found` list and labelled stand-ins; a face with an `error`
+    shows a labelled stand-in. No card is dropped.
+  - **Images are re-hosted as the page's own assets**, because an artifact's content security
+    policy blocks every other image host with no visible error. The skill copies the cached images
+    and the template into the scratchpad, writes `data.json`, publishes the page with the `assets`
+    capability and `data.json` as a supporting file, uploads only images whose sha256 is not
+    already in the page's asset listing (at most 25 per upload call), writes the returned
+    `/_blob/…` URLs into `data.json`, and republishes. It never hotlinks, never builds an image URL
+    from a card id ([`docs/MCP-PRD.md` OQ-13](./MCP-PRD.md#oq-13--should-a-card-search-result-carry-image-uris-and-at-what-cost)),
+    and never issues its own HTTP request.
+  - **One page per deck, updated in place.** The page's title is the deck name; a re-run finds it
+    with the Artifact tool's `list`, reads it, and republishes to the same URL. No deck file is
+    modified to remember a URL. Pages are private by default and the skill does not suggest
+    sharing them.
+  - **The deck view:** overlapping piles grouped by type (the fixed order Creature, Planeswalker,
+    Battle, Instant, Sorcery, Artifact, Enchantment, Land; a multi-type card goes to its first),
+    role (shown only when the data carries roles), name, or mana value, the choice remembered per
+    viewer with the page still working when browser storage is blocked; commanders pinned above
+    the piles; every card shown whole on hover, focus or tap, sized to the viewport so it is never
+    clipped; a flip control on every multi-faced card; a "no final image yet" label for
+    `image_status` `missing` or `placeholder`; a count check showing the source's stated total
+    beside the total shown and flagging a mismatch; a visible "not found" strip. The Fan Content
+    disclaimer is on the page verbatim ([`docs/MCP-PRD.md` §3.3](./MCP-PRD.md#33-legal-and-terms-of-service)).
+  - **Later page kinds** — edit passes, comparison, combo walkthrough, deck vs. deck — are named in
+    the skill as not yet supported. The template routes on `kind` and builds its tab bar from the
+    views a page carries, so they slot in without a second template.
+  - **No fallback.** If the Artifact tool or `card_images` is absent, the skill says which and
+    stops — no text table dressed as a gallery, no hotlinked images. The lesson of PR #24.
+  - **Instructions only** ([§3.6](#36-skills-carry-instructions-never-facts)): no card names as
+    facts, no type lines, no mana values — those come from the tool. **No scoped tool string**
+    ([P-12](#p-12--plugin-name-and-server-key)).
+- **Depends on:** [PC-02](#pc-02--bundled-mcp-server) (the server).
+  [`docs/MCP-PRD.md` CAP-05](./MCP-PRD.md#cap-05--card-images). Harness features: skill
+  auto-invocation by description ([§4.1](#41-harness-features-relied-on)), and the Artifact tool's
+  publish, asset upload and listing — a Claude Code harness feature this plugin does not ship.
+  Supersedes [PC-04](#pc-04--card-viewer)'s route by the author's decision; PC-04's own note
+  recording that is the closeout's.
+- **Context cost:**
+  - **Always-on: estimated ~145 tokens, not measured.** `description` 310 + `when_to_use` 270 =
+    **580 characters** of [§3.1](#31-context-budget)'s 1,536 ceiling, measured by reading the
+    file; the token figure is characters ÷ 4. A fourth always-on description;
+    [PQ-02](#pq-02--what-is-this-plugins-measured-always-on-cost-and-does-it-fit-alongside-what-the-author-already-has-installed)'s
+    headroom was measured with one.
+  - **On-invoke: estimated ~1,600 tokens** for `SKILL.md` (6,477 characters with frontmatter) and
+    ~700 for `data-schema.md`. `viewer.html` is copied, not read for its content, though the
+    Artifact tool reads a file before publishing it.
+  - **Justification:** the page's value is what text cannot carry — the cards themselves — and the
+    skill runs only when asked.
+- **Acceptance criteria:**
+  1. The frontmatter parses, every value containing a colon-space is quoted, and `description`
+     plus `when_to_use` measures ≤1,536 characters. **Verified 2026-11-15** — 580; the frontmatter
+     tests in `npm test` pass.
+  2. **The skill asserts no card facts** ([§3.6](#36-skills-carry-instructions-never-facts)).
+     **Not verified** — needs a review by a reader with no authoring context.
+  3. It names `card_images` by its bare name, no scoped tool string, and links nothing outside its
+     folder. **Verified 2026-11-15** — `tests/skills.test.ts` and `npm run lint:docs`.
+  4. It teaches the trigger rules (run on an explicit ask, offer in one line otherwise, never after
+     a plain card search) and the no-fallback rule. **Verified 2026-11-15** by reading the file
+     (static).
+  5. The template loads nothing from any host but Google Fonts, reads `./data.json`, carries the
+     disclaimer verbatim, defines both themes, and guards storage; a hand-written sample
+     `data.json` satisfies the documented schema. **Verified 2026-11-15** —
+     `tests/card-gallery.test.ts` against `tests/fixtures/card-gallery/deck-data.json`.
+  6. Both of the author's real deck formats are read into the structure, and a published page of
+     a real deck shows the piles, sorts, flip control, count check and not-found strip, at phone
+     width and in both themes. **Not verified — live run with the author pending.**
+  7. Re-running on the same deck republishes the same page and uploads only images it lacks.
+     **Not verified — live run pending.**
+  8. **Loads in a real harness** as `manabase:card-gallery` in a session's skill listing. **Not
+     verified.**
+  9. The author has looked at a gallery of a real deck and accepted it. **Not verified.**
+- **Open questions:** none raised.
+  [PQ-02](#pq-02--what-is-this-plugins-measured-always-on-cost-and-does-it-fit-alongside-what-the-author-already-has-installed)
+  gains a fourth always-on description. Image cache eviction is
+  [`docs/MCP-PRD.md` OQ-15](./MCP-PRD.md#oq-15--how-is-the-card-image-cache-bounded), on the
+  server side. Built from the plan
+  [`docs/plans/2026-11-15-card-gallery-design.md`](./plans/2026-11-15-card-gallery-design.md),
+  [ticket 04](./plans/2026-11-15-card-gallery-design/slices/04-deck-view-tracer.md).
+
+---
+
 ## 6. Roadmap
 
 **Phase 1 — [PC-01](#pc-01--scryfall-query-craft) and [PC-02](#pc-02--bundled-mcp-server) together.**
@@ -2118,6 +2225,15 @@ and its load-in-a-harness and cost criteria wait on an install of that branch. I
 criterion waits on the rules eval run
 ([ticket 06](./plans/2026-11-15-mtg-rules-prd/slices/06-rules-eval-run.md)).
 
+**[PC-07](#pc-07--card-gallery) is `specified` and unassigned, added 2026-11-15, and it is not
+Phase 1.** Phase 1 is still [PC-01](#pc-01--scryfall-query-craft) and
+[PC-02](#pc-02--bundled-mcp-server). It is built from the card gallery plan's
+[ticket 04](./plans/2026-11-15-card-gallery-design/slices/04-deck-view-tracer.md) over
+[`docs/MCP-PRD.md` CAP-05](./MCP-PRD.md#cap-05--card-images); its static criteria are verified and
+its live criteria wait on a run with the author. It is the route that supersedes
+[PC-04](#pc-04--card-viewer), and it ships no hook, no daemon and no `userConfig` prompt, so none of
+the reasons that kept PC-04 out of a phase apply to it.
+
 ### Queued and unassigned
 
 | Component | Type (expected) | Blocked on |
@@ -2216,6 +2332,10 @@ a health-check workflow that neither prices the listing against a budget nor nam
 ~150 tokens and **not measured**. The answer stands as a dated measurement and is not reopened; it
 is simply no longer the plugin's whole always-on cost. Re-measuring with `/context` once the rules
 skill is installed is that component's criterion 8.
+
+**Addendum 2026-11-15 — a fourth description.** [PC-07](#pc-07--card-gallery) adds 580 characters,
+estimated ~145 tokens and **not measured**. Same standing as the addendum above: the dated answer
+is not reopened.
 
 ### PQ-03 — What triggers a refresh of the bulk data and the Comprehensive Rules cache, and should it ever be a `SessionStart` hook?
 
@@ -2825,6 +2945,7 @@ and the correct move is to say so and stop.
 | 2026-08-26 | **[PC-03](#pc-03--mcpb-bundle-for-the-chat-tab) gains a dated amendment: the CI and release workflows are combined into one gated pipeline and the version bump is auto-committed to the PR branch ([Slice 19](./slices/TrackC-Slice19-results.md), executing [P-08](#p-08--version-scheme)).** [`ci.yml`](../.github/workflows/ci-release.yml) and [`release.yml`](../.github/workflows/ci-release.yml) are deleted and folded into one [`.github/workflows/ci-release.yml`](../.github/workflows/ci-release.yml) — a `verify` gate feeding a `bump` job (`pull_request`) and a `release` job (`push: main` + `workflow_dispatch`), both `needs: verify` — so the release is gated by the same run that checks the code. A new `--pr` write mode in [`scripts/bump-version.mjs`](../scripts/bump-version.mjs) computes the version from the newest-tag range and commits it onto the PR branch, idempotent so a re-push recomputes the same number; the bump *criteria* (conventional-commit prefixes) and every binding release constraint from [Slice 18](./slices/TrackC-Slice18.md) are unchanged. **Build-and-locally-verified only: typecheck clean, `npm test` 330/330 (79 suites, up from 325/77), `dist/` clean, `npm run lint:docs` 0 broken; nothing merged, no PR, no CI run of the combined workflow — the PR auto-commit, the merge release and the concurrency behavior are the author's to confirm.** No [PC-03](#pc-03--mcpb-bundle-for-the-chat-tab) criterion changed status (12 and 13 stand as [Slice 18](./slices/TrackC-Slice18.md) left them, 14 stays pending); no `P-`/`D-` minted, [P-08](#p-08--version-scheme)'s text unchanged (this executes it), [§2](#2-locked-decisions)/[§3](#3-constraints)/[§4](#4-harness-and-delivery) untouched, and [PQ-06](#pq-06--what-keeps-the-committed-dist-honest) moves in **neither** half — automation ships more never-self-updating bundles, sharpening its user-facing half. Evidence: [`docs/slices/TrackC-Slice19-results.md`](./slices/TrackC-Slice19-results.md). | Track C [Slice 19](./slices/TrackC-Slice19-results.md) ([`docs/DEV-ROADMAP.md`](./DEV-ROADMAP.md)). It **evolves** [Slice 18](./slices/TrackC-Slice18.md) rather than adding to it: one pipeline where the release rides the run that already verified the commit, and one bump the author no longer hand-commits. Recorded as a component amendment rather than a decision because combining the workflows and auto-committing the computed `version` **executes** [P-08](#p-08--version-scheme) and does not amend it; no criterion is claimed verified because the live pipeline has not run — the same rule [Slice 18](./slices/TrackC-Slice18.md)'s build-and-rehearse rows held, so a criterion's status is never claimed ahead of the merge that proves it. |
 | 2026-11-15 | **[PQ-03](#pq-03--what-triggers-a-refresh-of-the-bulk-data-and-the-comprehensive-rules-cache-and-should-it-ever-be-a-sessionstart-hook) answered in practice for the Comprehensive Rules cache: a staleness check inside the tool call.** A dated paragraph appended to that entry; its existing text is unchanged. [`docs/MCP-PRD.md` CAP-04](./MCP-PRD.md#cap-04--comprehensive-rules-lookup)'s weekly revalidation re-checks Wizards' landing page inside a `rules_lookup` call whose copy was last checked seven or more days ago, re-downloads only on a changed date stamp, and serves the cache marked `stale` on failure; nothing runs at startup and no hook ships. | Plan [ticket 04](./plans/2026-11-15-mtg-rules-prd/slices/04-rules-refresh-and-fallback.md) built the refresh, which makes the CR the first cache whose trigger is implemented rather than decided. Recorded for the CR only: tag discovery's bulk data has a different update signal, so the entry stays open for it. No [§5](#5-components) criterion changed status, and [§2](#2-locked-decisions)/[§3](#3-constraints)/[§4](#4-harness-and-delivery) are untouched. |
 | 2026-11-15 | **[PC-06](#pc-06--rules-and-rulings) appended (Rules and rulings, skill) with `Status: specified`, and the skill was written — [`skills/mtg-rules/SKILL.md`](../skills/mtg-rules/SKILL.md)**, over [`docs/MCP-PRD.md` CAP-03](./MCP-PRD.md#cap-03--card-rulings) and [CAP-04](./MCP-PRD.md#cap-04--comprehensive-rules-lookup), from [ticket 05](./plans/2026-11-15-mtg-rules-prd/slices/05-mtg-rules-skill.md). Criteria **1–5 verified** (613 frontmatter characters; frontmatter tests green at 445/445, 107 suites; zero flags from a reviewer with no authoring context; a new `tests/skills.test.ts` guard fails any scoped tool string under `skills/`; the no-fallback rule is explicit), **6's combo half verified and its deck half not met on this branch**, **7 and 8 author-TODO**, **9 not run**. The combo skill gains a pointer to the new one by name. [§6](#6-roadmap) records it unassigned; [PQ-02](#pq-02--what-is-this-plugins-measured-always-on-cost-and-does-it-fit-alongside-what-the-author-already-has-installed) gains a dated addendum. **No `P-` decision, [§2](#2-locked-decisions)/[§3](#3-constraints)/[§8](#8-out-of-scope) untouched, and no other component's criteria moved.** | The plan named this component PC-05, and **that ID is taken on `main`** by a component this integration branch does not yet carry; IDs are never reused, so it is PC-06 — the plan itself says its working names become IDs only when appended. The same gap is why the deck-skill pointer is not met: the deck skill is not on this branch. **Criteria 7 and 8 are deliberately not claimed from a subagent session** — a skill that never loaded passes every static check, which this project has paid for once already, and the ~150-token always-on figure is characters ÷ 4, not a measurement. The skill teaches `stale` to CAP-04's spec while that field's refresh work lands in parallel. |
+| 2026-11-15 | **[PC-07](#pc-07--card-gallery) appended (Card gallery, skill) with `Status: specified`, and the skill was written — [`skills/card-gallery/SKILL.md`](../skills/card-gallery/SKILL.md), the one page template [`viewer.html`](../skills/card-gallery/viewer.html) and the page data schema [`data-schema.md`](../skills/card-gallery/data-schema.md)**, over [`docs/MCP-PRD.md` CAP-05](./MCP-PRD.md#cap-05--card-images), from the card gallery plan's [ticket 04](./plans/2026-11-15-card-gallery-design/slices/04-deck-view-tracer.md) (AFK half, branch `ticket/04-deck-view`). Deck view only; later page kinds are named as not yet supported. Criteria 1, 3, 4 and 5 verified statically (580 frontmatter characters; `tests/card-gallery.test.ts` validates a hand-written sample `data.json` and the template's host and disclaimer promises); 2 needs a fresh-reader review; 6, 7, 8 and 9 wait on the live run with the author. [§6](#6-roadmap) gains a PC-07 paragraph and [PQ-02](#pq-02--what-is-this-plugins-measured-always-on-cost-and-does-it-fit-alongside-what-the-author-already-has-installed) a dated addendum for a fourth always-on description. No open question resolved or raised, no `P-` minted, [PC-04](#pc-04--card-viewer) left as written (its superseded note is the closeout's, ticket 08). |
 
 ---
 
