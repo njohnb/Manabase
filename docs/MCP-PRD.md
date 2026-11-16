@@ -857,6 +857,21 @@ means passing it **byte for byte** or not at all.
 `/cards/search` on the 2/second lane, and three `HEAD`-equivalent image fetches on the unlimited
 file origin. No 429.
 
+**Addendum — the five WebP formats are now documented, as replacements. [verified 2026-11-15]**
+This supersedes the "do not model the undocumented five" line above, which is left as written.
+Scryfall's `/docs/api/images` page — read in a browser by the author and pasted, because the docs
+site answered an honestly identified fetcher with HTTP 403 again
+([§3.7](#37-undocumented-and-bot-protected-third-party-apis)) — now documents `thumb`, `grid`,
+`display`, `crop` and `art` as the replacements for `small`, `normal`, `large`, `border_crop` and
+`art_crop`, and documents `image_status` (`missing`, `placeholder`, `lowres`, `highres_scan`). It
+is silent on re-hosting and caching. Measured on Sol Ring: `normal` JPEG 76,561 bytes, `display`
+WebP 57,524 (672×936); across 25 real deck cards `display` averaged ~77.5 KB. Recorded by the card
+gallery's spike, [`docs/plans/2026-11-15-card-gallery-design.md`](./plans/2026-11-15-card-gallery-design.md)
+("Ticket 01 findings"). [CAP-05](#cap-05--card-images) reads `display` and nothing else; the
+URI is used as served, and the observation above that it can be assembled from an `id` is still
+not relied on. The one live check in `npm run acceptance` downloaded `display` for Sol Ring and
+both faces of Delver of Secrets and confirmed each file is a RIFF/WEBP container.
+
 #### 4.1.5 Per-card rulings
 
 **Date verified:** 2026-11-15. Probed for [CAP-03](#cap-03--card-rulings) before its handler was
@@ -2475,6 +2490,95 @@ updating [§6](#6-phases), [§7](#7-open-questions), and [§9](#9-revision-log) 
   verified, not released**: nothing is merged to `main` and no bundle carries `rules_lookup`.
   `Phase` stays unassigned, as [CAP-03](#cap-03--card-rulings)'s did when it was delivered.
 
+### CAP-05 — Card images
+
+- **Status:** delivered (2026-11-15)
+- **Phase:** unassigned
+- **User need:** When Claude gives me a decklist, a set of swaps or the pieces of a combo, I want
+  to see the actual cards — full card images, every face — without opening Scryfall in a browser,
+  and to be told plainly about any card it could not find or could not fetch an image for.
+- **Behavior:**
+  - **One tool call takes a list of card names**, trimmed and deduplicated case-insensitively, up
+    to **200** distinct names — sized so two 100-card Commander decks compared, which share basics
+    and staples, plus the cards an edit pass cut fit in one call. Over the cap, or an empty list,
+    is a `bad_request` issued before any request.
+  - **A `Front // Back` name is looked up by its front face**, because
+    [§4.1.2](#412-batch-resolution)'s batch lookup rejects the combined form. Unlike
+    [CAP-02](#cap-02--combo-discovery) and [CAP-03](#cap-03--card-rulings), this tool splits the
+    name itself: its caller is a skill handing over names from a pasted decklist, where the
+    combined form is the ordinary spelling.
+  - **Names resolve through [§4.1.2](#412-batch-resolution)'s `POST /cards/collection` at 75 per
+    request**, on the card lane, through the same resolver as `combo_find_deck` and `card_rulings`.
+    A name Scryfall matched nothing for is in `unresolved_cards`; a match with no usable card id is
+    in `unhandled`. Both are always present, `[]` when empty ([§3.6](#36-error-surface)). A failed
+    resolution request fails the whole call unchanged.
+  - **Each face's `display` WebP** ([§4.1.4](#414-card-image-uris), addendum 2026-11-15) is
+    downloaded through [`src/http/client.ts`](../src/http/client.ts)'s binary body mode, by a
+    second client for `cards.scryfall.io` on its own **100 ms** lane — courtesy, since
+    [§3.4](#34-rate-limits-are-hard-constraints-not-guidance) rates that host unlimited — with the
+    app-naming `User-Agent`. A multi-faced card whose faces carry `image_uris` is read face by
+    face; otherwise the card's top-level image is its one face. **The URI is used exactly as
+    Scryfall served it and only on the configured host: no image URL is ever assembled from a card
+    `id`** ([OQ-13](#oq-13--should-a-card-search-result-carry-image-uris-and-at-what-cost)'s
+    rejected route). A persisted rate-limit refusal from the image host stops further image
+    requests for the call.
+  - **The image cache.** Each face is stored once at
+    `<cacheDir>/images/<scryfall_id>-<face index>.webp` under `config.ts`'s cache directory, written
+    to a temp file and renamed into place, and **a cached image is never downloaded again**. The
+    cache is unbounded in this version; eviction is
+    [OQ-15](#oq-15--how-is-the-card-image-cache-bounded). It is described here as part of the
+    capability and is **not a new `D-` decision**: like
+    [CAP-04](#cap-04--comprehensive-rules-lookup)'s rules cache, it is a store the capability owns,
+    not a cross-cutting rule.
+  - **Output:** `{ image_dir, cards: [{ requested?, name, scryfall_id, mana_value, type_line,
+    image_status, faces: [{ name, file?, error? }] }], unresolved_cards, unhandled, note? }`.
+    `requested` is the caller's spelling, present only when it differs from the canonical `name`.
+    Each face carries `file` (a name inside `image_dir`) when its image is on disk, or `error` when
+    it could not be fetched or saved — **a failed image never drops the card**. `image_status` is
+    Scryfall's verbatim. The response is paths, not bytes: 200 single-faced cards with long names
+    measured 59,695 characters, so it is **not budget-filled** — every card asked for is answered.
+  - **Plugin-only.** The MCPB bundle does not declare it: local file paths are useless on the Chat
+    tab, which has neither a shell nor an Artifact tool. Its consumer is the card-gallery skill
+    ([`docs/plans/2026-11-15-card-gallery-design.md`](./plans/2026-11-15-card-gallery-design.md)).
+  - File-system access is injected ([D-03](#d-03--testability-handlers-callable-as-plain-functions));
+    the handler never throws ([D-10](#d-10--tool-handlers-never-throw)).
+- **Depends on:** Scryfall `POST /cards/collection` ([§4.1.2](#412-batch-resolution)) and the image
+  host ([§4.1.4](#414-card-image-uris)). Local disk under the cache directory. No other capability.
+- **Serves via:** `card_images`.
+- **Acceptance criteria:**
+  1. `card_images` is registered and appears in `tools/list`; the MCPB manifest does **not**
+     declare it, and [`tests/manifest.test.ts`](../tests/manifest.test.ts) carries one named
+     exemption for it while its drift checks still fail on any other mismatch.
+  2. More than 200 distinct names, or an empty or all-blank list, is a structured `bad_request`
+     with zero upstream requests; duplicates are collapsed before the cap is counted.
+  3. A `Front // Back` name is sent to Scryfall as its front face and reported against the name
+     as requested.
+  4. Names resolve at 75 per request; misses are in `unresolved_cards`, an id-less match is in
+     `unhandled`, and no image is requested for either.
+  5. Every face's `display` image is fetched from the URI Scryfall served, on the image host only;
+     a card with no `display` URI, or one on another host, is reported on the face and fetched from
+     nowhere.
+  6. A double-faced card returns one face per `card_faces` entry, cached as faces 0 and 1.
+  7. A cached image is never downloaded again.
+  8. A failed download or a failed save is reported on that face, the card stays, and a `note`
+     says so; after a rate-limit refusal no further image is requested.
+  9. A failed resolution is returned unchanged; a client that throws becomes a structured
+     `unexpected`. The handler never throws.
+  10. The image client sends the app-naming `User-Agent` and a WebP `Accept`, returns raw bytes,
+      and spaces downloads 100 ms apart.
+  11. A spaced live check in `npm run acceptance` passes with no 429: a single-faced card, a
+      `Front // Back` name and an invented name in one call return two cards — one face and two —
+      each face a WebP file on disk, and the invented name in `unresolved_cards`.
+- **Open questions:** [OQ-15](#oq-15--how-is-the-card-image-cache-bounded).
+- **Delivery note (2026-11-15).** Built test-first on branch `ticket/03-card-images` from
+  [`docs/plans/2026-11-15-card-gallery-design/slices/03-card-images-tool.md`](./plans/2026-11-15-card-gallery-design/slices/03-card-images-tool.md),
+  on the binary body mode its ticket 02 added (`50097ab`). **All eleven criteria are verified.**
+  1–10 by handler, client, dispatch and manifest tests with fakes and one real-tmpdir test of the
+  Node file adapter — `npm test` 523 tests, 127 suites, typecheck clean; 11 live, with
+  `npm run acceptance` 15/15 and no 429. `resolveNames` now also returns every matched card
+  object whole, which its other consumers ignore. **No `D-` was minted** and [§2](#2-locked-decisions)
+  and [§3](#3-constraints) are untouched. **Delivered is not released**: nothing is on `main`.
+
 ---
 
 ## 6. Phases
@@ -2603,6 +2707,15 @@ unchanged, and no other capability's position moved.
 thirteen criteria are verified and `Status` moved `specified` → `delivered`. This supersedes the
 "stays `specified`" in the two paragraphs above, which are left as written. No phase is assigned,
 which is the same treatment [CAP-03](#cap-03--card-rulings) got, and the table above is unchanged.
+
+**Added 2026-11-15: [CAP-05](#cap-05--card-images) — card images — was specified and delivered on
+a branch, with no phase assigned.** Like [CAP-03](#cap-03--card-rulings) it was never a row in the
+table above: it comes from the card gallery plan
+([`docs/plans/2026-11-15-card-gallery-design.md`](./plans/2026-11-15-card-gallery-design.md)),
+which leaves scheduling to the session that schedules the work. It is the **second capability to
+hold local state**, after [CAP-04](#cap-04--comprehensive-rules-lookup) — an image cache under the
+same cache directory — and is plugin-only. [CAP-01](#cap-01--card-search)'s unscheduled
+criterion 15 is untouched. **This reorders nothing**, and the table above is unchanged.
 
 ---
 
@@ -3257,6 +3370,23 @@ avoided here by construction. And **the plugin-side half is unchanged and still 
 file inside [PC-01](./PLUGIN-PRD.md#pc-01--scryfall-query-craft) or a second skill costs context
 budget measured there, not here.
 
+### OQ-15 — How is the card image cache bounded?
+
+Opened 2026-11-15 by [CAP-05](#cap-05--card-images). `card_images` stores every face it downloads
+under `<cacheDir>/images/` and never evicts. At the measured ~77.5 KB per `display` face
+([§4.1.4](#414-card-image-uris), addendum 2026-11-15), a thousand distinct cards is roughly
+80 MB, which is acceptable for one person's decks and is not a bound.
+
+**It does not block [CAP-05](#cap-05--card-images).** The cost of leaving it open is disk space
+that grows slowly with the number of distinct cards ever displayed, not a wrong answer: a cached
+image is the same image Scryfall serves, and the file name carries the printing's `id`, so a
+different printing is a different file rather than a stale one.
+
+**What would resolve it:** a decision between a size cap with least-recently-used eviction, an age
+limit, or an explicit clear operation — and whether Scryfall updating a printing's image (a
+`lowres` scan replaced by a `highres_scan`) should invalidate a cached file, which the current
+cache never notices.
+
 ---
 
 ## 8. Out of scope
@@ -3409,6 +3539,7 @@ means this project will use." [OQ-10](#oq-10--will-moxfield-grant-this-applicati
 | 2026-11-15 | **[CAP-04](#cap-04--comprehensive-rules-lookup) criterion 11 verified — weekly revalidation and the stale fallback built** (`a9378e4`, plan [ticket 04](./plans/2026-11-15-mtg-rules-prd/slices/04-rules-refresh-and-fallback.md)). A dated bullet appended to the block's behavior records the mechanism; criterion 13's live check re-ran 11/11 with one check added; a dated paragraph in [OQ-03](#oq-03--what-is-the-bulk-data-storage-strategy-and-when-is-it-introduced) and one in [§6](#6-phases) note the build. `npm test` 425 tests, 105 suites, typecheck clean, `dist/` rebuilt. `Status` stays `specified` because criterion 10 is not built. | The revalidation was decided when the block was appended and is now built, so the "not yet built" texts are superseded by dated notes rather than rewritten. Criterion 11 rests on fakes, like criterion 7: a failed check cannot be provoked live honestly ([§3.7](#37-undocumented-and-bot-protected-third-party-apis)). No open question moved — [OQ-03](#oq-03--what-is-the-bulk-data-storage-strategy-and-when-is-it-introduced) stays open for tag discovery — no `D-` was minted, and [§2](#2-locked-decisions), [§3](#3-constraints) and [§4](#4-external-dependencies) are untouched. |
 | 2026-11-15 | **[CAP-04](#cap-04--comprehensive-rules-lookup) DELIVERED — `Status` `specified` → `delivered`, all thirteen criteria verified on one branch.** Ticket 03's branch (criterion 10, `4b17ea1`) was merged into ticket 04's (criterion 11, `a9378e4`) as `160abd4`. On the merged branch `npm test` gives 450 tests, 110 suites, with one new merge test for a stale keyword query; typecheck clean; `dist/` rebuilt; `npm run acceptance:rules` 18/18 live, Wizards contacted exactly twice and Scryfall never. A dated delivery bullet was appended to the block and a dated post-merge paragraph to [§6](#6-phases). The "stays `specified`" texts are left as written. `Phase` stays unassigned. | The two missing criteria were built on parallel branches, and each ticket's record correctly said the other was missing. Merging them is the first point at which every criterion holds on one tree, so `Status` moves on the same rule [CAP-03](#cap-03--card-rulings) and [CAP-02](#cap-02--combo-discovery) followed: delivered when every criterion is verified, recorded on the branch, and not the same thing as released. Criteria 7 and 11 rest on mocks and fakes, which is the footing [CAP-01](#cap-01--card-search)'s 429 criterion has. No open question moved, no `D-` was minted, and [§2](#2-locked-decisions), [§3](#3-constraints) and [§4](#4-external-dependencies) are untouched. |
 | 2026-11-15 | **Code-review fixes to [CAP-03](#cap-03--card-rulings) and [CAP-04](#cap-04--comprehensive-rules-lookup) on branch `fix/mtg-rules-review`** (off `feat/mtg-rules` at `bca09b8`; `f238d88`, `d72acab`, `77a6bf5`, `22d3523`, `6624535`, `62fac6f`; unmerged, no PR, not a roadmap slice, plan [`docs/plans/2026-11-15-mtg-rules-prd.md`](./plans/2026-11-15-mtg-rules-prd.md)). [CAP-04](#cap-04--comprehensive-rules-lookup) gained a dated "Amended 2026-11-15 after code review" behavior bullet and dated notes on criteria 4 and 11, which carry the rules-side changes and are not repeated here. Outside that block: `resolveNames` now returns a card Scryfall matched without an `id` or `scryfall_uri` in a new `unhandled` list instead of dropping it, and `card_rulings` reports it in `unresolved_cards` with a `note` that the name is real; [CAP-02](#cap-02--combo-discovery)'s `combo_find_deck` deliberately does not, because the card exists. Comments in [`src/tools/register.ts`](../src/tools/register.ts) that cited [D-07](#d-07--three-way-cache-split) for dropping a wrong-typed argument were wrong — D-07 is the cache split — and the ID was removed; no decision governs that behavior. The 50,000-character budget moved to [`src/budget.ts`](../src/budget.ts) as one constant shared by the combo tools and `rules_lookup`. **No criterion changed status**: [CAP-03](#cap-03--card-rulings) and [CAP-04](#cap-04--comprehensive-rules-lookup) stay `delivered`, and [CAP-04](#cap-04--comprehensive-rules-lookup) criteria 4 and 11 are re-verified under their amended wording. `npm test` 485 tests, 114 suites (merged branch 450 / 110); typecheck clean; `npm run lint:docs` OK; `dist/` rebuilt; `npm run acceptance:rules` 18/18 live, two Wizards requests, no Scryfall call; `npm run acceptance` deliberately not run. | Each fix closes a path where the tool would have said less than the truth without saying so ([§3.6](#36-error-surface)). A failed check that did not count as a check would have retried Wizards on every lookup for as long as the failure lasted — the opposite of [§3.7](#37-undocumented-and-bot-protected-third-party-apis)'s conservative self-throttle — so the author chose, 2026-11-15, to count it while keeping `checked_at` as the last *successful* confirmation and every answer `stale` until one succeeds. A matched card absent from both lists would have read as answered. A misread glossary failing the whole parse would have taken rule-number lookups down with it. The [D-07](#d-07--three-way-cache-split) citation is corrected rather than replaced because a wrong ID sends a later reader to a decision that says nothing about the code it annotates. No open question moved, no `D-` was minted, and [§2](#2-locked-decisions), [§3](#3-constraints) and [§4](#4-external-dependencies) are untouched. |
+| 2026-11-15 | **[CAP-05](#cap-05--card-images) — card images — appended, specified and delivered on branch `ticket/03-card-images`** (card gallery plan [ticket 03](./plans/2026-11-15-card-gallery-design/slices/03-card-images-tool.md); unmerged, no PR, not a roadmap slice). A plugin-only `card_images` tool takes up to 200 distinct names, splits a `Front // Back` name to its front face, resolves through [§4.1.2](#412-batch-resolution) at 75 per request, and caches each face's `display` WebP at `<cacheDir>/images/<scryfall_id>-<face>.webp` through a second, 100 ms image-host client; misses are in `unresolved_cards`, id-less matches in `unhandled`, and a failed image lands on its face. Added a dated addendum to [§4.1.4](#414-card-image-uris) recording the WebP formats as documented replacements, superseding its "do not model" line; added [OQ-15](#oq-15--how-is-the-card-image-cache-bounded) (cache eviction) to [§7](#7-open-questions) and a phase-unassigned paragraph to [§6](#6-phases). All eleven criteria verified: `npm test` 523 tests, 127 suites, typecheck clean, `dist/` rebuilt, `npm run acceptance` 15/15 live with no 429. | The card gallery needs full card images on a claude.ai page, and every outbound request must go through the one HTTP module ([§3.4](#34-rate-limits-are-hard-constraints-not-guidance)), so images come from the server rather than a skill's own `curl`. The image cache is described inside the block rather than given a `D-` decision, as the plan decided. The tool is plugin-only because file paths are useless where the bundle runs, so the manifest test names one exemption rather than loosening its comparison. No `D-` minted, no open question resolved, and [§2](#2-locked-decisions) and [§3](#3-constraints) untouched. |
 
 ---
 
