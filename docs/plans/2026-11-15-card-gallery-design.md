@@ -99,6 +99,40 @@ gains a dated note that says so.
 - **Artifact files publish only from the working directory or the scratchpad**, never from the
   installed plugin's folder. The skill copies the template into the scratchpad before publishing.
 
+## Ticket 01 findings (2026-11-15) — the image route is a go
+
+The spike was run in-session with the author, against a throwaway private artifact. Deleting it needs the author's confirmation, so the author
+deletes it.
+
+- **Scryfall's image-use guidance:** `scryfall.com/docs/api`, `/docs/api/images` and
+  `/docs/api/bulk-data` returned **HTTP 403** to an honestly identified fetcher, so nothing was
+  routed around ([MCP-PRD §3.7](../MCP-PRD.md#37-undocumented-and-bot-protected-third-party-apis)).
+  The author opened `/docs/api/images` in a browser and pasted it. **It is silent on re-hosting,
+  caching and usage.** It covers formats and `image_status` only. The data-use terms are as
+  [MCP-PRD §3.3](../MCP-PRD.md#33-legal-and-terms-of-service) recorded on 2026-07-29: display
+  rules plus "add value", and no re-hosting prohibition. **The author decided to proceed.**
+  **[verified: author-pasted text]**
+- **The WebP formats are now documented as replacements** (`thumb`, `grid`, `display`, `crop`,
+  `art` replace `small`, `normal`, `large`, `border_crop`, `art_crop`). That supersedes
+  [MCP-PRD §4.1.4](../MCP-PRD.md#414-card-image-uris)'s "do not model the undocumented five",
+  which ticket 03 records as a dated addendum there. Measured on Sol Ring: `normal` JPG 76,561
+  bytes, `grid` WebP 41,294, `large` JPG 117,727, **`display` WebP 57,524**. **Decided with the
+  author: the gallery uses `display`** (672×936), which is sharper on hover than `normal` and
+  smaller. Across 25 real deck cards, `display` averaged ~77.5 KB (1,938,310 bytes in total).
+  **[verified]**
+- **`image_status`** (`missing`, `placeholder`, `lowres`, `highres_scan`) is documented. A card
+  whose status is `missing` or `placeholder` carries a "Scryfall has no final image yet" label on
+  the page. `card_images` returns the status per card. **[verified: author-pasted text]**
+- **25 images uploaded from the scratchpad in one `file_paths` call** under one approval, at
+  about 0.55 s per image. **[verified]**
+- **A page `fetch()`es a `data.json` published beside it**, and `<img>` elements pointing at the
+  returned `/_blob/<id>` asset URLs rendered. The author confirmed 25 of 25 loaded on the live
+  page. **[verified]**
+- **Republishing kept every asset**, and the asset listing reads back. **Every listed asset
+  carries its sha256**, so a later run decides what to upload by hashing local images against
+  the listing, with no separate record of what a page holds. Each page holds up to 1 GiB or
+  5,000 files. **[verified]**
+
 ## Re-hosting images (decided with the author)
 
 Uploading images as assets stores copies of card images on claude.ai, on a page that can be
@@ -144,7 +178,9 @@ thumbnails as base64 text (fits comfortably but blurs when a card expands).
   `combo_find_deck`'s path) → for each face with `image_uris.normal` (on the card, or on each
   `card_faces` entry for a multi-faced card, per
   [MCP-PRD §4.1.4](../MCP-PRD.md#414-card-image-uris)), download it into
-  `<cacheDir>/images/<scryfall_id>-<face index>.jpg` unless it is already there.
+  `<cacheDir>/images/<scryfall_id>-<face index>.webp` unless it is already there. **Amended
+  after ticket 01:** the format is `image_uris.display` (WebP), not `normal`. The output also
+  carries each card's `image_status`.
 - **Output per card:** the name as requested, the canonical name, `scryfall_id`, `mana_value`,
   `type_line`, and `faces: [{ name, path }]`. Card-level `unresolved_cards` and `unhandled` work
   as they do in [CAP-03](../MCP-PRD.md#cap-03--card-rulings). A card that resolved but whose image

@@ -22,8 +22,11 @@ are in the [design](../../2026-11-15-card-gallery-design.md), under "The server 
 - [ ] Names resolve through the existing batch resolver, at 75 per request on the card lane.
       Misses come back in `unresolved_cards`, and a match with no handle comes back in
       `unhandled`.
-- [ ] Every face with a `normal` image is downloaded through the HTTP module on its own polite
-      lane for the image host, and cached by Scryfall ID and face. A cached image is never
+- [ ] Every face's `display` WebP image (decided after ticket 01; see the design's findings) is
+      downloaded through the HTTP module on its own polite lane for the image host, and cached
+      by Scryfall ID and face. Each card's `image_status` is returned. A dated addendum to
+      [MCP-PRD §4.1.4](../../../MCP-PRD.md#414-card-image-uris) records that the WebP formats
+      are now documented as replacements, superseding its "do not model" line. A cached image is never
       downloaded again. Multi-faced cards read images from each face
       ([MCP-PRD §4.1.4](../../../MCP-PRD.md#414-card-image-uris)).
 - [ ] A failed image download is reported on that face and never drops the card.
