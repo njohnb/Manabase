@@ -9,10 +9,10 @@ memory.
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `schema` | `1` | yes | This schema's version. |
-| `kind` | `"deck"` | yes | The page layout. Only `"deck"` exists in this version. |
-| `title` | string | yes | The deck name. The same string is the page's published title — it is how the page is found again. |
+| `kind` | `"deck"`, `"compare"` or `"combo"` | yes | The page layout. `"compare"` and `"combo"` are described under "Comparison pages" and "Combo walkthrough pages" below. |
+| `title` | string | yes | The deck name (for the other kinds, see their sections). The same string is the page's published title — it is how the page is found again. |
 | `generated` | `YYYY-MM-DD` | yes | Today's date. Pages are snapshots. |
-| `decks` | array of one deck | yes | The deck shown (below). |
+| `decks` | array of one deck | deck pages only | The deck shown (below). A comparison or combo page has no `decks`. |
 | `cards` | object, keyed by card name | yes | One entry per distinct resolved card (below). |
 | `not_found` | array of strings | yes | Every name the tool reported in `unresolved_cards` or `unhandled`, as written in the source. `[]` when none. |
 
@@ -87,7 +87,49 @@ A pass records at least one change. Every rule:
 - **No pairing known** (a before/after diff): leave `swaps` out and list the changes in `added` and
   `cut`. The page shows the pass as a plain diff.
 
+## Comparison pages — `kind: "compare"`
+
+Additive: `schema` stays `1`. A comparison page shows a handful of cards side by side at full size,
+in the order given. It carries the top-level fields above, the same `cards` table and `not_found`,
+**no `decks`**, and one `compare` object:
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| `compare.cards` | array of strings | yes | The card names in the order to show them, two or more, no repeats. Each is a key into `cards` or an entry in `not_found`, exactly like a deck line; a not-found card keeps its place as a labelled stand-in. |
+| `compare.note` | string | no | The user's own framing of the comparison, quoted as they wrote it. Never your verdict. |
+
+**Title:** the user's own name for the set when they gave one; otherwise the card names joined by
+` vs ` (`<Card A> vs <Card B> vs <Card C>`).
+
+## Combo walkthrough pages — `kind: "combo"`
+
+Additive: `schema` stays `1`. A combo page shows one combo's cards in order beside its steps and
+results. It carries the top-level fields above, the same `cards` table and `not_found`, **no
+`decks`**, and one `combo` object. Every field in `combo` is copied from **one** combo in the combo
+tool's answer (`combo_search` or `combo_find_deck`), word for word — never written from memory,
+never reworded, never completed:
+
+| Field | Type | Required | From the combo tool's |
+|---|---|---|---|
+| `combo.id` | string | yes | `id` |
+| `combo.source` | `"combo_search"` or `"combo_find_deck"` | yes | The tool that returned it (`source` is the one field not copied from the answer itself). |
+| `combo.uses` | array | yes | `uses`, in its order: `{ name, quantity, zones?, must_be_commander? }`. `name` is the card images tool's canonical `name` (a key into `cards`), or the combo tool's name as given when it is in `not_found`. |
+| `combo.requires` | array | no | `requires`: `{ template, quantity, zones? }`. A `template` describes a card the combo needs, not a card; the page shows it as text. Leave it out when the tool returned none. |
+| `combo.prerequisites` | string | no | `prerequisites`, as returned. Leave it out when absent. |
+| `combo.description` | string | yes | `description`, as returned. The page shows one step per line. |
+| `combo.produces` | array of strings | yes | `produces`: the results. |
+| `combo.mana_needed` | string | no | `mana_needed`, as returned (`{U}{U}`). |
+| `combo.color_identity` | string | no | `color_identity`. |
+
+`zones` is the tool's zone letters, copied: `H` hand, `B` battlefield, `G` graveyard, `E` exile,
+`L` library, `C` command zone. `must_be_commander` is `true` when the tool says so, omitted
+otherwise. Fields the tool returns that this table does not name (`bucket`, `legal`, `popularity`,
+`bracket_tag`, `oracle_id`, `mana_value_needed`) stay out: the page does not show them.
+
+**Title:** the combo's card names in the tool's order joined by ` + `, then ` combo`
+(`<Card A> + <Card B> combo`).
+
 ## Not yet
 
-Comparison, combo and deck-vs-deck pages are later versions of this schema. Do not add fields the
-tables above do not name; the viewer ignores them.
+Deck-vs-deck pages are a later version of this schema. Do not add fields the tables above do not
+name; the viewer ignores them.

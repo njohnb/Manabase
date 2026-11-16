@@ -403,3 +403,220 @@ describe("card gallery — viewer.html (PLUGIN-PRD PC-07)", () => {
     assert.match(VIEWER, /try\s*\{[^}]*localStorage/);
   });
 });
+
+// ---- ticket 06: comparison and combo walkthrough pages -------------------------------------------
+
+/** The checks every page kind shares: the top level and the card table. Written independently of
+ * deckDataProblems so the two later kinds can be validated without the deck-only fields. */
+function sharedPageProblems(data: Json, kind: string): string[] {
+  const p: string[] = [];
+  if (data["schema"] !== 1) p.push("schema must be 1");
+  if (data["kind"] !== kind) p.push(`kind must be "${kind}"`);
+  if (typeof data["title"] !== "string" || data["title"] === "") p.push("title must be a non-empty string");
+  if (typeof data["generated"] !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(data["generated"])) {
+    p.push("generated must be a YYYY-MM-DD date");
+  }
+  if (!Array.isArray(data["not_found"])) p.push("not_found must be an array");
+  if (data["decks"] !== undefined) p.push(`a ${kind} page carries no decks — each kind is its own page`);
+  const cards = data["cards"];
+  if (!isObject(cards)) return [...p, "cards must be an object keyed by card name"];
+  for (const [name, card] of Object.entries(cards)) {
+    if (!isObject(card)) {
+      p.push(`cards["${name}"] is not an object`);
+      continue;
+    }
+    if (typeof card["scryfall_id"] !== "string" || !/^[0-9a-f-]{36}$/.test(card["scryfall_id"])) {
+      p.push(`cards["${name}"].scryfall_id must be a Scryfall id`);
+    }
+    if (!(card["mana_value"] === null || typeof card["mana_value"] === "number")) p.push(`cards["${name}"].mana_value must be a number or null`);
+    if (!(card["type_line"] === null || typeof card["type_line"] === "string")) p.push(`cards["${name}"].type_line must be a string or null`);
+    const colors = card["colors"];
+    if (!(colors === null || (typeof colors === "string" && /^W?U?B?R?G?$/.test(colors)))) {
+      p.push(`cards["${name}"].colors must be WUBRG letters in that order, "" for colorless, or null`);
+    }
+    if (!(card["image_status"] === null || typeof card["image_status"] === "string")) p.push(`cards["${name}"].image_status must be a string or null`);
+    const faces = card["faces"];
+    if (!Array.isArray(faces) || faces.length === 0) p.push(`cards["${name}"].faces must be a non-empty array`);
+    else faces.forEach((face, i) => {
+      if (!isObject(face) || typeof face["name"] !== "string") p.push(`cards["${name}"].faces[${i}].name missing`);
+      else if (face["src"] !== undefined && typeof face["src"] !== "string") p.push(`cards["${name}"].faces[${i}].src must be a string when present`);
+    });
+  }
+  return p;
+}
+
+function placedIn(data: Json): (name: unknown) => boolean {
+  const cards = data["cards"];
+  const notFound = new Set(Array.isArray(data["not_found"]) ? data["not_found"] : []);
+  return (name) => typeof name === "string" && ((isObject(cards) && Object.hasOwn(cards, name)) || notFound.has(name));
+}
+
+/** A comparison page: `compare.cards` lists the card names in the order shown. */
+function compareDataProblems(data: unknown): string[] {
+  if (!isObject(data)) return ["data is not an object"];
+  const p = sharedPageProblems(data, "compare");
+  const compare = data["compare"];
+  if (!isObject(compare)) return [...p, "compare must be an object"];
+  const names = compare["cards"];
+  if (!Array.isArray(names) || names.length < 2) return [...p, "compare.cards must list at least two card names"];
+  const placed = placedIn(data);
+  const seen = new Set<unknown>();
+  names.forEach((n, i) => {
+    if (!placed(n)) p.push(`compare.cards[${i}] "${String(n)}" is in neither cards nor not_found`);
+    if (seen.has(n)) p.push(`compare.cards[${i}] "${String(n)}" is listed twice`);
+    seen.add(n);
+  });
+  if (compare["note"] !== undefined && (typeof compare["note"] !== "string" || compare["note"] === "")) {
+    p.push("compare.note must be a non-empty string when present");
+  }
+  return p;
+}
+
+const ZONES = new Set(["H", "B", "G", "E", "L", "C"]);
+
+/** A combo walkthrough page: `combo` is one ComboSummary from combo_search or combo_find_deck,
+ * trimmed to the fields the page shows. */
+function comboDataProblems(data: unknown): string[] {
+  if (!isObject(data)) return ["data is not an object"];
+  const p = sharedPageProblems(data, "combo");
+  const combo = data["combo"];
+  if (!isObject(combo)) return [...p, "combo must be an object"];
+  if (typeof combo["id"] !== "string" || combo["id"] === "") p.push("combo.id must be the combo tool's id");
+  if (combo["source"] !== "combo_search" && combo["source"] !== "combo_find_deck") {
+    p.push('combo.source must be "combo_search" or "combo_find_deck"');
+  }
+  if (typeof combo["description"] !== "string" || combo["description"].trim() === "") {
+    p.push("combo.description must be the tool's step text");
+  }
+  const produces = combo["produces"];
+  if (!Array.isArray(produces) || produces.length === 0 || !produces.every((r) => typeof r === "string" && r !== "")) {
+    p.push("combo.produces must be the tool's non-empty list of results");
+  }
+  const placed = placedIn(data);
+  const zonesOk = (z: unknown): boolean => Array.isArray(z) && z.every((x) => ZONES.has(x as string));
+  const uses = combo["uses"];
+  if (!Array.isArray(uses) || uses.length === 0) p.push("combo.uses must be a non-empty array");
+  else uses.forEach((u, i) => {
+    if (!isObject(u)) return void p.push(`combo.uses[${i}] is not an object`);
+    if (!placed(u["name"])) p.push(`combo.uses[${i}] "${String(u["name"])}" is in neither cards nor not_found`);
+    const q = u["quantity"];
+    if (typeof q !== "number" || !Number.isInteger(q) || q < 1) p.push(`combo.uses[${i}].quantity must be a positive integer`);
+    if (u["zones"] !== undefined && !zonesOk(u["zones"])) p.push(`combo.uses[${i}].zones must be zone letters H B G E L C`);
+    if (u["must_be_commander"] !== undefined && u["must_be_commander"] !== true) p.push(`combo.uses[${i}].must_be_commander must be true when present`);
+  });
+  const requires = combo["requires"];
+  if (requires !== undefined) {
+    if (!Array.isArray(requires)) p.push("combo.requires must be an array when present");
+    else requires.forEach((r, i) => {
+      if (!isObject(r) || typeof r["template"] !== "string" || r["template"] === "") return void p.push(`combo.requires[${i}].template must be the tool's template text`);
+      const q = r["quantity"];
+      if (typeof q !== "number" || !Number.isInteger(q) || q < 1) p.push(`combo.requires[${i}].quantity must be a positive integer`);
+      if (r["zones"] !== undefined && !zonesOk(r["zones"])) p.push(`combo.requires[${i}].zones must be zone letters H B G E L C`);
+    });
+  }
+  for (const k of ["prerequisites", "mana_needed"]) {
+    if (combo[k] !== undefined && (typeof combo[k] !== "string" || combo[k] === "")) p.push(`combo.${k} must be a non-empty string when present`);
+  }
+  const ci = combo["color_identity"];
+  if (ci !== undefined && !(typeof ci === "string" && /^W?U?B?R?G?$/.test(ci))) p.push("combo.color_identity must be WUBRG letters in order");
+  return p;
+}
+
+describe("card gallery — comparison pages (ticket 06)", () => {
+  const COMPARE: unknown = JSON.parse(repoFile("tests/fixtures/card-gallery/compare-data.json"));
+
+  test("the hand-written comparison page is valid", () => {
+    assert.deepEqual(compareDataProblems(COMPARE), []);
+  });
+
+  test("the sample exercises a double-faced card, a no-final-image card and a not-found name", () => {
+    const data = COMPARE as Json;
+    const cards = data["cards"] as Record<string, Json>;
+    assert.ok(Object.values(cards).some((c) => (c["faces"] as Json[]).length > 1), "a double-faced card keeps its flip");
+    assert.ok(Object.values(cards).some((c) => c["image_status"] === "placeholder"), "a card with no final image");
+    const notFound = data["not_found"] as string[];
+    assert.ok(notFound.length > 0, "a not-found name for the strip");
+    assert.ok(((data["compare"] as Json)["cards"] as string[]).includes(notFound[0]!), "the not-found card keeps its place");
+  });
+
+  test("the validator rejects a compared card in neither table, a repeat, one card alone, and decks", () => {
+    const broken = structuredClone(COMPARE) as Json;
+    const names = (broken["compare"] as Json)["cards"] as string[];
+    names.push("Nobody Fetched This", "Viscera Seer");
+    broken["decks"] = [];
+    const problems = compareDataProblems(broken).join("\n");
+    assert.match(problems, /"Nobody Fetched This" is in neither/);
+    assert.match(problems, /"Viscera Seer" is listed twice/);
+    assert.match(problems, /carries no decks/);
+    const lone = structuredClone(COMPARE) as Json;
+    (lone["compare"] as Json)["cards"] = ["Viscera Seer"];
+    assert.match(compareDataProblems(lone).join("\n"), /at least two/);
+  });
+});
+
+describe("card gallery — combo walkthrough pages (ticket 06)", () => {
+  const COMBO: unknown = JSON.parse(repoFile("tests/fixtures/card-gallery/combo-data.json"));
+  // The fixture's combo text is copied from a real combo tool answer, never written by hand.
+  const SPELLBOOK = JSON.parse(repoFile("tests/fixtures/spellbook/variants-page2.json")) as Json;
+
+  test("the hand-written combo page is valid", () => {
+    assert.deepEqual(comboDataProblems(COMBO), []);
+  });
+
+  test("the steps, results and cards are exactly what the combo tool returned, in its order", () => {
+    const combo = (COMBO as Json)["combo"] as Json;
+    const variant = (SPELLBOOK["results"] as Json[]).find((v) => v["id"] === combo["id"]);
+    assert.ok(variant, "the combo id is a real variant in the captured answer");
+    assert.equal(combo["description"], variant["description"]);
+    assert.deepEqual(combo["produces"], (variant["produces"] as Json[]).map((r) => (r["feature"] as Json)["name"]));
+    assert.deepEqual(
+      (combo["uses"] as Json[]).map((u) => u["name"]),
+      (variant["uses"] as Json[]).map((u) => (u["card"] as Json)["name"]),
+    );
+    assert.equal(combo["prerequisites"], variant["notablePrerequisites"]);
+  });
+
+  test("the validator rejects a combo with no steps, no results, an unplaced card and a bad source", () => {
+    const broken = structuredClone(COMBO) as Json;
+    const combo = broken["combo"] as Json;
+    combo["description"] = "";
+    combo["produces"] = [];
+    combo["source"] = "memory";
+    (combo["uses"] as Json[]).push({ name: "A Piece Nobody Fetched", quantity: 1 });
+    const problems = comboDataProblems(broken).join("\n");
+    assert.match(problems, /description must be the tool's step text/);
+    assert.match(problems, /produces must be the tool's non-empty list/);
+    assert.match(problems, /source must be/);
+    assert.match(problems, /"A Piece Nobody Fetched" is in neither/);
+  });
+});
+
+describe("card gallery — compare and combo in the viewer, schema and skill (ticket 06)", () => {
+  const SKILL = repoFile("skills/card-gallery/SKILL.md");
+
+  test("data-schema.md documents both kinds and their fields", () => {
+    assert.match(SCHEMA_DOC, /`"compare"`/);
+    assert.match(SCHEMA_DOC, /`"combo"`/);
+    for (const field of ["compare", "combo", "uses", "requires", "template", "produces", "prerequisites", "description", "zones", "must_be_commander", "mana_needed", "color_identity", "source"]) {
+      assert.match(SCHEMA_DOC, new RegExp("`" + field + "`"), `data-schema.md does not mention \`${field}\``);
+    }
+    assert.doesNotMatch(SCHEMA_DOC, /Comparison, combo and deck-vs-deck pages are later versions/);
+  });
+
+  test("viewer.html renders both kinds through their own functions", () => {
+    assert.match(VIEWER, /data\.kind === "compare"/);
+    assert.match(VIEWER, /data\.kind === "combo"/);
+    assert.match(VIEWER, /function renderCompare\(/);
+    assert.match(VIEWER, /function renderCombo\(/);
+  });
+
+  test("SKILL.md picks the kind from the request, says which, and takes combo text only from the tool", () => {
+    assert.match(SKILL, /compare/i);
+    assert.match(SKILL, /summari[sz]e/i);
+    assert.match(SKILL, /walk me through/i);
+    assert.match(SKILL, /say which (page )?kind/i);
+    assert.match(SKILL, /only from the combo tool/i);
+    assert.match(SKILL, /its own page/i);
+    assert.doesNotMatch(SKILL, /Side-by-side comparisons, combo walkthroughs and deck-versus-deck pages are not supported yet/);
+  });
+});

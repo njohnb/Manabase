@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "kind": "combo",
+  "title": "Underworld Breach + Diligent Excavator + Thassa's Oracle + Phyrexian Metamorph combo",
+  "generated": "2026-11-15",
+  "combo": {
+    "id": "218-1295-1368-3734--39",
+    "source": "combo_search",
+    "uses": [
+      { "name": "Underworld Breach", "quantity": 1, "zones": ["B"] },
+      { "name": "Diligent Excavator", "quantity": 1, "zones": ["B"] },
+      { "name": "Thassa's Oracle", "quantity": 1, "zones": ["H", "G", "L"] },
+      { "name": "Phyrexian Metamorph", "quantity": 1, "zones": ["B"] }
+    ],
+    "requires": [
+      { "template": "Artifact Creature with Mana Cost X and Toughness 0", "quantity": 1, "zones": ["H"] }
+    ],
+    "prerequisites": "Phyrexian Metamorph is a copy of Diligent Excavator.",
+    "description": "Cast the artifact creature from your hand by paying {0}.\nDiligent Excavator and Phyrexian Metamorph trigger, causing you to mill four cards.\nThe artifact creature enters the battlefield and dies as a state-based action due to having zero toughness.\nCast the artifact creature from your graveyard for its escape cost by paying {0} and exiling any three cards from your graveyard, except Thassa's Oracle if it is in your graveyard.\nRepeat from step 2 until you have an empty library.\nIf Thassa's Oracle is in your hand, cast it by paying {U}{U}.\nOtherwise, cast Thassa's Oracle  from your graveyard for its escape cost by paying {U}{U} and exiling three cards from your graveyard.\nThassa's Oracle enters the battlefield, causing you to win the game.",
+    "produces": [
+      "Infinite self-mill",
+      "Near-infinite death triggers",
+      "Near-infinite creature ETB",
+      "Near-infinite creature LTB",
+      "Near-infinite storm count",
+      "Win the game"
+    ],
+    "mana_needed": "{U}{U}",
+    "color_identity": "UR"
+  },
+  "cards": {
+    "Underworld Breach": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000021",
+      "mana_value": 2,
+      "type_line": "Enchantment",
+      "colors": "R",
+      "image_status": "highres_scan",
+      "faces": [{ "name": "Underworld Breach", "src": "/_blob/a1b2c3d4e5f60718293a4b5c6d7e8f90" }]
+    },
+    "Thassa's Oracle": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000022",
+      "mana_value": 2,
+      "type_line": "Creature — Merfolk Wizard",
+      "colors": "U",
+      "image_status": "highres_scan",
+      "faces": [{ "name": "Thassa's Oracle", "src": "/_blob/b2c3d4e5f60718293a4b5c6d7e8f90a1" }]
+    },
+    "Phyrexian Metamorph": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000023",
+      "mana_value": 4,
+      "type_line": "Artifact Creature — Phyrexian Shapeshifter",
+      "colors": "U",
+      "image_status": "highres_scan",
+      "faces": [{ "name": "Phyrexian Metamorph" }]
+    }
+  },
+  "not_found": ["Diligent Excavator"]
+}

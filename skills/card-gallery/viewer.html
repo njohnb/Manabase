@@ -193,6 +193,38 @@ dialog::backdrop { background: rgb(8 10 14 / .72); }
 .other { margin: 0; display: grid; gap: 6px; }
 .other blockquote { margin: 0; padding: 6px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
+/* Comparison page (kind "compare"): every card whole, side by side, one column at phone width. */
+.cmp-note { margin: 0; padding: 8px 14px; border-left: 3px solid var(--accent); background: var(--accent-soft); font-size: 15px; max-width: 70ch; }
+.cmp { display: grid; gap: 24px 18px; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); align-items: start; }
+.cmp-item { display: grid; gap: 8px; justify-items: center; min-width: 0; margin: 0; }
+.cmp-item .card { width: min(336px, 100%); }
+.cmp-item figcaption { display: grid; gap: 2px; text-align: center; max-width: 336px; }
+.cmp-item figcaption strong { font: 600 15px/1.3 var(--font-body); overflow-wrap: anywhere; }
+.cmp-item figcaption span { font-size: 13px; color: var(--muted); }
+
+/* Combo walkthrough (kind "combo"): the pieces in the tool's order beside its steps and results. */
+.cmb { display: grid; gap: 22px 28px; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; }
+@media (max-width: 760px) { .cmb { grid-template-columns: minmax(0, 1fr); } }
+.cmb h2 { margin: 0 0 10px; font: 600 12px/1.3 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.cmb-pieces { display: grid; gap: 18px 14px; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); margin: 0; padding: 0; list-style: none; counter-reset: piece; }
+.cmb-piece { display: grid; gap: 6px; justify-items: center; min-width: 0; counter-increment: piece; }
+.cmb-piece .card { width: min(220px, 100%); }
+.cmb-piece .label { display: grid; gap: 1px; text-align: center; font-size: 13px; }
+.cmb-piece .label strong { font: 600 13.5px/1.3 var(--font-body); overflow-wrap: anywhere; }
+.cmb-piece .label strong::before { content: counter(piece) ". "; font: 500 12px var(--font-mono); color: var(--accent); }
+.cmb-piece .label span { color: var(--muted); }
+.cmb-side { display: grid; gap: 20px; min-width: 0; }
+.cmb-box { padding: 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+.cmb-steps { margin: 0; padding: 0 0 0 1.9em; display: grid; gap: 8px; font-size: 15px; max-width: 65ch; }
+.cmb-steps li::marker { font: 500 13px var(--font-mono); color: var(--accent); }
+.cmb-results { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cmb-results li { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--accent); background: var(--accent-soft); font-size: 13.5px; }
+.cmb-facts { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; font-size: 14px; }
+.cmb-facts dt { color: var(--muted); }
+.cmb-facts dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.cmb-facts .mono { font: 500 13.5px var(--font-mono); }
+.cmb-source { margin: 0; font-size: 12.5px; color: var(--muted); }
+
 .notice { padding: 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }
 footer { border-top: 1px solid var(--line); padding-top: 14px; font-size: 12.5px; color: var(--muted); max-width: 80ch; display: grid; gap: 4px; }
 footer p { margin: 0; }
@@ -300,6 +332,8 @@ footer p { margin: 0; }
     const views = [];
     if (data.kind === "deck") views.push({ id: "deck", label: "Deck", render: () => renderDeck(data) });
     if (data.kind === "deck" && hasEdits(data)) views.push({ id: "edits", label: "Edits", render: () => renderEdits(data) });
+    if (data.kind === "compare") views.push({ id: "compare", label: "Compare", render: () => renderCompare(data) });
+    if (data.kind === "combo") views.push({ id: "combo", label: "Combo", render: () => renderCombo(data) });
     if (views.length === 0) return fail("Pages of kind \"" + data.kind + "\" are not supported by this viewer yet.");
     renderMissing(data.not_found || []);
     $("bar").hidden = false;
@@ -668,6 +702,98 @@ footer p { margin: 0; }
       sec.append(box);
     }
     return sec;
+  }
+
+  // ---- comparison and combo pages: their own kinds, never tabs on a deck page ----------------
+  // Shared by both: no group-by control and no deck statistics; the count line states what is shown.
+  function plainPage(data, eyebrow, countText) {
+    $("eyebrow").textContent = eyebrow + " · generated " + (data.generated || "on an unknown date");
+    $("group-by").hidden = true;
+    $("stats").hidden = true;
+    $("count").replaceChildren(countText);
+  }
+
+  function cardFacts(card) {
+    if (!card) return "Not found on Scryfall";
+    const bits = [];
+    if (card.type_line) bits.push(card.type_line);
+    if (typeof card.mana_value === "number") bits.push("Mana value " + card.mana_value);
+    return bits.join(" · ");
+  }
+
+  function renderCompare(data) {
+    const names = Array.isArray(data.compare?.cards) ? data.compare.cards : [];
+    if (!names.length) return fail("The page data has no cards to compare.");
+    const cards = data.cards || {};
+    plainPage(data, "Card comparison", names.length + " cards side by side");
+    const out = [];
+    if (data.compare.note) out.push(el("p", "cmp-note", data.compare.note));
+    const grid = el("div", "cmp");
+    for (const name of names) {
+      const fig = el("figure", "cmp-item");
+      const cap = el("figcaption");
+      cap.append(el("strong", "", name), el("span", "", cardFacts(cards[name])));
+      fig.append(cardEl({ name, quantity: 1 }, cards[name]), cap);
+      grid.append(fig);
+    }
+    out.push(grid);
+    $("view").replaceChildren(...out);
+  }
+
+  // Zone letters exactly as the combo tool returns them.
+  const ZONE_NAMES = { H: "hand", B: "battlefield", G: "graveyard", E: "exile", L: "library", C: "command zone" };
+  const zoneText = (zones) => (Array.isArray(zones) && zones.length
+    ? "Starts in " + zones.map((z) => ZONE_NAMES[z] || z).join(" or ") : "");
+
+  function renderCombo(data) {
+    const combo = data.combo;
+    if (!combo || !Array.isArray(combo.uses)) return fail("The page data has no combo in it.");
+    const cards = data.cards || {};
+    // The steps are the combo tool's description, one per line, shown as written.
+    const steps = String(combo.description || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    const results = arr(combo.produces);
+    plainPage(data, "Combo walkthrough", combo.uses.length + " cards · " + steps.length + (steps.length === 1 ? " step" : " steps"));
+
+    const left = el("section");
+    left.setAttribute("aria-labelledby", "cmb-cards-h");
+    const lh = el("h2", "", "The cards, in order");
+    lh.id = "cmb-cards-h";
+    const pieces = el("ol", "cmb-pieces");
+    for (const u of combo.uses) {
+      const li = el("li", "cmb-piece");
+      const label = el("div", "label");
+      label.append(el("strong", "", u.name));
+      const where = [zoneText(u.zones), u.must_be_commander ? "Must be your commander" : ""].filter(Boolean).join(" · ");
+      if (where) label.append(el("span", "", where));
+      li.append(cardEl({ name: u.name, quantity: u.quantity || 1 }, cards[u.name]), label);
+      pieces.append(li);
+    }
+    left.append(lh, pieces);
+
+    const side = el("div", "cmb-side");
+    const box = (title, body) => { const b = el("section", "cmb-box"); b.append(el("h2", "", title), body); return b; };
+    const ol = el("ol", "cmb-steps");
+    for (const s of steps) ol.append(el("li", "", s));
+    side.append(box("Steps", ol));
+    const ul = el("ul", "cmb-results");
+    for (const r of results) ul.append(el("li", "", r));
+    side.append(box("Results", ul));
+
+    const facts = el("dl", "cmb-facts");
+    const fact = (k, v, cls) => { facts.append(el("dt", "", k), el("dd", cls || "", v)); };
+    for (const r of arr(combo.requires)) {
+      fact("Also needs", (r.quantity > 1 ? r.quantity + " × " : "") + r.template + (zoneText(r.zones) ? " (" + zoneText(r.zones).toLowerCase() + ")" : ""));
+    }
+    if (combo.prerequisites) fact("Before you start", combo.prerequisites);
+    if (combo.mana_needed) fact("Mana needed", combo.mana_needed, "mono");
+    if (combo.color_identity) fact("Color identity", combo.color_identity, "mono");
+    if (facts.childElementCount) side.append(box("Setup", facts));
+    side.append(el("p", "cmb-source", "Steps and results as Commander Spellbook returned them through "
+      + (combo.source || "the combo tool") + (combo.id ? ", combo " + combo.id : "") + "."));
+
+    const wrap = el("div", "cmb");
+    wrap.append(left, side);
+    $("view").replaceChildren(wrap);
   }
 
   // ---- one card ----------------------------------------------------------------------------
