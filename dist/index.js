@@ -15547,8 +15547,11 @@ function rateLimitedFailure(sourceName, details) {
 }
 async function mapResponse(spec2, response) {
   const status = response.status;
-  const text = await response.text();
   const name = spec2.sourceName;
+  if (spec2.responseBody === "bytes" && status >= 200 && status < 300) {
+    return { ok: true, value: new Uint8Array(await response.arrayBuffer()) };
+  }
+  const text = await response.text();
   if (status >= 200 && status < 300) {
     if (spec2.responseBody === "text") return { ok: true, value: text };
     try {

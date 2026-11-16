@@ -519,6 +519,101 @@ describe("http client — a text source (Wizards serves HTML and TXT, not JSON)"
   });
 });
 
+describe("http client — a binary source (card images are bytes, not text)", () => {
+  const binarySpec = specWith({ accept: "image/jpeg", responseBody: "bytes" });
+  // Not valid UTF-8: a body that went through a text decode would not survive byte-for-byte.
+  const jpegBytes = [0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x80, 0xfe, 0xff, 0xd9];
+
+  test("a 2xx body is returned as the exact bytes, never decoded or parsed", async () => {
+    const { deps } = makeHarness([new Response(new Uint8Array(jpegBytes), { status: 200 })]);
+    const client = createHttpClient(binarySpec, deps);
+
+    const r = await client.get("/normal/front/a/b/abc.jpg");
+
+    assert.ok(r.ok === true);
+    assert.ok(r.value instanceof Uint8Array);
+    assert.deepEqual([...r.value], jpegBytes);
+  });
+
+  test("a non-2xx keeps the structured failure, with the source's own details", async () => {
+    const { deps } = makeHarness([jsonResponse(404, { details: "No image at that path." })]);
+    const client = createHttpClient(binarySpec, deps);
+
+    const r = await client.get("/normal/front/a/b/missing.jpg");
+
+    assert.deepEqual(r, {
+      ok: false,
+      error: {
+        code: "not_found",
+        message: "Scryfall found no match for the request.",
+        status: 404,
+        details: "No image at that path.",
+      },
+    });
+  });
+
+  test("every binary request carries the app-naming User-Agent and the spec's Accept", async () => {
+    const { deps, calls } = makeHarness([new Response(new Uint8Array(jpegBytes), { status: 200 })]);
+    const client = createHttpClient(binarySpec, deps);
+
+    await client.get("/normal/front/a/b/abc.jpg");
+
+    assert.equal(calls[0]!.headers["User-Agent"], USER_AGENT);
+    assert.equal(calls[0]!.headers["Accept"], "image/jpeg");
+  });
+
+  test("binary requests queue on their lane — concurrent calls are spaced by its spacing", async () => {
+    const imageSpec = specWith({
+      accept: "image/jpeg",
+      responseBody: "bytes",
+      lanes: { images: { spacingMs: 200 } },
+      defaultLane: "images",
+    });
+    const ok = () => new Response(new Uint8Array(jpegBytes), { status: 200 });
+    const { deps, calls, sleeps } = makeHarness([ok(), ok(), ok()]);
+    const client = createHttpClient(imageSpec, deps);
+
+    const results = await Promise.all([
+      client.get("/a.jpg"),
+      client.get("/b.jpg"),
+      client.get("/c.jpg"),
+    ]);
+
+    assert.ok(results.every((r) => r.ok && r.value instanceof Uint8Array));
+    assert.deepEqual(calls.map((c) => c.at), [0, 200, 400]);
+    assert.deepEqual(sleeps, [200, 200]);
+  });
+
+  test("a 429 then 200 backs off 30s and returns the bytes from the retry", async () => {
+    const { deps, sleeps } = makeHarness([
+      new Response("", { status: 429 }),
+      new Response(new Uint8Array(jpegBytes), { status: 200 }),
+    ]);
+    const client = createHttpClient(binarySpec, deps);
+
+    const r = await client.get("/normal/front/a/b/abc.jpg");
+
+    assert.deepEqual(sleeps, [30_000]);
+    assert.ok(r.ok === true && r.value instanceof Uint8Array);
+    assert.deepEqual([...r.value], jpegBytes);
+  });
+
+  test("a body that fails mid-read is a structured failure, never thrown", async () => {
+    const broken = new Response(
+      new ReadableStream({ pull(c) { c.error(new Error("connection reset")); } }),
+      { status: 200 },
+    );
+    const { deps } = makeHarness([broken]);
+    const client = createHttpClient(binarySpec, deps);
+
+    const r = await client.get("/normal/front/a/b/abc.jpg");
+
+    assert.ok(r.ok === false);
+    assert.equal(r.error.code, "unexpected");
+    assert.match(r.error.message, /connection reset/);
+  });
+});
+
 describe("http client — two sources on one clock do not interfere", () => {
   test("a Commander Spellbook request neither delays nor is delayed by a Scryfall card call", async () => {
     const { deps, sleeps, forHost } = makeSharedHarness();
