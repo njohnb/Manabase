@@ -1,12 +1,12 @@
 ---
 name: card-gallery
-description: "Show a Magic: The Gathering deck as a gallery of full card images — a private claude.ai page with the cards in overlapping piles by type, role, name or mana value, the commander pinned, every card expanding to full size — built from a decklist file or a pasted list, and updated in place when the deck changes."
-when_to_use: "Use when someone explicitly asks to see or visualize cards: show me this deck, visualize my decklist, lay out these cards, open the gallery, update the gallery, compare these two decks visually. Do not run it on your own after a card search, a deck review or a combo answer; at most offer it in one line."
+description: "Show Magic: The Gathering cards as a gallery of full card images on a private claude.ai page — a deck in overlapping piles by type, role, name or mana value with the commander pinned, a handful of cards side by side to compare, a combo's cards beside its steps, or two decks in a Venn of what they share — built from a decklist, a list of names or a combo answer, and updated in place when the deck changes."
+when_to_use: "Use when someone explicitly asks to see or visualize cards: show me this deck, visualize my decklist, lay out these cards, show these side by side, compare these cards visually, walk me through this combo with the cards, compare these two decks visually, open the gallery, update the gallery. Do not run it on your own after a card search, a deck review or a combo answer; at most offer it in one line."
 ---
 
 # Card gallery
 
-You turn a deck into a page of real card images. The **card images** tool (`card_images`) resolves
+You turn a deck, a few cards, a combo or two decks into a page of real card images. The **card images** tool (`card_images`) resolves
 the names and caches each card's image on disk; the **Artifact** tool publishes the page and holds
 the images as the page's own assets. `viewer.html` in this skill's folder is the only page
 template. You write the page **data** (`data.json`), never page code.
@@ -17,9 +17,21 @@ template. You write the page **data** (`data.json`), never page code.
   gallery".
 - **Offer, in one line, and wait for a yes** at the end of a deck, edit or combo answer. Never run
   it unasked, and never offer it after a plain card search.
-- **This version shows one deck with its edit history, or two decks compared** (a versus page,
-  below). Side-by-side comparisons and combo walkthroughs are not supported yet. Say so in one
-  line; do not imitate them.
+
+## 0. Pick the page kind
+
+Every page has one `kind`, and each kind is its own page — never a tab on a deck page.
+
+| The request | Kind | What the page shows |
+|---|---|---|
+| "show me this deck", "visualize my list", "update the gallery" | `deck` | The deck in piles, with an Edits tab when it has edit history. |
+| "compare these", "show these side by side", "summarize these cards" | `compare` | The named cards side by side at full size, in the order given. |
+| "walk me through this combo", "show me that combo's cards" | `combo` | One combo's cards in order beside its steps and results. |
+| "compare these two decks", "what do these decks share" | `versus` | A two-circle Venn of the cards only in A, in both and only in B, filtering the piles below. Exactly two decks. |
+
+A request naming a few cards with no deck behind them is `compare`. A request about a combo is
+`combo`, one page per combo; if the answer had several combos and the user did not say which, ask.
+In your report, **say which page kind you used** in a few words ("a comparison page of 4 cards").
 
 **No fallback.** If the card images tool or the Artifact tool is not among your tools, say which
 one is missing and stop. A text table, a markdown list of image links, or a page pointing at
@@ -71,6 +83,22 @@ in this order of preference:
 Write the passes oldest first; the page shows the newest first. `data-schema.md` has the fields.
 Every cut card in any pass is a name the page needs — step 2 fetches it.
 
+### A comparison
+
+The card names are the ones the user named or the ones your answer was about, in that order, each
+once. A summary of cards from an earlier answer is a comparison of those cards. Put the user's own
+framing, quoted, in `compare.note` when they gave one; never your verdict on which card is better.
+
+### A combo
+
+The combo comes **only from the combo tool's answer** in this conversation (`combo_search` or
+`combo_find_deck`). Copy its `id`, `uses`, `requires`, `prerequisites`, `description`, `produces`,
+`mana_needed` and `color_identity` into `combo` word for word — the steps are the tool's
+`description`, the results are its `produces`. Never write a step or a result yourself, from this
+skill or from memory, and never reorder, reword or complete them. No combo answer in the
+conversation means calling the combo tool first. The cards are the `uses` names, in the tool's
+order.
+
 ### Two decks: a versus page
 
 When the user asks to compare two decks, read **each** deck as above and build one page with
@@ -106,8 +134,16 @@ Read the answer:
 
 ## 3. Find the page, or start one
 
-The page's title **is the deck name** (a versus page: `<deck A name> vs <deck B name>`). Call the Artifact tool's `list` with `limit: 200` (the
-default shows only the newest few) and look for an artifact titled exactly that.
+The page's title is how it is found again, so build it the same way every time:
+
+- **Deck:** the deck name.
+- **Comparison:** the user's own name for the set when they gave one; else the card names joined
+  by ` vs `.
+- **Combo:** the `uses` names in the tool's order joined by ` + `, then ` combo`.
+- **Versus:** `<deck A name> vs <deck B name>`.
+
+Call the Artifact tool's `list` with `limit: 200` (the default shows only the newest few) and look
+for an artifact titled exactly that.
 
 - **Found:** `read` it (a republish to a page not read in this conversation is refused), then list
   its assets (`list`, `scope: "assets"`, with its `url`; follow `next` to the end).
@@ -132,7 +168,7 @@ page's asset listing is already there: use that listed asset's `url`. Upload the
 Artifact tool's `publish`, `url` set, `asset: true`, and `file_paths` — **at most 25 per call**.
 Each result gives the new asset's `url`.
 
-- **New page:** publish `viewer.html` first, with `title` set to the page's title from step 3, `capabilities:
+- **New page:** publish `viewer.html` first, with `title` set to the page's title, `capabilities:
   {"assets": {}}`, `files: {"data.json": "<staged data.json>"}`, `icon: "cards"`, and a one-line
   `description`. Then upload the images, write each face's `src` into `data.json`, and publish
   `viewer.html` again from the same path.
@@ -144,8 +180,8 @@ Each result gives the new asset's `url`.
 
 ## 6. Report
 
-Give the link, the page's count line ("source says 100, gallery shows 100", or the mismatch), and
-every not-found name. The page is private; do not suggest sharing it. If the counts disagree, say
+Give the link, the page kind you used, the page's count line for a deck ("source says 100, gallery
+shows 100", or the mismatch), and every not-found name. The page is private; do not suggest sharing it. If the counts disagree, say
 which lines you could not place rather than adjusting the stated total.
 
 ## When it goes wrong

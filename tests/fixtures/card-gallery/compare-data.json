@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "kind": "compare",
+  "title": "Viscera Seer vs Carrion Feeder vs Bloodsoaked Insight vs Mahadi Emporium Mastr",
+  "generated": "2026-11-15",
+  "compare": {
+    "cards": ["Viscera Seer", "Carrion Feeder", "Bloodsoaked Insight // Sanguine Morass", "Mahadi Emporium Mastr"]
+  },
+  "cards": {
+    "Viscera Seer": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000004",
+      "mana_value": 1,
+      "type_line": "Creature — Vampire Wizard",
+      "colors": "B",
+      "image_status": "highres_scan",
+      "faces": [{ "name": "Viscera Seer", "src": "/_blob/2b3c4d5e6f708192a3b4c5d6e7f80112" }]
+    },
+    "Carrion Feeder": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000013",
+      "mana_value": 1,
+      "type_line": "Creature — Zombie",
+      "colors": "B",
+      "image_status": "placeholder",
+      "faces": [{ "name": "Carrion Feeder" }]
+    },
+    "Bloodsoaked Insight // Sanguine Morass": {
+      "scryfall_id": "00000000-0000-4000-8000-000000000008",
+      "mana_value": 6,
+      "type_line": "Sorcery // Land",
+      "colors": "B",
+      "image_status": "highres_scan",
+      "faces": [
+        { "name": "Bloodsoaked Insight", "src": "/_blob/6f708192a3b4c5d6e7f8011223344556" },
+        { "name": "Sanguine Morass", "src": "/_blob/708192a3b4c5d6e7f801122334455667" }
+      ]
+    }
+  },
+  "not_found": ["Mahadi Emporium Mastr"]
+}
