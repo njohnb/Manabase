@@ -59,6 +59,7 @@ h1 { margin: 0; font: 700 clamp(26px, 4.4vw, 40px)/1.1 var(--font-display); lett
 .tab { border: 1px solid var(--line); background: var(--surface); padding: 6px 14px; border-radius: 999px; cursor: pointer; }
 .tab[aria-selected="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .group-by { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border: 0; margin: 0; padding: 0; }
+#view { display: grid; gap: 18px; }
 .group-by legend { float: left; margin-right: 6px; font-size: 13px; color: var(--muted); }
 .group-by label { position: relative; }
 .group-by input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
@@ -77,6 +78,26 @@ h1 { margin: 0; font: 700 clamp(26px, 4.4vw, 40px)/1.1 var(--font-display); lett
 .missing h2 { margin: 0; font: 600 14px var(--font-body); color: var(--warn); }
 .missing ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; }
 
+/* Stats strip: curve, totals, type and role counts — all derived from the page data. */
+.stats { display: grid; gap: 14px 28px; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: start;
+  padding: 14px 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+@media (max-width: 640px) { .stats { grid-template-columns: minmax(0, 1fr); } }
+.stats h2 { margin: 0 0 8px; font: 600 12px/1.3 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.curve { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; align-items: end; height: 112px; }
+.curve button { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: end; height: 100%;
+  padding: 0; border: 0; background: none; cursor: pointer; border-radius: 4px; min-width: 0; }
+.curve button:hover .bar-fill, .curve button:focus-visible .bar-fill { background: var(--fg); }
+.curve .v { font: 500 11px/1 var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; padding-bottom: 3px; }
+.curve .bar { width: 72%; height: 100%; display: flex; align-items: flex-end; }
+.curve .bar-fill { width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 0; }
+.curve .k { font: 500 11px/1 var(--font-mono); color: var(--muted); padding-top: 5px; border-top: 1px solid var(--line); width: 100%; text-align: center; }
+.curve-note { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
+.facts { display: grid; gap: 10px; min-width: 0; }
+.fact-row { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.fact-row b { font: 500 14px var(--font-mono); }
+.fact-row span { color: var(--muted); }
+.pile.flash h2 { color: var(--accent); }
+
 /* Command zone */
 .zone { display: grid; gap: 10px; padding: 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
 .zone h2, .pile h2 { margin: 0; font: 600 13px/1.3 var(--font-display); letter-spacing: .08em; text-transform: uppercase; display: flex; justify-content: space-between; gap: 8px; }
@@ -88,13 +109,15 @@ h1 { margin: 0; font: 700 clamp(26px, 4.4vw, 40px)/1.1 var(--font-display); lett
 .piles { display: grid; gap: 26px 16px; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); align-items: start; }
 .pile { display: grid; gap: 8px; min-width: 0; }
 .stack { display: flex; flex-direction: column; }
-.stack > .card + .card { margin-top: var(--strip); }
+.stack > .card + .card { margin-top: var(--strip); transition: margin-top .14s ease-out; }
+/* The card under the pointer (or keyboard focus) shows whole: every card below it slides down
+   instead of being covered, so the rest of the pile stays readable while you move through it. */
+.stack > .card:hover + .card, .stack > .card:focus-within + .card { margin-top: 8px; }
 
 .card { position: relative; width: 100%; aspect-ratio: var(--card-ratio); max-width: 100%; }
-.card .face { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 4.5% / 3.2%; }
+.card .face { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 4.5% / 3.2%; }
 .card img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .35)); }
 .card .face:hover img { filter: drop-shadow(0 0 0 var(--accent)) drop-shadow(0 2px 6px rgb(0 0 0 / .45)); }
-.stack > .card:hover, .stack > .card:focus-within { z-index: 2; }
 .ph { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 6px; padding: 8% 7%; text-align: left;
   border-radius: 4.5% / 3.2%; background: var(--ph); border: 2px dashed var(--line); box-shadow: var(--shadow); overflow: hidden; }
 .ph strong { font: 600 13px/1.25 var(--font-body); overflow-wrap: anywhere; }
@@ -146,6 +169,7 @@ footer p { margin: 0; }
     <h2 id="missing-h">Not found on Scryfall</h2>
     <ul id="missing-list"></ul>
   </section>
+  <section class="stats" id="stats" hidden aria-label="Deck statistics"></section>
   <main id="view"></main>
   <footer>
     <p>Manabase Card Gallery is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
@@ -292,6 +316,20 @@ footer p { margin: 0; }
       fs.append(label);
     }
 
+    renderStats(entries, cards, hasRoles, (bucket) => {
+      // A curve bar regroups the piles by mana value and brings that pile into view.
+      const input = $("group-mv");
+      if (input) input.checked = true;
+      writeStore("mv");
+      draw("mv");
+      const pile = view.querySelector('.pile[data-key="' + bucket + '"]');
+      if (pile) {
+        pile.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+        pile.classList.add("flash");
+        setTimeout(() => pile.classList.remove("flash"), 1600);
+      }
+    });
+
     const view = $("view");
     function draw(by) {
       const g = GROUPINGS[by];
@@ -316,11 +354,16 @@ footer p { margin: 0; }
         commanders.forEach((e) => zone.lastChild.append(cardEl(e, cards[e.name])));
         out.push(zone);
       }
+      // The group-by control sits between the command zone and the piles it rearranges.
+      // Moving the node drops keyboard focus, so it is handed back to the chosen option.
+      const hadFocus = fs.contains(document.activeElement);
+      out.push(fs);
       const piles = el("div", "piles");
       for (const k of order) {
         const list = groups.get(k).slice().sort(by === "name" || by === "mv" ? byName : mvThenName);
         const qty = list.reduce((n, e) => n + (e.quantity || 1), 0);
         const pile = el("section", "pile");
+        pile.dataset.key = k;
         const h = el("h2", "", g.title ? g.title(k) : k);
         h.append(el("span", "n", String(qty)));
         const stack = el("div", "stack");
@@ -330,8 +373,72 @@ footer p { margin: 0; }
       }
       out.push(piles);
       view.replaceChildren(...out);
+      if (hadFocus) $("group-" + by)?.focus();
     }
     draw(group);
+  }
+
+  // ---- stats strip: everything here is computed from data.json, never supplied ---------------
+  function renderStats(entries, cards, hasRoles, onPick) {
+    const qty = (e) => (Number.isInteger(e.quantity) ? e.quantity : 1);
+    const isLand = (e) => typeBucket(cards[e.name]) === "Land";
+    const known = entries.filter((e) => cards[e.name]);
+    const lands = known.filter(isLand).reduce((n, e) => n + qty(e), 0);
+    const spells = known.filter((e) => !isLand(e));
+    const spellCount = spells.reduce((n, e) => n + qty(e), 0);
+    const withMv = spells.filter((e) => typeof cards[e.name].mana_value === "number");
+    const mvQty = withMv.reduce((n, e) => n + qty(e), 0);
+    const avg = mvQty ? withMv.reduce((s, e) => s + cards[e.name].mana_value * qty(e), 0) / mvQty : null;
+    if (!known.length) return;
+
+    const KEYS = ["0", "1", "2", "3", "4", "5", "6", "7+"];
+    const curve = new Map(KEYS.map((k) => [k, 0]));
+    for (const e of withMv) curve.set(mvBucket(cards[e.name]), curve.get(mvBucket(cards[e.name])) + qty(e));
+    const peak = Math.max(1, ...curve.values());
+
+    const stats = $("stats");
+    stats.replaceChildren();
+    const left = el("div");
+    left.append(el("h2", "", "Mana curve · nonland cards"));
+    const chart = el("div", "curve");
+    for (const k of KEYS) {
+      const n = curve.get(k);
+      const b = el("button");
+      b.type = "button";
+      const label = n + (n === 1 ? " card" : " cards") + " at mana value " + k;
+      b.title = label + ". Show this pile";
+      b.setAttribute("aria-label", label + ". Show this pile");
+      const bar = el("span", "bar");
+      const fill = el("span", "bar-fill");
+      fill.style.height = (n / peak) * 100 + "%";
+      bar.append(fill);
+      b.append(el("span", "v", n ? String(n) : ""), bar, el("span", "k", k));
+      if (n) b.addEventListener("click", () => onPick(k)); else b.disabled = true;
+      chart.append(b);
+    }
+    left.append(chart);
+    if (avg !== null) left.append(el("p", "curve-note", "Average mana value " + avg.toFixed(2) + " across " + mvQty + " nonland cards"));
+
+    const facts = el("div", "facts");
+    const row = (title, pairs) => {
+      const wrap = el("div");
+      wrap.append(el("h2", "", title));
+      const r = el("div", "fact-row");
+      for (const [k, v] of pairs) { const s = el("div"); s.append(el("b", "", String(v)), " ", el("span", "", k)); r.append(s); }
+      wrap.append(r);
+      facts.append(wrap);
+    };
+    row("Totals", [["lands", lands], [spellCount === 1 ? "spell" : "spells", spellCount]]);
+    const types = new Map();
+    for (const e of known) { const t = typeBucket(cards[e.name]); types.set(t, (types.get(t) || 0) + qty(e)); }
+    row("Types", [...TYPE_ORDER, "Other"].filter((t) => types.get(t)).map((t) => [t, types.get(t)]));
+    if (hasRoles) {
+      const roles = new Map();
+      for (const e of entries) if (e.role) roles.set(e.role, (roles.get(e.role) || 0) + qty(e));
+      row("Roles", [...roles.entries()]);
+    }
+    stats.append(left, facts);
+    stats.hidden = false;
   }
 
   // ---- one card ----------------------------------------------------------------------------
@@ -347,6 +454,20 @@ footer p { margin: 0; }
       const img = el("img");
       img.src = face.src; img.alt = face.name + (faces.length > 1 ? " (face " + (i + 1) + " of " + faces.length + ")" : "");
       img.loading = "lazy"; img.decoding = "async";
+      // Dragging carries the card's Scryfall address, not this page's asset address, so a deck
+      // builder that reads a Scryfall id from a dropped link (Archidekt does) recognises the card.
+      // Nothing is fetched here; the receiving site resolves it after the drop.
+      if (card && typeof card.scryfall_id === "string" && /^[0-9a-f-]{36}$/.test(card.scryfall_id)) {
+        const url = "https://api.scryfall.com/cards/" + card.scryfall_id + "?format=image" + (i > 0 ? "&face=back" : "");
+        img.draggable = true;
+        img.addEventListener("dragstart", (ev) => {
+          hidePreview();
+          ev.dataTransfer.effectAllowed = "copyLink";
+          ev.dataTransfer.setData("text/uri-list", url);
+          ev.dataTransfer.setData("text/plain", url);
+          ev.dataTransfer.setData("text/html", '<img src="' + url + '" alt="">');
+        });
+      }
       return img;
     }
     const ph = el("div", card ? "ph" : "ph notfound");

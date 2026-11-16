@@ -47,6 +47,9 @@ function deckDataProblems(data: unknown): string[] {
         p.push(`cards["${name}"] is not an object`);
         continue;
       }
+      if (typeof card["scryfall_id"] !== "string" || !/^[0-9a-f-]{36}$/.test(card["scryfall_id"])) {
+        p.push(`cards["${name}"].scryfall_id must be a Scryfall id`);
+      }
       if (!(card["mana_value"] === null || typeof card["mana_value"] === "number")) {
         p.push(`cards["${name}"].mana_value must be a number or null`);
       }
@@ -150,7 +153,7 @@ describe("card gallery — data.json (PLUGIN-PRD PC-07)", () => {
     for (const field of [
       "schema", "kind", "title", "generated", "decks", "cards", "not_found",
       "stated_total", "quantity", "role", "commander",
-      "mana_value", "type_line", "image_status", "faces", "src",
+      "scryfall_id", "mana_value", "type_line", "image_status", "faces", "src",
     ]) {
       assert.match(SCHEMA_DOC, new RegExp("`" + field + "`"), `data-schema.md does not mention \`${field}\``);
     }
@@ -175,8 +178,17 @@ describe("card gallery — viewer.html (PLUGIN-PRD PC-07)", () => {
   const ALLOWED_HOSTS = new Set(["fonts.googleapis.com", "fonts.gstatic.com"]);
 
   test("loads nothing from any host but Google Fonts", () => {
+    // The one Scryfall address is a drag payload (what a dropped card carries into a deck
+    // builder), never fetched or displayed by the page — the next test pins that down.
     const hosts = [...VIEWER.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => (m[1] as string).toLowerCase());
-    assert.deepEqual(hosts.filter((h) => !ALLOWED_HOSTS.has(h)), []);
+    assert.deepEqual(hosts.filter((h) => !ALLOWED_HOSTS.has(h) && h !== "api.scryfall.com"), []);
+  });
+
+  test("uses the Scryfall address only as drag data, never as an image source or fetch", () => {
+    const uses = [...VIEWER.matchAll(/https:\/\/api\.scryfall\.com[^\n]*/g)].map((m) => m[0]);
+    assert.equal(uses.length, 1);
+    assert.doesNotMatch(VIEWER, /\.src\s*=\s*url\b|fetch\(\s*url\b/);
+    assert.match(VIEWER, /dataTransfer\.setData\("text\/uri-list", url\)/);
   });
 
   test("reads its data from data.json beside it", () => {

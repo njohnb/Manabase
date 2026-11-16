@@ -41,6 +41,7 @@ Copied from the card images tool's entry for that card:
 
 | Field | Type | Required | From |
 |---|---|---|---|
+| `scryfall_id` | string | yes | `scryfall_id`. A dragged card carries a Scryfall link built from it, so deck builders such as Archidekt recognise the drop. The page never loads anything from it. |
 | `mana_value` | number or `null` | yes | `mana_value` |
 | `type_line` | string or `null` | yes | `type_line` |
 | `image_status` | string or `null` | yes | `image_status`. `missing` or `placeholder` puts a "no final image yet" label on the card. |
