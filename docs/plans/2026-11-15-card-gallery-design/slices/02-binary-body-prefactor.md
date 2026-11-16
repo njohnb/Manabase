@@ -9,15 +9,15 @@ lanes, same backoff. No existing tool changes behavior.
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done — on ticket/02-binary-body
 
-- [ ] A source spec can select a binary body mode. A successful response is returned as bytes,
+- [x] A source spec can select a binary body mode. A successful response is returned as bytes,
       and failures keep the existing structured shape, including the source's own error details
       where it has them.
-- [ ] Every request in binary mode still carries the app-naming `User-Agent` and an `Accept`
+- [x] Every request in binary mode still carries the app-naming `User-Agent` and an `Accept`
       header, and is queued on its lane like any other request.
-- [ ] The handler contract is unchanged: nothing throws
+- [x] The handler contract is unchanged: nothing throws
       ([D-10](../../../MCP-PRD.md#d-10--tool-handlers-never-throw)).
-- [ ] Unit tests cover a binary success, a non-2xx failure, and lane timing in binary mode.
-- [ ] Existing tests pass without edits. `npm run typecheck` is clean, because `npm test` does
+- [x] Unit tests cover a binary success, a non-2xx failure, and lane timing in binary mode.
+- [x] Existing tests pass without edits. `npm run typecheck` is clean, because `npm test` does
       not typecheck. `dist/` is rebuilt.
