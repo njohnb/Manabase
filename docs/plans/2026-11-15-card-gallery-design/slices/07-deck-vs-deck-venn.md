@@ -22,8 +22,9 @@ deck view. Details are in the [design](../../2026-11-15-card-gallery-design.md),
       as the same card. Quantities are compared, and a card with different counts in the two
       decks is shown as shared, with both counts.
 - [x] The stacks offer the same type, role, name and mana-value sorts as the deck view.
-- [x] The diagram is drawn to scale from the theme's color tokens, in both themes and at phone
-      width.
+- [ ] *(→ 08: both themes and phone width were not checked on a live page; the scale and the
+      color tokens are unit-tested.)* The diagram is drawn to scale from the theme's color tokens,
+      in both themes and at phone width.
 
 **Evidence (2026-11-15):** `kind: "versus"` is additive and `schema` stays `1`
 (`skills/card-gallery/data-schema.md`). `tests/card-gallery.test.ts` gains a "deck versus deck"

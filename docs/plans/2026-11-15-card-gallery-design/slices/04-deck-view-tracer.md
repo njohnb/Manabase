@@ -16,7 +16,8 @@ skill, tool, template and artifact, and every later layout builds on it. Details
 deck. Criteria left unticked were not exercised by that deck and move to ticket 08, which runs
 both real decks.
 
-- [x] The `card-gallery` skill exists, with its frontmatter quoted so it parses and passes the
+- [ ] *(→ 08: "no card facts" still needs a review by a reader with no authoring context; the rest
+      of this box holds.)* The `card-gallery` skill exists, with its frontmatter quoted so it parses and passes the
       frontmatter-parse test. It carries no card facts
       ([PLUGIN-PRD §3.6](../../../PLUGIN-PRD.md#36-skills-carry-instructions-never-facts)), names
       tools by their bare registered names, and links nothing outside its own folder.
@@ -41,8 +42,8 @@ both real decks.
       because every name in the live deck resolved.)* A count check shows the total the source states next to the total shown, and flags any
       mismatch. Unresolved names appear as labeled placeholders and in a visible "not found"
       strip.
-- [x] *(The disclaimer was verified. Phone width and both themes rest on the template's tokens and
-      were not checked by the author; 08 checks them.)* The page carries the Fan Content disclaimer
+- [ ] *(→ 08: phone width and both themes. The disclaimer was verified; phone width and both
+      themes rest on the template's tokens and were not checked by the author.)* The page carries the Fan Content disclaimer
       verbatim
       ([MCP-PRD §3.3](../../../MCP-PRD.md#33-legal-and-terms-of-service)), works at phone width,
       and works in both themes.
@@ -65,6 +66,9 @@ needed a tool change.
 - The group-by control sits between the command zone and the piles.
 - **Drag to a deck builder:** a dragged card carries its Scryfall link, built from the
   `scryfall_id` now in `data.json`, so Archidekt accepts the drop. The author verified this. The
-  page never loads that link.
+  page never loads that link. *(Superseded 2026-11-15 by the code review, author decision Q22(a):
+  a dragged card now carries the face's own Scryfall `display` URI, the `uri` the card images
+  tool returns, and `scryfall_id` left `data.json`. Archidekt has not been re-checked with it; →
+  08.)*
 - Skill fixes: the artifact `list` call takes `limit: 200`, and staging folders get short names,
   because every upload result repeats each file's full path.

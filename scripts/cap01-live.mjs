@@ -536,6 +536,7 @@ const checks = [
         `expected unresolved_cards [${typo}], got ${JSON.stringify(data.unresolved_cards)}`,
       );
       assert(Array.isArray(data.cards) && data.cards.length === 2, `expected 2 cards, got ${JSON.stringify(data.cards)}`);
+      assert(JSON.stringify(data.next_names) === "[]", `expected next_names [], got ${JSON.stringify(data.next_names)}`);
       const ring = data.cards.find((c) => c.name === "Sol Ring");
       const delver = data.cards.find((c) => c.name === "Delver of Secrets // Insectile Aberration");
       assert(ring !== undefined && ring.faces.length === 1, `expected Sol Ring with one face: ${JSON.stringify(ring)}`);
@@ -553,6 +554,11 @@ const checks = [
         assert(typeof card.mana_value === "number" && typeof card.type_line === "string", `missing facts on ${card.name}`);
         for (const face of card.faces) {
           assert(typeof face.file === "string", `face ${face.name} has no file: ${face.error}`);
+          // The drag link: Scryfall's own display URI for this face, on the image host.
+          assert(
+            typeof face.uri === "string" && face.uri.startsWith("https://cards.scryfall.io/"),
+            `face ${face.name} has no display uri: ${JSON.stringify(face)}`,
+          );
           const bytes = readFileSync(join(data.image_dir, face.file));
           assert(
             bytes.subarray(0, 4).toString("latin1") === "RIFF" && bytes.subarray(8, 12).toString("latin1") === "WEBP",
