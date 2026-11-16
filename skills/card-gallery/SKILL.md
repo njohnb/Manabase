@@ -167,7 +167,9 @@ repeats each file's full path, so long paths cost context on every card:
 - Copy `viewer.html` from this skill's folder **byte for byte**. Do not edit, regenerate or
   re-indent it. The Artifact tool has you read a file you did not write before publishing it;
   reading is fine, changing it is not.
-- Copy every image file the page shows into `images/` under it.
+- Copy every image file the page still needs into `i/` under it, renamed `000.webp`, `001.webp`, …
+  in a fixed order, and keep that order: every upload result echoes each path, so short names keep
+  a 100-card upload small, and the order is how you map each returned `/_blob/…` back to its card.
 - Write `data.json` by `data-schema.md` in this skill's folder. Every field comes from step 1 or
   step 2.
 

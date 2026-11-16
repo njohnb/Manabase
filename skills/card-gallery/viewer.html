@@ -185,10 +185,7 @@ dialog::backdrop { background: rgb(8 10 14 / .72); }
 .loose { display: grid; gap: 14px 22px; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
 .loose-cards { display: flex; flex-wrap: wrap; gap: 10px; }
 .loose-cards .side .card { width: 112px; }
-.qty-rows { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 14px; font-variant-numeric: tabular-nums; }
-.qty-rows b { font: 500 14px var(--font-mono); }
-.qty-rows .d { font: 500 12px var(--font-mono); color: var(--muted); }
-.qty-rows .why, .side .why { font-size: 12.5px; color: var(--muted); }
+.side .why { font-size: 12.5px; color: var(--muted); }
 .side .why { text-align: center; max-width: 130px; }
 .other { margin: 0; display: grid; gap: 6px; }
 .other blockquote { margin: 0; padding: 6px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -704,7 +701,15 @@ footer p { margin: 0; }
       sec.append(box);
     }
 
-    if (cut.length || added.length) {
+    // A count change is copies going out or coming in, so it is shown as cards too: a decrease
+    // joins the cut column and an increase the added column, tagged with the copies moved and
+    // captioned with the counts ("16 → 10").
+    const countItem = (q) => ({ name: q.name, quantity: Math.abs((q.to || 0) - (q.from || 0)),
+      reason: q.from + " → " + q.to + (q.reason ? " · " + q.reason : "") });
+    const cutItems = [...cut, ...quantities.filter((q) => q.to < q.from).map(countItem)];
+    const addItems = [...added, ...quantities.filter((q) => q.to > q.from).map(countItem)];
+
+    if (cutItems.length || addItems.length) {
       // With no pairs this is the before/after diff; with pairs, the changes that had no partner.
       const paired = swaps.length > 0;
       const loose = el("div", "loose");
@@ -718,24 +723,10 @@ footer p { margin: 0; }
         return c;
       };
       loose.append(
-        col(paired ? "Also cut" : "Before only · cut", "out", cut),
-        col(paired ? "Also added" : "After only · added", "in", added),
+        col(paired ? "Also cut" : "Before only · cut", "out", cutItems),
+        col(paired ? "Also added" : "After only · added", "in", addItems),
       );
       sec.append(loose);
-    }
-
-    if (quantities.length) {
-      const box = el("div");
-      box.append(el("h3", "", "Count changes"));
-      const ul = el("ul", "qty-rows");
-      for (const q of quantities) {
-        const li = el("li");
-        li.append(q.name + " ", el("b", "", q.from + " → " + q.to), " ", el("span", "d", "(" + signed(q.to - q.from) + ")"));
-        if (q.reason) li.append(" ", el("span", "why", q.reason));
-        ul.append(li);
-      }
-      box.append(ul);
-      sec.append(box);
     }
 
     if (other.length) {
@@ -1128,6 +1119,11 @@ footer p { margin: 0; }
           ev.dataTransfer.effectAllowed = "copyLink";
           ev.dataTransfer.setData("text/uri-list", uri);
           ev.dataTransfer.setData("text/plain", uri);
+          // A browser's own image drag also supplies HTML, and Archidekt refused a drop without this
+          // part ("No cards matched", observed 2026-11-16). The address is the
+          // image host's, which MCP-PRD §3.4 rates unlimited, so a target that renders it is fine.
+          const attr = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+          ev.dataTransfer.setData("text/html", '<img src="' + attr(uri) + '" alt="' + attr(face.name) + '">');
         });
       }
       return img;

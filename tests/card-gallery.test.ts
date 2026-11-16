@@ -386,11 +386,15 @@ describe("card gallery — viewer.html (PLUGIN-PRD PC-07)", () => {
     assert.doesNotMatch(VIEWER, /scryfall_id/);
   });
 
-  test("a dragged card carries only its face's own `uri`, as a URI list and as plain text", () => {
-    const setData = [...VIEWER.matchAll(/dataTransfer\.setData\(\s*"([^"]+)"\s*,\s*([^)]+)\)/g)].map((m) => [m[1], m[2]!.trim()]);
-    assert.deepEqual(setData, [["text/uri-list", "uri"], ["text/plain", "uri"]]);
-    assert.doesNotMatch(VIEWER, /text\/html/);
-    assert.doesNotMatch(VIEWER, /\.src\s*=\s*uri\b|fetch\(\s*uri\b/);
+  test("a dragged card carries only its face's own `uri`: URI list, plain text, and an escaped <img> in HTML", () => {
+    // Archidekt refused a drop that lacked the HTML part ("No cards matched", observed 2026-11-16).
+    // It names the same `uri`, escaped, and is only ever serialised as text.
+    const setData = [...VIEWER.matchAll(/dataTransfer\.setData\(\s*"([^"]+)"\s*,\s*([^;]+)\);/g)].map((m) => [m[1], m[2]!.trim()]);
+    assert.deepEqual(setData.map(([t]) => t), ["text/uri-list", "text/plain", "text/html"]);
+    assert.equal(setData[0]![1], "uri");
+    assert.equal(setData[1]![1], "uri");
+    assert.match(setData[2]![1]!, /^'<img src="' \+ attr\(uri\) \+ '" alt="' \+ attr\(face\.name\) \+ '">'$/);
+    assert.doesNotMatch(VIEWER, /\.src\s*=\s*uri\b|fetch\(\s*uri\b|createElement\("img"\)[^;]*uri/);
   });
 
   test("only an https URI is accepted as a drag link, whatever its case", () => {
