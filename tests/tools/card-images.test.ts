@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { Result } from "../../src/result.ts";
 import type { HttpClient } from "../../src/http/client.ts";
 import { MAX_IMAGE_CARDS, cardImages } from "../../src/tools/card-images.ts";
+import { BYTE_BUDGET } from "../../src/budget.ts";
 import type { CardImagesDeps, ImageFs } from "../../src/tools/card-images.ts";
 
 function fixture(name: string): unknown {
@@ -131,11 +132,13 @@ describe("cardImages — one card, end to end", () => {
           // Colors in WUBRG order as one string; `color_identity` is absent because it equals `colors`.
           colors: "B",
           image_status: "highres_scan",
-          faces: [{ name: "Demonic Consultation", file: `${CONSULTATION_ID}-0.webp` }],
+          // `uri` is Scryfall's own display URI, verbatim: what a dragged card carries.
+          faces: [{ name: "Demonic Consultation", file: `${CONSULTATION_ID}-0.webp`, uri: `https://cards.scryfall.io${CONSULTATION_IMAGE_PATH}` }],
         },
       ],
       unresolved_cards: [],
       unhandled: [],
+      next_names: [],
     });
     assert.deepEqual(imageGets, [CONSULTATION_IMAGE_PATH]);
     assert.equal(fs.files.get(join(IMAGE_DIR, `${CONSULTATION_ID}-0.webp`)), WEBP);
@@ -312,8 +315,8 @@ describe("cardImages — faces", () => {
     assert.equal(result.ok, true);
     if (!result.ok) return;
     assert.deepEqual(result.value.cards[0]!.faces, [
-      { name: "Delver of Secrets", file: `${DELVER_ID}-0.webp` },
-      { name: "Insectile Aberration", file: `${DELVER_ID}-1.webp` },
+      { name: "Delver of Secrets", file: `${DELVER_ID}-0.webp`, uri: "https://cards.scryfall.io/display/f1/delver.webp?1" },
+      { name: "Insectile Aberration", file: `${DELVER_ID}-1.webp`, uri: "https://cards.scryfall.io/display/b2/aberration.webp?1" },
     ]);
     assert.deepEqual(imageGets, ["/display/f1/delver.webp?1", "/display/b2/aberration.webp?1"]);
     assert.ok(fs.files.has(join(IMAGE_DIR, `${DELVER_ID}-1.webp`)));
@@ -340,6 +343,8 @@ describe("cardImages — faces", () => {
     const result = await cardImages(deps, { names: ["Demonic Consultation"] });
 
     assert.match(result.ok ? result.value.cards[0]!.faces[0]!.error ?? "" : "", /evil\.example/);
+    // A URI on a host this server was not configured for is not handed on as a drag link either.
+    assert.equal(result.ok ? result.value.cards[0]!.faces[0]!.uri : "", undefined);
     assert.deepEqual(imageGets, []);
   });
 });
@@ -353,7 +358,7 @@ describe("cardImages — the cache", () => {
 
     assert.equal(result.ok, true);
     assert.deepEqual(result.ok && result.value.cards[0]!.faces, [
-      { name: "Demonic Consultation", file: `${CONSULTATION_ID}-0.webp` },
+      { name: "Demonic Consultation", file: `${CONSULTATION_ID}-0.webp`, uri: `https://cards.scryfall.io${CONSULTATION_IMAGE_PATH}` },
     ]);
     assert.deepEqual(imageGets, []);
   });
@@ -375,7 +380,7 @@ describe("cardImages — failures land on the face, never on the card", () => {
     if (!result.ok) return;
     assert.equal(result.value.cards.length, 2);
     assert.deepEqual(result.value.cards[0]!.faces, [
-      { name: "Demonic Consultation", error: "Scryfall images is currently unavailable." },
+      { name: "Demonic Consultation", uri: `https://cards.scryfall.io${CONSULTATION_IMAGE_PATH}`, error: "Scryfall images is currently unavailable." },
     ]);
     assert.equal(result.value.cards[1]!.faces[0]!.file, `${ORACLE_ID}-0.webp`);
     assert.match(result.value.note ?? "", /1 face image/);
@@ -457,5 +462,128 @@ describe("cardImages — colors (card gallery ticket 09)", () => {
   test("colors Scryfall did not serve at all are null, never read as colorless", async () => {
     const { colors: _c, ...noColors } = consultation;
     assert.deepEqual(await colorsOf(noColors), { colors: null, color_identity: "B" });
+  });
+});
+
+describe("cardImages — every name lands somewhere (code review)", () => {
+  test("unresolved_cards keeps the caller's spelling, not the front face that was looked up", async () => {
+    const { deps, posts } = setup({ collections: [collection([], ["Fake Front"])] });
+
+    const result = await cardImages(deps, { names: ["Fake Front // Fake Back"] });
+
+    assert.deepEqual(sentNames(posts), ["Fake Front"]);
+    assert.deepEqual(result.ok && result.value.unresolved_cards, ["Fake Front // Fake Back"]);
+  });
+
+  test("two returned cards no requested name matches are never paired by guess", async () => {
+    // Scryfall matched both misspellings, so neither is in not_found, and neither returned name
+    // equals either spelling: there is no way to tell which answers which.
+    const { deps } = setup({
+      collections: [collection([consultation, oracle])],
+      images: {
+        [CONSULTATION_IMAGE_PATH]: { ok: true, value: WEBP },
+        [ORACLE_IMAGE_PATH]: { ok: true, value: WEBP },
+      },
+    });
+
+    const result = await cardImages(deps, { names: ["thassas oracle?", "demonic consultaton?"] });
+
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.deepEqual(result.value.cards.map((c) => [c.name, c.requested]), [
+      ["Demonic Consultation", undefined],
+      ["Thassa's Oracle", undefined],
+    ]);
+    // The spellings are not dropped: the note names them as matched but not paired.
+    assert.match(result.value.note ?? "", /thassas oracle\?/);
+    assert.match(result.value.note ?? "", /demonic consultaton\?/);
+  });
+});
+
+describe("cardImages — filled to the byte budget, the rest in next_names (code review)", () => {
+  const LONG = "Extraordinarily Verbose Planeswalker of the Endless";
+  const uuid = (i: number): string => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
+  /**
+   * A double-faced card whose faces are both served on a host this server refuses: the longest
+   * face entry this tool produces (a long `error`, no `file`, no `uri`).
+   */
+  const worstCard = (i: number) => ({
+    object: "card",
+    id: uuid(i),
+    scryfall_uri: `https://scryfall.com/card/x/${i}`,
+    name: `${LONG} ${i} // ${LONG} Transformed ${i}`,
+    cmc: 7,
+    type_line: "Legendary Creature — Phyrexian Horror Wizard // Legendary Planeswalker — Somebody",
+    colors: ["W", "U", "B", "R", "G"],
+    color_identity: ["W", "U", "B", "R", "G"],
+    image_status: "highres_scan",
+    card_faces: [
+      { name: `${LONG} ${i}`, image_uris: { display: `https://images.some-other-very-long-host.example/front/${i}.webp` } },
+      { name: `${LONG} Transformed ${i}`, image_uris: { display: `https://images.some-other-very-long-host.example/back/${i}.webp` } },
+    ],
+  });
+
+  function worstCase(n: number) {
+    const cards = Array.from({ length: n }, (_, i) => worstCard(i + 1));
+    // Requested by a lower-cased spelling, so every entry also carries `requested`.
+    const names = cards.map((c) => c.card_faces[0]!.name.toLowerCase());
+    const batches: Result<unknown>[] = [];
+    for (let s = 0; s < n; s += 75) batches.push(collection(cards.slice(s, s + 75)));
+    return { cards, names, batches };
+  }
+
+  test("at the cap, the worst case stays within BYTE_BUDGET and every name is accounted for", async () => {
+    const { names, batches } = worstCase(MAX_IMAGE_CARDS);
+    const { deps } = setup({ collections: batches });
+
+    const result = await cardImages(deps, { names });
+
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    const size = JSON.stringify(result.value).length;
+    assert.ok(size <= BYTE_BUDGET, `response is ${size} characters, over ${BYTE_BUDGET}`);
+    assert.ok(result.value.next_names.length > 0, "the worst case must page");
+    assert.ok(result.value.cards.length > 0);
+    const placed = [
+      ...result.value.cards.map((c) => c.requested ?? c.name),
+      ...result.value.unresolved_cards,
+      ...result.value.unhandled,
+      ...result.value.next_names,
+    ];
+    assert.deepEqual([...placed].sort(), [...names].sort());
+    assert.match(result.value.note ?? "", /next_names/);
+  });
+
+  test("calling again with next_names until it is empty returns every card exactly once", async () => {
+    const { cards, names } = worstCase(MAX_IMAGE_CARDS);
+    const returned: Array<string | undefined> = [];
+    let ask = names;
+    let calls = 0;
+    while (ask.length > 0) {
+      assert.ok(++calls <= 5, "next_names must shrink on every call");
+      const these = cards.filter((c) => ask.includes(c.card_faces[0]!.name.toLowerCase()));
+      const batches: Result<unknown>[] = [];
+      for (let s = 0; s < these.length; s += 75) batches.push(collection(these.slice(s, s + 75)));
+      const result = await cardImages(setup({ collections: batches }).deps, { names: ask });
+      assert.equal(result.ok, true);
+      if (!result.ok) return;
+      assert.ok(JSON.stringify(result.value).length <= BYTE_BUDGET);
+      returned.push(...result.value.cards.map((c) => c.requested));
+      ask = result.value.next_names;
+    }
+    assert.ok(calls > 1);
+    assert.deepEqual([...returned].sort(), [...names].sort());
+  });
+
+  test("a response that fits is returned whole, with next_names empty", async () => {
+    const { deps } = setup({
+      collections: [{ ok: true, value: collectionNotFound }],
+      images: { [CONSULTATION_IMAGE_PATH]: { ok: true, value: WEBP }, [ORACLE_IMAGE_PATH]: { ok: true, value: WEBP } },
+    });
+
+    const result = await cardImages(deps, { names: ["Demonic Consultation", "Thassa's Oracle"] });
+
+    assert.deepEqual(result.ok && result.value.next_names, []);
+    assert.equal(result.ok && result.value.cards.length, 2);
   });
 });

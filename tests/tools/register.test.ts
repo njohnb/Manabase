@@ -187,6 +187,9 @@ describe("toolDefinitions", () => {
     assert.match(description, /image_dir/);
     assert.match(description, /Front \/\/ Back/);
     assert.match(description, /image_status/);
+    // Code review: pages by bytes, and names the per-face drag URI.
+    assert.match(description, /next_names/);
+    assert.match(description, /`uri`/);
     const schema = toolDefinitions[5]!.inputSchema as {
       required: string[];
       properties: Record<string, { type: string; maxItems?: number }>;

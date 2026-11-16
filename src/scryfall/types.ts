@@ -1,6 +1,13 @@
 // Minimal Scryfall wire shapes — only the fields this codebase reads. Scryfall card objects
 // carry ~70 fields; modelling all of them would be churn with no consumer.
 
+/**
+ * What Scryfall puts between a multi-faced card's face names in its `name` (`Front // Back`), and
+ * what this codebase puts between joined per-face fields. One constant, so the tools that split
+ * and join on it cannot disagree.
+ */
+export const FACE_SEPARATOR = " // ";
+
 export interface ScryfallPrices {
   usd: string | null;
   usd_foil: string | null;

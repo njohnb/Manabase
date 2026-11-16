@@ -222,10 +222,12 @@ const CARD_IMAGES_DESCRIPTION =
   "`mana_value`, `type_line`, `colors` (WUBRG letters such as `\"BRG\"`; `\"\"` is colorless), " +
   "`color_identity` (only when it differs from `colors`), `image_status` (`missing` or `placeholder` means Scryfall has no " +
   "final image yet), and `faces`: one per face, each with a `file` inside `image_dir`, or an " +
-  "`error` when that image could not be saved — the card is still listed. Images are cached, so a " +
-  "repeat call downloads nothing new. Names Scryfall does not recognize are in " +
-  "`unresolved_cards`; names it matched without a usable id are in `unhandled`. Both are always " +
-  "present.";
+  "`error` when that image could not be saved — the card is still listed — and `uri`, Scryfall's " +
+  "own image address for that face, verbatim. Images are cached, so a repeat call downloads " +
+  "nothing new. Every card asked for is downloaded, but the response is cut at a size budget: " +
+  "names whose cards did not fit are in `next_names` — call again with them until it is empty. " +
+  "Names Scryfall does not recognize are in `unresolved_cards`, as you spelled them; names it " +
+  "matched without a usable id are in `unhandled`. All three are always present.";
 
 const CARD_IMAGES_INPUT_SCHEMA = {
   type: "object",

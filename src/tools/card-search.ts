@@ -1,5 +1,6 @@
 import type { Result } from "../result.ts";
 import type { ScryfallClient } from "../scryfall/client.ts";
+import { FACE_SEPARATOR } from "../scryfall/types.ts";
 import type { ScryfallCard, ScryfallCardFace, ScryfallList } from "../scryfall/types.ts";
 import { resolvePrice } from "../scryfall/prices.ts";
 import type { PriceInfo } from "../scryfall/prices.ts";
@@ -286,7 +287,7 @@ function joinFaces(faces: ScryfallCardFace[], field: JoinableField): string | un
     // and joining it would emit a dangling " // " separator with nothing after it.
     if (value !== undefined && value !== "") parts.push(value);
   }
-  return parts.length > 0 ? parts.join(" // ") : undefined;
+  return parts.length > 0 ? parts.join(FACE_SEPARATOR) : undefined;
 }
 
 function textField(card: ScryfallCard, field: JoinableField): string | undefined {
