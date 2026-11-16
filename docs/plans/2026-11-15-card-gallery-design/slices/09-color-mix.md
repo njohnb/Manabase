@@ -10,15 +10,15 @@ ticket 04's live run. Details are in the [design](../../2026-11-15-card-gallery-
 
 **Blocked by:** 04.
 
-**Status:** ready-for-agent
+**Status:** done — on ticket/09-color-mix
 
-- [ ] `card_images` returns each card's `colors` and `color_identity`. The CAP-05 block in
+- [x] `card_images` returns each card's `colors` and `color_identity`. The CAP-05 block in
       [MCP-PRD §5](../../../MCP-PRD.md#5-capabilities) is amended with a dated note and a §9 row.
       The response stays within the budget decided for CAP-05.
-- [ ] `data.json` carries `colors` per card, and `data-schema.md` documents it.
-- [ ] The stats strip shows a color mix: one count per color (W U B R G), colorless, and
+- [x] `data.json` carries `colors` per card, and `data-schema.md` documents it.
+- [x] The stats strip shows a color mix: one count per color (W U B R G), colorless, and
       multicolor, with land handling stated on the page. Colors follow the dataviz rules: a
       fixed order, a label beside every mark, and never color alone.
-- [ ] Every value comes from the tool's answer, never from the skill or memory.
-- [ ] Tests cover the new fields in the tool and in the schema validator. `dist/` is rebuilt,
+- [x] Every value comes from the tool's answer, never from the skill or memory.
+- [x] Tests cover the new fields in the tool and in the schema validator. `dist/` is rebuilt,
       and the typecheck and `npm test` pass.
