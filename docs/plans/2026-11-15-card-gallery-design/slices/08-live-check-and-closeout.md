@@ -12,7 +12,11 @@ static checks is not a skill that loads, so loading is checked in a real session
 **Status:** in progress — live layouts accepted 2026-11-16; installed-session checks and closeout
 pending.
 
-- [ ] `manabase:card-gallery` appears in a real session's skill listing.
+- [x] `manabase:card-gallery` appears in a real session's skill listing. *(2026-11-16: a fresh
+      session started with `claude --plugin-dir .` on `feat/card-gallery`; the author saw it in
+      the listing. In the same session "show me Decks/Falthis-Tana-Deathtouch-Trample.txt as a
+      gallery" ran end to end through the real MCP `card_images` tool and the author confirmed
+      it worked.)*
 - [x] Both of the author's real deck files produce correct deck pages. One of them also produces
       a correct Edits tab, the two decks produce a deck-vs-deck page, and one comparison page and
       one combo page are produced from real tool output. The author accepts each. *(2026-11-16:
@@ -25,7 +29,12 @@ pending.
       the branch, since the installed plugin predates the tool — the installed-session check is
       the first criterion's.)*
 - [ ] "Offer, don't fire" is observed: after a deck answer Claude offers the gallery in one line,
-      and a plain card search doesn't trigger it.
+      and a plain card search doesn't trigger it. *(2026-11-16, partial: a plain card search did
+      not trigger it, and a deck question ("is the land count right in …Azula…?") did not fire it
+      — both verified in the same installed session. **The one-line offer was not observed**: the
+      deck answer made none. Never firing is met; offering is not. Whether the offer should be
+      strengthened in the skill text is open — it would change the frontmatter-adjacent wording
+      that drives triggering.)*
 - [x] Updating a deck page after an edit keeps its link and uploads no image it already had.
       *(2026-11-16: a fresh run found the Falthis page by title through `list` with `limit: 200`,
       read its published `data.json` back, carried every face's `src` over, and republished in
