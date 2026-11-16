@@ -144,6 +144,7 @@
       "scryfall_id": "00000000-0000-4000-8000-000000000012",
       "mana_value": 1,
       "type_line": "Creature — Zombie",
+      "colors": "B",
       "image_status": "highres_scan",
       "faces": [{ "name": "Carrion Feeder", "src": "/_blob/b4c5d6e7f80112233445566778899001" }]
     },
@@ -151,6 +152,7 @@
       "scryfall_id": "00000000-0000-4000-8000-000000000013",
       "mana_value": 0,
       "type_line": "Land",
+      "colors": "",
       "image_status": "highres_scan",
       "faces": [{ "name": "Evolving Wilds" }]
     },
@@ -158,6 +160,7 @@
       "scryfall_id": "00000000-0000-4000-8000-000000000014",
       "mana_value": 2,
       "type_line": "Creature — Skeleton Warrior",
+      "colors": "B",
       "image_status": "highres_scan",
       "faces": [{ "name": "Reassembling Skeleton", "src": "/_blob/c5d6e7f8011223344556677889900112" }]
     }
