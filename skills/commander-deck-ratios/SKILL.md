@@ -90,6 +90,7 @@ turn cannot answer a combo, and that is the loss no card quality compensates for
    identity (`id:`) and `f:commander`.
 5. **Recommend by slot**, saying which slot each card fills and why. For a replacement, name what
    it comes out for and what the swap changes.
+6. **Close with the gallery offer** (below) when the answer is about a specific deck.
 
 ## Reviewing a deck someone already has
 
@@ -114,6 +115,11 @@ Report the counts you measured, not just the verdict. A number the user can chec
 judgment they cannot.
 
 For deck testing and adapting to a playgroup, read `reference/deck-review.md`.
+
+**Close with the gallery offer.** When the answer is about a specific deck (a review, slot counts,
+recommended swaps or cuts) and the `card-gallery` skill is available, make its last line a single
+offer to show the deck, and any swaps, as a card gallery: "Want to see this as a card gallery?"
+Offer only; build it only after the user says yes. Do not offer when no specific deck is involved.
 
 Whether a card or an interaction actually works is a rules question: hand it to `mtg-rules` only
 when the user asks, and do not rules-check every card you recommend.
