@@ -42,8 +42,8 @@ holds the planning prompts that generated the PRDs.
 npm run build       # esbuild bundle -> dist/index.js (self-contained, no runtime deps)
 npm run typecheck   # tsc --noEmit
 npm run lint:docs   # scripts/check-doc-links.mjs — every link and anchor in docs/ + README.md
-npm test            # node --experimental-strip-types --test  (347 tests, 82 suites)
-npm run acceptance  # scripts/cap01-live.mjs — 14 LIVE checks against real Scryfall
+npm test            # node --experimental-strip-types --test  (588 tests, 139 suites)
+npm run acceptance  # scripts/cap01-live.mjs — 15 LIVE checks against real Scryfall
 npm run acceptance:rules # scripts/cr-live.mjs — 18 LIVE checks, 2 Wizards requests, no Scryfall
 npm run pack:mcpb   # stage + stamp + pack build/manabase.mcpb (PC-03)
 ```
@@ -61,8 +61,8 @@ src/config.ts           resolveConfig(env, platform) — User-Agent, cacheDir, t
 src/result.ts           Result<T> = Success<T> | Failure; FailureCode union
 src/budget.ts           BYTE_BUDGET (50,000) — the one response budget, combo tools and rules_lookup
 src/http/client.ts      the one HTTP module: createHttpClient(spec, deps) — headers, lanes,
-                        429 backoff, GET and POST, JSON or text body. Everything below is a
-                        SourceSpec over it
+                        429 backoff, GET and POST, JSON, text or bytes body (responseBody).
+                        Everything below is a SourceSpec over it
 src/scryfall/client.ts  spec: two lanes (500/100 ms), Scryfall's details reader. Thin factory
 src/spellbook/client.ts spec: one 500 ms lane, the Django-REST field-error details reader
 src/wizards/client.ts   two text clients, one per Wizards host (site, media), 500 ms lane each
@@ -78,6 +78,8 @@ src/scryfall/prices.ts  resolvePrice() — the three price traps
 src/scryfall/collection.ts resolveNames() — POST /cards/collection batched at 75; the misses come
                         back as unresolved names rather than being dropped, and a match with no
                         id/scryfall_uri comes back in `unhandled`; cleanNames() — trim, drop blanks
+src/scryfall/images.ts  the cards.scryfall.io bytes client (100 ms lane) and the injected
+                        ImageFs; createNodeImageFs(instanceTag) is the Node adapter
 src/scryfall/types.ts   minimal wire shapes; only fields actually read
 src/spellbook/types.ts  wire shapes that OMIT prices and every imageUri* field — the omission is
                         the mechanism: code cannot read a field the type does not declare
@@ -94,6 +96,10 @@ src/tools/combo-find-deck.ts comboFindDeck() — names resolved through Scryfall
 src/tools/card-rulings.ts cardRulings() (CAP-03) — ≤10 names via resolveNames, then one
                         GET /cards/{id}/rulings per distinct card on the 10/sec lane
 src/tools/rules-lookup.ts rulesLookup() — CAP-04 over the cached CR: exactly one of rule or query
+src/tools/card-images.ts cardImages() (CAP-05) — ≤200 names via resolveNames, each face's display
+                        WebP cached under <cacheDir>/images/, budget-filled with next_names.
+                        Plugin surface only: index.ts reads MANABASE_SURFACE (mcpb skips it)
+skills/card-gallery/    PC-07 — SKILL.md, viewer.html (copied unchanged), data-schema.md
 src/tools/register.ts     tool definitions + dispatchToolCall(clients, name, args) + registerTools
 tests/                  handlers called as plain functions; fixtures under tests/fixtures/
 dist/index.js           committed build output — NOT gitignored
@@ -966,6 +972,20 @@ deliberately does not report it. The `D-07` citations in `register.ts` were wron
 cache split) and are gone. No criterion changed status, no open question moved, no `D-` minted,
 version not bumped. `npm test` **485 tests, 114 suites**; `acceptance:rules` 18/18 live;
 `npm run acceptance` not run. Commands block still keeps 347/82.
+
+**Card gallery plan, 2026-11-15 to 2026-11-16, on `feat/card-gallery` off `main` at `4959da5`
+(`0aedf1c`…`3ab0ef4`) — unmerged, no PR, not a roadmap slice.** Plan:
+`docs/plans/2026-11-15-card-gallery-design.md`; the nine ticket files are the evidence. `CAP-05`
+`card_images` (sixth tool, **plugin surface only** — `MANABASE_SURFACE=mcpb` leaves it out) is
+**`delivered`**, all eleven criteria verified, acceptance 15/15, no 429; live use paged 177 cards in
+two `next_names` calls. `PC-07` (`skills/card-gallery/`) stays **`specified`**: 7, 8, 9 verified live
+(listed under `claude --plugin-dir .`, not a marketplace install; all five page kinds accepted); **6
+partial — phone width never checked; 2's fresh-reader no-facts review not done; the one-line offer
+was NOT observed** (never-fires is met, offering is not — never record it as passed). Image reuse
+reads the page's `data.json` back, not sha256. `PC-04` is **superseded** by this route (author,
+2026-11-15); `CAP-01` criterion 15, `OQ-13` and `PQ-13` carry only a "consumer superseded" note.
+`OQ-15` (cache eviction) open; no other question moved, no `D-`/`P-`, version not bumped.
+Commands block now 588/139.
 
 Pre-triage feature ideas live in `IDEAS.md` at the repo root — non-binding, `IDEA-0N` IDs, captured
 by `/idea`. It is upstream of triage: an idea there has no `CAP`, `PC`, or slice yet. Questions

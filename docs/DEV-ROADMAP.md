@@ -604,6 +604,28 @@ moved, no `D-` or `P-` minted, and no
 [PC-02](./PLUGIN-PRD.md#pc-02--bundled-mcp-server) or
 [PC-03](./PLUGIN-PRD.md#pc-03--mcpb-bundle-for-the-chat-tab) criterion changed status.
 
+**Unscheduled work, 2026-11-15 to 2026-11-16 — the
+[card gallery plan](./plans/2026-11-15-card-gallery-design.md), tickets
+[01](./plans/2026-11-15-card-gallery-design/slices/01-image-pipeline-spike.md)–[09](./plans/2026-11-15-card-gallery-design/slices/09-color-mix.md),
+on `feat/card-gallery` off `main` at `4959da5` (`0aedf1c`…`3ab0ef4`); unmerged, no PR.** **Not
+slices in this document** and given no slice numbers. Two blocks:
+[`MCP-PRD.md` CAP-05](./MCP-PRD.md#cap-05--card-images), a plugin-only `card_images` tool over a
+new binary body mode in the one HTTP client, **`delivered`** against all eleven criteria
+(`npm run acceptance` 15/15, no 429) and used live on 2026-11-16, where `next_names` paged 177
+cards in two calls; and [`PLUGIN-PRD.md` PC-07](./PLUGIN-PRD.md#pc-07--card-gallery), the
+`card-gallery` skill, still **`specified`** — criteria 7, 8 and 9 verified live
+([ticket 08](./plans/2026-11-15-card-gallery-design/slices/08-live-check-and-closeout.md)), 6
+partial (phone width never checked), 2's fresh-reader review not done, and the one-line offer not
+observed. [`PLUGIN-PRD.md` PC-04](./PLUGIN-PRD.md#pc-04--card-viewer) is superseded by this route,
+decided with the author. Evidence: `npm test` **588 tests, 139 suites**; the ticket files and the
+two blocks' dated notes are the record — there is no results doc. Both `Phase`s stay unassigned,
+so nothing in [§4](#4-phase-1-slices), [§5](#5-order-and-parallelism) or
+[§7](#7-phase-2-slices--combo-discovery) moves.
+[`MCP-PRD.md` OQ-15](./MCP-PRD.md#oq-15--how-is-the-card-image-cache-bounded) (image cache
+eviction) stays open; no other open question moved, no `D-` or `P-` was minted, and the plugin
+version is not bumped — the CI bump job writes it on the PR to `main`. The table below carries
+pre-plan figures.
+
 | Area | State |
 |---|---|
 | Repo layout | `src/`, `tests/`, `dist/`, `skills/scryfall-query-craft/reference/` exist — per [P-02](./PLUGIN-PRD.md#p-02--one-repo-manifest-at-the-root). The skill directory now holds `SKILL.md` plus `reference/operators.md` and `reference/recipes.md`, both `.gitkeep` placeholders deleted ([Slice 8](./slices/TrackB-Slice8.md)) |

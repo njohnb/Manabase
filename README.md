@@ -85,6 +85,18 @@ so when the tools are missing rather than answering from memory
 ([`docs/PLUGIN-PRD.md` PC-06](./docs/PLUGIN-PRD.md#pc-06--rules-and-rulings), still `specified`).
 It passes its static checks; nobody has yet confirmed it loads in a real session.
 
+**A card gallery was built on a branch, 2026-11-15 to 2026-11-16, and is in nothing you can
+install.** Ask Claude Code to show you a deck and it publishes a private page of the actual card
+images — piles grouped by type, role, name or mana value, an Edits tab for swaps, a side-by-side
+comparison, a combo walkthrough, or two decks compared with a Venn diagram — and updates the same
+page when the deck changes. Two halves: a sixth tool, `card_images`, takes card names and returns
+cached image files for every face, and lists any name it could not find
+([`docs/MCP-PRD.md` CAP-05](./docs/MCP-PRD.md#cap-05--card-images), `delivered`); it is registered
+in the Claude Code plugin only, not in the Chat-tab bundle. The `card-gallery` skill builds the
+page ([`docs/PLUGIN-PRD.md` PC-07](./docs/PLUGIN-PRD.md#pc-07--card-gallery), still `specified`).
+It loaded in a real session and the author accepted all five page kinds; it has not been checked at
+phone width, and the one-line offer it should make after a deck answer was not observed.
+
 ## Where it runs
 
 Manabase is a Claude Code plugin, and a plugin does not reach every surface the same way. Surface
@@ -253,6 +265,7 @@ mcpb/
 skills/
   scryfall-query-craft/  PC-01 — SKILL.md plus reference/ files read on demand
   mtg-rules/             PC-06 — rules and rulings citation; SKILL.md only
+  card-gallery/          PC-07 — card image pages; SKILL.md, viewer.html template, data-schema.md
 src/                   MCP server source (TypeScript)
 dist/                  committed build output — NOT gitignored (P-09)
 tests/                 handlers called as plain functions, no server (MCP-PRD D-03)
@@ -290,7 +303,7 @@ npm run build       # esbuild bundle -> dist/index.js, self-contained
 npm run typecheck   # tsc --noEmit
 npm run lint:docs   # every doc link and heading anchor resolves — no network
 npm test            # node --test, with TypeScript stripped at runtime
-npm run acceptance  # 14 live harness checks against real Scryfall — slow on purpose
+npm run acceptance  # 15 live harness checks against real Scryfall — slow on purpose
 npm run acceptance:rules  # 18 live rules-lookup checks — two Wizards requests, no Scryfall
 npm run pack:mcpb   # stage + stamp + pack build/manabase.mcpb (PC-03)
 ```

@@ -32,9 +32,9 @@ pending.
       and a plain card search doesn't trigger it. *(2026-11-16, partial: a plain card search did
       not trigger it, and a deck question ("is the land count right in …Azula…?") did not fire it
       — both verified in the same installed session. **The one-line offer was not observed**: the
-      deck answer made none. Never firing is met; offering is not. Whether the offer should be
-      strengthened in the skill text is open — it would change the frontmatter-adjacent wording
-      that drives triggering.)*
+      deck answer made none. Never firing is met; offering is not. The author asked for the offer;
+      `64341f0` moves it into the deck-ratios and combo skills' bodies, since the gallery skill's
+      own body never loads during a deck answer. Not yet re-observed.)*
 - [x] Updating a deck page after an edit keeps its link and uploads no image it already had.
       *(2026-11-16: a fresh run found the Falthis page by title through `list` with `limit: 200`,
       read its published `data.json` back, carried every face's `src` over, and republished in
@@ -48,11 +48,11 @@ now render as cards in the cut and added columns (author request); a cut land ca
 deck's single land role (author request), which removed "Role not known" from the Manabase pass;
 `next_names` paging worked on its first real use (177 cards in two calls, the first 49,364
 characters); and short indexed image names cut the upload results to about a third.
-- [ ] [PC-04](../../../PLUGIN-PRD.md#pc-04--card-viewer) gains a dated note saying this route
+- [x] [PC-04](../../../PLUGIN-PRD.md#pc-04--card-viewer) gains a dated note saying this route
       supersedes it. [CAP-01](../../../MCP-PRD.md#cap-01--card-search) criterion 15,
       [OQ-13](../../../MCP-PRD.md#oq-13--should-a-card-search-result-carry-image-uris-and-at-what-cost)
       and [PQ-13](../../../PLUGIN-PRD.md#pq-13--what-sets-images-normal-when-the-viewer-is-enabled)
       gain only a dated "consumer superseded" note.
-- [ ] The CAP-05 and PC-07 statuses reflect the criteria actually verified. Nothing is marked
+- [x] The CAP-05 and PC-07 statuses reflect the criteria actually verified. Nothing is marked
       delivered on static checks alone.
-- [ ] `doc-sync` is dispatched as the closeout, and its diff is reviewed before commit.
+- [x] `doc-sync` is dispatched as the closeout, and its diff is reviewed before commit.
