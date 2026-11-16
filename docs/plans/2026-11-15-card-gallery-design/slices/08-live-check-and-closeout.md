@@ -9,15 +9,36 @@ static checks is not a skill that loads, so loading is checked in a real session
 
 **Blocked by:** 05, 06, 07.
 
-**Status:** ready-for-agent
+**Status:** in progress — live layouts accepted 2026-11-16; installed-session checks and closeout
+pending.
 
 - [ ] `manabase:card-gallery` appears in a real session's skill listing.
-- [ ] Both of the author's real deck files produce correct deck pages. One of them also produces
+- [x] Both of the author's real deck files produce correct deck pages. One of them also produces
       a correct Edits tab, the two decks produce a deck-vs-deck page, and one comparison page and
-      one combo page are produced from real tool output. The author accepts each.
+      one combo page are produced from real tool output. The author accepts each. *(2026-11-16:
+      Falthis & Tana — quantity-line file, Edits tab with all four passes; Fire Lord Azula —
+      prose-category file, all 63 nonland roles matched and 35 land lines given the Lands role;
+      Falthis vs Azula — 78 / 9 / 90, regions, sorts and dark mode checked by the author;
+      comparison of three cards; combo `2577-4050` from a live `combo_search`. The author accepted
+      every page, including phone-independent visuals in both themes on the versus page. The pages
+      were built by running the skill's steps through `card_images` called as a function from
+      the branch, since the installed plugin predates the tool — the installed-session check is
+      the first criterion's.)*
 - [ ] "Offer, don't fire" is observed: after a deck answer Claude offers the gallery in one line,
       and a plain card search doesn't trigger it.
-- [ ] Updating a deck page after an edit keeps its link and uploads no image it already had.
+- [x] Updating a deck page after an edit keeps its link and uploads no image it already had.
+      *(2026-11-16: a fresh run found the Falthis page by title through `list` with `limit: 200`,
+      read its published `data.json` back, carried every face's `src` over, and republished in
+      place — 114 cards, 0 uploads. That run replaced the skill's sha256 matching, which would have
+      made the model transcribe one hash per card.)*
+
+**Found and fixed during the live run (2026-11-16):** Archidekt refused a drop that carried only a
+URI list (the review fix had dropped the HTML part), so the drag again carries an escaped `<img>`
+of the face's `cards.scryfall.io` `uri` — author confirmed the drop works; basic-land count changes
+now render as cards in the cut and added columns (author request); a cut land card takes the
+deck's single land role (author request), which removed "Role not known" from the Manabase pass;
+`next_names` paging worked on its first real use (177 cards in two calls, the first 49,364
+characters); and short indexed image names cut the upload results to about a third.
 - [ ] [PC-04](../../../PLUGIN-PRD.md#pc-04--card-viewer) gains a dated note saying this route
       supersedes it. [CAP-01](../../../MCP-PRD.md#cap-01--card-search) criterion 15,
       [OQ-13](../../../MCP-PRD.md#oq-13--should-a-card-search-result-carry-image-uris-and-at-what-cost)

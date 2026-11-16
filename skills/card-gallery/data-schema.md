@@ -85,8 +85,10 @@ A pass records at least one change. Every rule:
 - `out_role`, `in_role` and `role` name the role category a card filled, spelled like the deck's
   roles. The page takes a card still in the deck's role from the deck line, so set these only for a
   card that is not in the deck now (a cut card, mostly) and only when the source or your own earlier
-  recommendation says which role it filled. The page shows a net change per role and counts a card
-  with no known role as "role not known".
+  recommendation says which role it filled. **One inference is allowed:** a card whose `type_line`
+  from the card images tool is a land (its front face says `Land`) takes the deck's land role when
+  the deck has exactly one role holding lands (`Lands`, `Mana base`, …). Nothing else is inferred.
+  The page shows a net change per role and counts a card with no known role as "role not known".
 - **No pairing known** (a before/after diff): leave `swaps` out and list the changes in `added` and
   `cut`. The page shows the pass as a plain diff.
 
