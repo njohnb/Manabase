@@ -122,6 +122,10 @@ the edit passes** (for a versus page, every distinct name in **both** decks, in 
 200 names (split across calls only beyond that). For a double-faced card send
 the name as written; the tool handles `Front // Back`.
 
+The answer is cut at a size budget. **While `next_names` is not empty, call again with exactly
+`next_names` as `names`** and merge the answers; those images are already cached, so the repeat
+downloads nothing. A card is never missing because of the cut — only unread until you call again.
+
 Read the answer:
 
 - Each entry's `name` is the canonical name and becomes the card's key. `requested` (present only
@@ -131,6 +135,10 @@ Read the answer:
   lines; the page shows them as labelled stand-ins. **Never drop a card.**
 - A face with `file` is on disk at `<image_dir>/<file>`. A face with `error` has no image; leave its
   `src` out and the page shows a labelled stand-in.
+- A face's `uri` is the address a dragged card carries. Copy it into that face in `data.json`
+  exactly as returned; leave it out when the tool gave none. Never write one yourself.
+- A `note` naming spellings Scryfall matched but could not pair with a card: those cards are in the
+  answer under Scryfall's name. Do not guess which is which; ask, or show them under their names.
 
 ## 3. Find the page, or start one
 

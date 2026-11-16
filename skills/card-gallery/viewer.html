@@ -1090,6 +1090,20 @@ footer p { margin: 0; }
     $("view").replaceChildren(wrap);
   }
 
+  // ---- drag link ---------------------------------------------------------------------------
+  // A face's `uri`, unchanged, when it is an https address; otherwise null and the face is not
+  // draggable. The scheme is compared case-insensitively, as URLs define it.
+  function dragUri(face) {
+    const uri = face && face.uri;
+    if (typeof uri !== "string") return null;
+    try {
+      return new URL(uri).protocol === "https:" ? uri : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  // ---- end drag link -----------------------------------------------------------------------
+
   // ---- one card ----------------------------------------------------------------------------
   function faceOf(name, card) {
     const faces = card?.faces || [];
@@ -1103,18 +1117,17 @@ footer p { margin: 0; }
       const img = el("img");
       img.src = face.src; img.alt = face.name + (faces.length > 1 ? " (face " + (i + 1) + " of " + faces.length + ")" : "");
       img.loading = "lazy"; img.decoding = "async";
-      // Dragging carries the card's Scryfall address, not this page's asset address, so a deck
-      // builder that reads a Scryfall id from a dropped link (Archidekt does) recognises the card.
-      // Nothing is fetched here; the receiving site resolves it after the drop.
-      if (card && typeof card.scryfall_id === "string" && /^[0-9a-f-]{36}$/.test(card.scryfall_id)) {
-        const url = "https://api.scryfall.com/cards/" + card.scryfall_id + "?format=image" + (i > 0 ? "&face=back" : "");
+      // Dragging carries the face's own image address as data.json gives it (the card images
+      // tool's `uri`), not this page's asset address, so a deck builder that recognises a dropped
+      // Scryfall image link can identify the card. Nothing is fetched here.
+      const uri = dragUri(face);
+      if (uri) {
         img.draggable = true;
         img.addEventListener("dragstart", (ev) => {
           hidePreview();
           ev.dataTransfer.effectAllowed = "copyLink";
-          ev.dataTransfer.setData("text/uri-list", url);
-          ev.dataTransfer.setData("text/plain", url);
-          ev.dataTransfer.setData("text/html", '<img src="' + url + '" alt="">');
+          ev.dataTransfer.setData("text/uri-list", uri);
+          ev.dataTransfer.setData("text/plain", uri);
         });
       }
       return img;

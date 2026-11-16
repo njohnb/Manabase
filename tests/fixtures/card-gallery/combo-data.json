@@ -30,7 +30,6 @@
   },
   "cards": {
     "Underworld Breach": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000021",
       "mana_value": 2,
       "type_line": "Enchantment",
       "colors": "R",
@@ -38,7 +37,6 @@
       "faces": [{ "name": "Underworld Breach", "src": "/_blob/a1b2c3d4e5f60718293a4b5c6d7e8f90" }]
     },
     "Thassa's Oracle": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000022",
       "mana_value": 2,
       "type_line": "Creature — Merfolk Wizard",
       "colors": "U",
@@ -46,7 +44,6 @@
       "faces": [{ "name": "Thassa's Oracle", "src": "/_blob/b2c3d4e5f60718293a4b5c6d7e8f90a1" }]
     },
     "Phyrexian Metamorph": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000023",
       "mana_value": 4,
       "type_line": "Artifact Creature — Phyrexian Shapeshifter",
       "colors": "U",

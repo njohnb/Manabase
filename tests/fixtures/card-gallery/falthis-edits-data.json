@@ -657,7 +657,6 @@
   ],
   "cards": {
     "Aberrant": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000001",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -669,7 +668,6 @@
       ]
     },
     "Abyssal Hunter": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000002",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -681,7 +679,6 @@
       ]
     },
     "Acidic Slime": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000003",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -693,7 +690,6 @@
       ]
     },
     "Ambush Viper": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000004",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -705,7 +701,6 @@
       ]
     },
     "Aphelia, Viper Whisperer": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000005",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -717,7 +712,6 @@
       ]
     },
     "Arcane Signet": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000006",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -729,7 +723,6 @@
       ]
     },
     "Archetype of Finality": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000007",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -741,7 +734,6 @@
       ]
     },
     "Archpriest of Shadows": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000008",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -753,7 +745,6 @@
       ]
     },
     "Ash Barrens": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000009",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -765,7 +756,6 @@
       ]
     },
     "Ashroot Animist": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000010",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -777,7 +767,6 @@
       ]
     },
     "Aspect of Gorgon": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000011",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -789,7 +778,6 @@
       ]
     },
     "Assassin Initiate": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000012",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -801,7 +789,6 @@
       ]
     },
     "Aveline de Grandpré": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000013",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -813,7 +800,6 @@
       ]
     },
     "Axebane Ferox": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000014",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -825,7 +811,6 @@
       ]
     },
     "Backlash": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000015",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -837,7 +822,6 @@
       ]
     },
     "Baleful Eidolon": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000016",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -849,7 +833,6 @@
       ]
     },
     "Basilisk Collar": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000017",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -861,7 +844,6 @@
       ]
     },
     "Battle-Rage Blessing": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000018",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -873,7 +855,6 @@
       ]
     },
     "Beast Within": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000019",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -885,7 +866,6 @@
       ]
     },
     "Bedevil": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000020",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -897,7 +877,6 @@
       ]
     },
     "Binding the Old Gods": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000021",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -909,7 +888,6 @@
       ]
     },
     "Bite Down": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000022",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -921,7 +899,6 @@
       ]
     },
     "Bladebrand": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000023",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -933,7 +910,6 @@
       ]
     },
     "Blighted Woodland": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000024",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -945,7 +921,6 @@
       ]
     },
     "Bloodletter of Aclazotz": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000025",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -957,7 +932,6 @@
       ]
     },
     "Bone Picker": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000026",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -969,7 +943,6 @@
       ]
     },
     "Borborygmos": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000027",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -981,7 +954,6 @@
       ]
     },
     "Bow of Nylea": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000028",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -993,7 +965,6 @@
       ]
     },
     "Brawn": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000029",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1005,7 +976,6 @@
       ]
     },
     "Bronzeplate Boar": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000030",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1017,7 +987,6 @@
       ]
     },
     "Burning Anger": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000031",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1029,7 +998,6 @@
       ]
     },
     "Chariot of Victory": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000032",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1041,7 +1009,6 @@
       ]
     },
     "Cliffgate": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000033",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1053,7 +1020,6 @@
       ]
     },
     "Colossal Majesty": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000034",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1065,7 +1031,6 @@
       ]
     },
     "Command Tower": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000035",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1077,7 +1042,6 @@
       ]
     },
     "Commander's Sphere": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000036",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1089,7 +1053,6 @@
       ]
     },
     "Commando Raid": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000037",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1101,7 +1064,6 @@
       ]
     },
     "Conclave Sledge-Captain": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000038",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1113,7 +1075,6 @@
       ]
     },
     "Cryptborn Horror": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000039",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1125,7 +1086,6 @@
       ]
     },
     "Cultivate": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000040",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1137,7 +1097,6 @@
       ]
     },
     "Deathbloom Gardener": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000041",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1149,7 +1108,6 @@
       ]
     },
     "Deathbringer Thoctar": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000042",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1161,7 +1119,6 @@
       ]
     },
     "Deathcap Glade": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000043",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1173,7 +1130,6 @@
       ]
     },
     "Deathgaze Cockatrice": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000044",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1185,7 +1141,6 @@
       ]
     },
     "Doomskar Warrior": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000045",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1197,7 +1152,6 @@
       ]
     },
     "Dragonskull Summit": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000046",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1209,7 +1163,6 @@
       ]
     },
     "Dreamstealer": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000047",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1221,7 +1174,6 @@
       ]
     },
     "Elemental Bond": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000048",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1233,7 +1185,6 @@
       ]
     },
     "Evolving Wilds": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000049",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1245,7 +1196,6 @@
       ]
     },
     "Exotic Orchard": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000050",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1257,7 +1207,6 @@
       ]
     },
     "Ezuri's Brigade": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000051",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1269,7 +1218,6 @@
       ]
     },
     "Fall of the Hammer": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000052",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1281,7 +1229,6 @@
       ]
     },
     "Falthis, Shadowcat Familiar": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000053",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1293,7 +1240,6 @@
       ]
     },
     "Farseek": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000054",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1305,7 +1251,6 @@
       ]
     },
     "Fiery Emancipation": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000055",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1317,7 +1262,6 @@
       ]
     },
     "Fireshrieker": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000056",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1329,7 +1273,6 @@
       ]
     },
     "Forest": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000057",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1341,7 +1284,6 @@
       ]
     },
     "Garruk's Uprising": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000058",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1353,7 +1295,6 @@
       ]
     },
     "Ghalta, Primal Hunger": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000059",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1365,7 +1306,6 @@
       ]
     },
     "Ghoulish Impetus": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000060",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1377,7 +1317,6 @@
       ]
     },
     "Giant Adephage": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000061",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1389,7 +1328,6 @@
       ]
     },
     "Goblin Sharpshooter": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000062",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1401,7 +1339,6 @@
       ]
     },
     "Goldvein Hydra": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000063",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1413,7 +1350,6 @@
       ]
     },
     "Golgari Rot Farm": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000064",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1425,7 +1361,6 @@
       ]
     },
     "Gorgon's Head": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000065",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1437,7 +1372,6 @@
       ]
     },
     "Gratuitous Violence": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000066",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1449,7 +1383,6 @@
       ]
     },
     "Gruul Turf": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000067",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1461,7 +1394,6 @@
       ]
     },
     "Guardian Project": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000068",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1473,7 +1405,6 @@
       ]
     },
     "Haunted Cloak": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000069",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1485,7 +1416,6 @@
       ]
     },
     "Haunted Ridge": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000070",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1497,7 +1427,6 @@
       ]
     },
     "Heroic Intervention": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000071",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1509,7 +1438,6 @@
       ]
     },
     "Hunter's Blowgun": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000072",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1521,7 +1449,6 @@
       ]
     },
     "Kessig Wolf Run": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000073",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1533,7 +1460,6 @@
       ]
     },
     "Kodama's Reach": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000074",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1545,7 +1471,6 @@
       ]
     },
     "Maha, Its Feathers Night": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000075",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1557,7 +1482,6 @@
       ]
     },
     "Master's Rebuke": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000076",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1569,7 +1493,6 @@
       ]
     },
     "Mimic Vat": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000077",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1581,7 +1504,6 @@
       ]
     },
     "Mountain": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000078",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1593,7 +1515,6 @@
       ]
     },
     "Nemesis Mask": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000079",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1605,7 +1526,6 @@
       ]
     },
     "Neyith of the Dire Hunt": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000080",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1617,7 +1537,6 @@
       ]
     },
     "Nylea, God of the Hunt": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000081",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1629,7 +1548,6 @@
       ]
     },
     "Nyxborn Hydra": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000082",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1641,7 +1559,6 @@
       ]
     },
     "Ochran Assassin": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000083",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1653,7 +1570,6 @@
       ]
     },
     "Ohran Frostfang": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000084",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1665,7 +1581,6 @@
       ]
     },
     "Path of Ancestry": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000085",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1677,7 +1592,6 @@
       ]
     },
     "Power Fist": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000086",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1689,7 +1603,6 @@
       ]
     },
     "Quartzwood Crasher": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000087",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1701,7 +1614,6 @@
       ]
     },
     "Quietus Spike": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000088",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1713,7 +1625,6 @@
       ]
     },
     "Rabid Bite": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000089",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1725,7 +1636,6 @@
       ]
     },
     "Rakdos Carnarium": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000090",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1737,7 +1647,6 @@
       ]
     },
     "Return of the Wildspeaker": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000091",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1749,7 +1658,6 @@
       ]
     },
     "Rishkar's Expertise": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000092",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1761,7 +1669,6 @@
       ]
     },
     "Riveteers Overlook": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000093",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1773,7 +1680,6 @@
       ]
     },
     "Rogue's Passage": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000094",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1785,7 +1691,6 @@
       ]
     },
     "Rootbound Crag": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000095",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1797,7 +1702,6 @@
       ]
     },
     "Rune of Mortality": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000096",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1809,7 +1713,6 @@
       ]
     },
     "Scepter of Celebration": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000097",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1821,7 +1724,6 @@
       ]
     },
     "Silvos, Rogue Elemental": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000098",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1833,7 +1735,6 @@
       ]
     },
     "Snakeskin Veil": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000099",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1845,7 +1746,6 @@
       ]
     },
     "Sol Ring": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000100",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1857,7 +1757,6 @@
       ]
     },
     "Soul's Fire": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000101",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1869,7 +1768,6 @@
       ]
     },
     "Swamp": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000102",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1881,7 +1779,6 @@
       ]
     },
     "Tana, the Bloodsower": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000103",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1893,7 +1790,6 @@
       ]
     },
     "Terminate": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000104",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1905,7 +1801,6 @@
       ]
     },
     "Terramorphic Expanse": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000105",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1917,7 +1812,6 @@
       ]
     },
     "Tervigon": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000106",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1929,7 +1823,6 @@
       ]
     },
     "Thriving Bluff": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000107",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1941,7 +1834,6 @@
       ]
     },
     "Thriving Grove": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000108",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1953,7 +1845,6 @@
       ]
     },
     "Thriving Moor": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000109",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1965,7 +1856,6 @@
       ]
     },
     "Toski, Bearer of Secrets": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000110",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1977,7 +1867,6 @@
       ]
     },
     "Vhati il-Dal": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000111",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -1989,7 +1878,6 @@
       ]
     },
     "Woodland Cemetery": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000112",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -2001,7 +1889,6 @@
       ]
     },
     "Yavimaya Elder": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000113",
       "mana_value": null,
       "type_line": null,
       "colors": null,
@@ -2013,7 +1900,6 @@
       ]
     },
     "Ziatora's Proving Ground": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000114",
       "mana_value": null,
       "type_line": null,
       "colors": null,

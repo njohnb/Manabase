@@ -23,6 +23,21 @@ function isObject(v: unknown): v is Json {
 }
 
 /**
+ * A named face's optional fields: `src` an uploaded asset URL, `uri` the image address the card
+ * images tool returned for drag-and-drop — an https URI, scheme compared case-insensitively.
+ */
+function faceProblems(name: string, i: number, face: Json): string[] {
+  const p: string[] = [];
+  if (face["src"] !== undefined && typeof face["src"] !== "string") {
+    p.push(`cards["${name}"].faces[${i}].src must be a string when present`);
+  }
+  if (face["uri"] !== undefined && !(typeof face["uri"] === "string" && /^https:\/\/[^\s]+$/i.test(face["uri"]))) {
+    p.push(`cards["${name}"].faces[${i}].uri must be an https URI when present`);
+  }
+  return p;
+}
+
+/**
  * Every problem with a deck page's data, as readable strings; `[]` when it is valid. The field list
  * is the schema in data-schema.md, written out here independently so a drift between the two is a
  * red test rather than a silently blank page.
@@ -47,9 +62,7 @@ function deckDataProblems(data: unknown): string[] {
         p.push(`cards["${name}"] is not an object`);
         continue;
       }
-      if (typeof card["scryfall_id"] !== "string" || !/^[0-9a-f-]{36}$/.test(card["scryfall_id"])) {
-        p.push(`cards["${name}"].scryfall_id must be a Scryfall id`);
-      }
+      if (card["scryfall_id"] !== undefined) p.push(`cards["${name}"].scryfall_id is not part of the schema`);
       if (!(card["mana_value"] === null || typeof card["mana_value"] === "number")) {
         p.push(`cards["${name}"].mana_value must be a number or null`);
       }
@@ -69,9 +82,7 @@ function deckDataProblems(data: unknown): string[] {
       } else {
         faces.forEach((face, i) => {
           if (!isObject(face) || typeof face["name"] !== "string") p.push(`cards["${name}"].faces[${i}].name missing`);
-          else if (face["src"] !== undefined && typeof face["src"] !== "string") {
-            p.push(`cards["${name}"].faces[${i}].src must be a string when present`);
-          }
+          else p.push(...faceProblems(name, i, face));
         });
       }
     }
@@ -248,6 +259,10 @@ describe("card gallery — data.json (PLUGIN-PRD PC-07)", () => {
       "a land, so the color mix's land handling is exercised",
     );
     assert.ok((data["not_found"] as string[]).length > 0, "a not-found name");
+    assert.ok(
+      Object.values(cards).some((c) => (c["faces"] as Json[]).some((f) => typeof f["uri"] === "string")),
+      "a face carrying its drag-link uri",
+    );
     assert.equal(typeof deck["stated_total"], "number", "a stated total for the count check");
   });
 
@@ -255,7 +270,7 @@ describe("card gallery — data.json (PLUGIN-PRD PC-07)", () => {
     for (const field of [
       "schema", "kind", "title", "generated", "decks", "cards", "not_found",
       "stated_total", "quantity", "role", "commander",
-      "scryfall_id", "mana_value", "type_line", "colors", "image_status", "faces", "src",
+      "mana_value", "type_line", "colors", "image_status", "faces", "src", "uri",
     ]) {
       assert.match(SCHEMA_DOC, new RegExp("`" + field + "`"), `data-schema.md does not mention \`${field}\``);
     }
@@ -364,17 +379,31 @@ describe("card gallery — viewer.html (PLUGIN-PRD PC-07)", () => {
   const ALLOWED_HOSTS = new Set(["fonts.googleapis.com", "fonts.gstatic.com"]);
 
   test("loads nothing from any host but Google Fonts", () => {
-    // The one Scryfall address is a drag payload (what a dropped card carries into a deck
-    // builder), never fetched or displayed by the page — the next test pins that down.
+    // The drag link is a URI that arrives in data.json (the tool's per-face `uri`); the template
+    // itself names no other host, and builds no address from a card id.
     const hosts = [...VIEWER.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => (m[1] as string).toLowerCase());
-    assert.deepEqual(hosts.filter((h) => !ALLOWED_HOSTS.has(h) && h !== "api.scryfall.com"), []);
+    assert.deepEqual(hosts.filter((h) => !ALLOWED_HOSTS.has(h)), []);
+    assert.doesNotMatch(VIEWER, /scryfall_id/);
   });
 
-  test("uses the Scryfall address only as drag data, never as an image source or fetch", () => {
-    const uses = [...VIEWER.matchAll(/https:\/\/api\.scryfall\.com[^\n]*/g)].map((m) => m[0]);
-    assert.equal(uses.length, 1);
-    assert.doesNotMatch(VIEWER, /\.src\s*=\s*url\b|fetch\(\s*url\b/);
-    assert.match(VIEWER, /dataTransfer\.setData\("text\/uri-list", url\)/);
+  test("a dragged card carries only its face's own `uri`, as a URI list and as plain text", () => {
+    const setData = [...VIEWER.matchAll(/dataTransfer\.setData\(\s*"([^"]+)"\s*,\s*([^)]+)\)/g)].map((m) => [m[1], m[2]!.trim()]);
+    assert.deepEqual(setData, [["text/uri-list", "uri"], ["text/plain", "uri"]]);
+    assert.doesNotMatch(VIEWER, /text\/html/);
+    assert.doesNotMatch(VIEWER, /\.src\s*=\s*uri\b|fetch\(\s*uri\b/);
+  });
+
+  test("only an https URI is accepted as a drag link, whatever its case", () => {
+    const start = VIEWER.indexOf("// ---- drag link");
+    const end = VIEWER.indexOf("// ---- end drag link");
+    assert.ok(start > 0 && end > start, "viewer.html marks its drag-link check");
+    const dragUri = new Function(VIEWER.slice(start, end) + "\nreturn dragUri;")() as (face: unknown) => string | null;
+    assert.equal(dragUri({ uri: "https://cards.scryfall.io/display/front/a/b/x.webp?1" }), "https://cards.scryfall.io/display/front/a/b/x.webp?1");
+    assert.equal(dragUri({ uri: "HTTPS://Cards.Scryfall.IO/display/x.webp" }), "HTTPS://Cards.Scryfall.IO/display/x.webp");
+    for (const bad of ["javascript:alert(1)", "http://cards.scryfall.io/x.webp", "/_blob/abc", "not a url", 42, undefined]) {
+      assert.equal(dragUri({ uri: bad }), null, `accepted ${String(bad)}`);
+    }
+    assert.equal(dragUri(undefined), null);
   });
 
   test("draws a color mix from each card's colors, in fixed order, stating how lands are handled", () => {
@@ -570,9 +599,7 @@ function sharedPageProblems(data: Json, kind: string): string[] {
       p.push(`cards["${name}"] is not an object`);
       continue;
     }
-    if (typeof card["scryfall_id"] !== "string" || !/^[0-9a-f-]{36}$/.test(card["scryfall_id"])) {
-      p.push(`cards["${name}"].scryfall_id must be a Scryfall id`);
-    }
+    if (card["scryfall_id"] !== undefined) p.push(`cards["${name}"].scryfall_id is not part of the schema`);
     if (!(card["mana_value"] === null || typeof card["mana_value"] === "number")) p.push(`cards["${name}"].mana_value must be a number or null`);
     if (!(card["type_line"] === null || typeof card["type_line"] === "string")) p.push(`cards["${name}"].type_line must be a string or null`);
     const colors = card["colors"];
@@ -584,7 +611,7 @@ function sharedPageProblems(data: Json, kind: string): string[] {
     if (!Array.isArray(faces) || faces.length === 0) p.push(`cards["${name}"].faces must be a non-empty array`);
     else faces.forEach((face, i) => {
       if (!isObject(face) || typeof face["name"] !== "string") p.push(`cards["${name}"].faces[${i}].name missing`);
-      else if (face["src"] !== undefined && typeof face["src"] !== "string") p.push(`cards["${name}"].faces[${i}].src must be a string when present`);
+      else p.push(...faceProblems(name, i, face));
     });
   }
   return p;

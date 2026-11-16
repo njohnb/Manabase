@@ -50,7 +50,6 @@
   ],
   "cards": {
     "Fire Lord Azula": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000001",
       "mana_value": 4,
       "type_line": "Legendary Creature — Human Noble",
       "colors": "UBR",
@@ -58,98 +57,86 @@
       "faces": [{ "name": "Fire Lord Azula" }]
     },
     "Sol Ring": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000002",
       "mana_value": 1,
       "type_line": "Artifact",
       "colors": "",
       "image_status": "highres_scan",
-      "faces": [{ "name": "Sol Ring", "src": "/_blob/0f1e2d3c4b5a69788796a5b4c3d2e1f0" }]
+      "faces": [{ "name": "Sol Ring", "src": "/_blob/0f1e2d3c4b5a69788796a5b4c3d2e1f0", "uri": "https://cards.scryfall.io/display/front/0/f/0f1e2d3c4b5a69788796a5b4c3d2e1f0.webp?1700000000" }]
     },
     "Arcane Signet": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000003",
       "mana_value": 2,
       "type_line": "Artifact",
       "colors": "",
       "image_status": "highres_scan",
-      "faces": [{ "name": "Arcane Signet", "src": "/_blob/1a2b3c4d5e6f708192a3b4c5d6e7f801" }]
+      "faces": [{ "name": "Arcane Signet", "src": "/_blob/1a2b3c4d5e6f708192a3b4c5d6e7f801", "uri": "https://cards.scryfall.io/display/front/1/a/1a2b3c4d5e6f708192a3b4c5d6e7f801.webp?1700000000" }]
     },
     "Viscera Seer": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000004",
       "mana_value": 1,
       "type_line": "Creature — Vampire Wizard",
       "colors": "B",
       "image_status": "highres_scan",
-      "faces": [{ "name": "Viscera Seer", "src": "/_blob/2b3c4d5e6f708192a3b4c5d6e7f80112" }]
+      "faces": [{ "name": "Viscera Seer", "src": "/_blob/2b3c4d5e6f708192a3b4c5d6e7f80112", "uri": "https://cards.scryfall.io/display/front/2/b/2b3c4d5e6f708192a3b4c5d6e7f80112.webp?1700000000" }]
     },
     "Ashnod's Altar": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000005",
       "mana_value": 3,
       "type_line": "Artifact",
       "colors": "",
       "image_status": "highres_scan",
-      "faces": [{ "name": "Ashnod's Altar", "src": "/_blob/3c4d5e6f708192a3b4c5d6e7f8011223" }]
+      "faces": [{ "name": "Ashnod's Altar", "src": "/_blob/3c4d5e6f708192a3b4c5d6e7f8011223", "uri": "https://cards.scryfall.io/display/front/3/c/3c4d5e6f708192a3b4c5d6e7f8011223.webp?1700000000" }]
     },
     "Blood Artist": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000006",
       "mana_value": 2,
       "type_line": "Creature — Vampire",
       "colors": "B",
       "image_status": "highres_scan",
-      "faces": [{ "name": "Blood Artist", "src": "/_blob/4d5e6f708192a3b4c5d6e7f801122334" }]
+      "faces": [{ "name": "Blood Artist", "src": "/_blob/4d5e6f708192a3b4c5d6e7f801122334", "uri": "https://cards.scryfall.io/display/front/4/d/4d5e6f708192a3b4c5d6e7f801122334.webp?1700000000" }]
     },
     "Grave Pact": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000007",
       "mana_value": 4,
       "type_line": "Enchantment",
       "colors": "B",
       "image_status": "lowres",
-      "faces": [{ "name": "Grave Pact", "src": "/_blob/5e6f708192a3b4c5d6e7f80112233445" }]
+      "faces": [{ "name": "Grave Pact", "src": "/_blob/5e6f708192a3b4c5d6e7f80112233445", "uri": "https://cards.scryfall.io/display/front/5/e/5e6f708192a3b4c5d6e7f80112233445.webp?1700000000" }]
     },
     "Bloodsoaked Insight // Sanguine Morass": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000008",
       "mana_value": 6,
       "type_line": "Sorcery // Land",
       "colors": "B",
       "image_status": "highres_scan",
       "faces": [
-        { "name": "Bloodsoaked Insight", "src": "/_blob/6f708192a3b4c5d6e7f8011223344556" },
-        { "name": "Sanguine Morass", "src": "/_blob/708192a3b4c5d6e7f801122334455667" }
+        { "name": "Bloodsoaked Insight", "src": "/_blob/6f708192a3b4c5d6e7f8011223344556", "uri": "https://cards.scryfall.io/display/front/6/f/6f708192a3b4c5d6e7f8011223344556.webp?1700000000" },
+        { "name": "Sanguine Morass", "src": "/_blob/708192a3b4c5d6e7f801122334455667", "uri": "https://cards.scryfall.io/display/front/7/0/708192a3b4c5d6e7f801122334455667.webp?1700000000" }
       ]
     },
     "Village Rites": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000009",
       "mana_value": 1,
       "type_line": "Instant",
       "colors": "B",
       "image_status": "highres_scan",
-      "faces": [{ "name": "Village Rites", "src": "/_blob/8192a3b4c5d6e7f80112233445566778" }]
+      "faces": [{ "name": "Village Rites", "src": "/_blob/8192a3b4c5d6e7f80112233445566778", "uri": "https://cards.scryfall.io/display/front/8/1/8192a3b4c5d6e7f80112233445566778.webp?1700000000" }]
     },
     "Swamp": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000010",
       "mana_value": 0,
       "type_line": "Basic Land — Swamp",
       "colors": "",
       "image_status": "highres_scan",
-      "faces": [{ "name": "Swamp", "src": "/_blob/92a3b4c5d6e7f8011223344556677889" }]
+      "faces": [{ "name": "Swamp", "src": "/_blob/92a3b4c5d6e7f8011223344556677889", "uri": "https://cards.scryfall.io/display/front/9/2/92a3b4c5d6e7f8011223344556677889.webp?1700000000" }]
     },
     "Command Tower": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000011",
       "mana_value": 0,
       "type_line": "Land",
       "colors": "",
       "image_status": "highres_scan",
-      "faces": [{ "name": "Command Tower", "src": "/_blob/a3b4c5d6e7f801122334455667788990" }]
+      "faces": [{ "name": "Command Tower", "src": "/_blob/a3b4c5d6e7f801122334455667788990", "uri": "https://cards.scryfall.io/display/front/a/3/a3b4c5d6e7f801122334455667788990.webp?1700000000" }]
     },
     "Carrion Feeder": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000012",
       "mana_value": 1,
       "type_line": "Creature — Zombie",
       "colors": "B",
       "image_status": "highres_scan",
-      "faces": [{ "name": "Carrion Feeder", "src": "/_blob/b4c5d6e7f80112233445566778899001" }]
+      "faces": [{ "name": "Carrion Feeder", "src": "/_blob/b4c5d6e7f80112233445566778899001", "uri": "https://cards.scryfall.io/display/front/b/4/b4c5d6e7f80112233445566778899001.webp?1700000000" }]
     },
     "Evolving Wilds": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000013",
       "mana_value": 0,
       "type_line": "Land",
       "colors": "",
@@ -157,12 +144,11 @@
       "faces": [{ "name": "Evolving Wilds" }]
     },
     "Reassembling Skeleton": {
-      "scryfall_id": "00000000-0000-4000-8000-000000000014",
       "mana_value": 2,
       "type_line": "Creature — Skeleton Warrior",
       "colors": "B",
       "image_status": "highres_scan",
-      "faces": [{ "name": "Reassembling Skeleton", "src": "/_blob/c5d6e7f8011223344556677889900112" }]
+      "faces": [{ "name": "Reassembling Skeleton", "src": "/_blob/c5d6e7f8011223344556677889900112", "uri": "https://cards.scryfall.io/display/front/c/5/c5d6e7f8011223344556677889900112.webp?1700000000" }]
     }
   },
   "not_found": ["Mahadi Emporium Mastr"]

@@ -42,16 +42,19 @@ Copied from the card images tool's entry for that card:
 
 | Field | Type | Required | From |
 |---|---|---|---|
-| `scryfall_id` | string | yes | `scryfall_id`. A dragged card carries a Scryfall link built from it, so deck builders such as Archidekt recognise the drop. The page never loads anything from it. |
 | `mana_value` | number or `null` | yes | `mana_value` |
 | `type_line` | string or `null` | yes | `type_line` |
 | `colors` | string or `null` | yes | `colors`, copied exactly: color letters in WUBRG order (`"BRG"`), `""` for a colorless card, `null` when the tool returned `null`. The page's color mix counts these. Never fill it in yourself, and never copy `color_identity` into it. |
 | `image_status` | string or `null` | yes | `image_status`. `missing` or `placeholder` puts a "no final image yet" label on the card. |
-| `faces` | array, in the tool's order | yes | One `{ name, src? }` per entry of the tool's `faces`. |
+| `faces` | array, in the tool's order | yes | One `{ name, src?, uri? }` per entry of the tool's `faces`. |
 
 `src` is the face's uploaded asset URL (`/_blob/…`), exactly as the upload returned it. Leave it
 out while the image is not uploaded yet, or when the tool returned an `error` for that face; the
 page then shows a labeled stand-in in its place. Two or more faces give the card a flip control.
+
+`uri` is the face's `uri` from the card images tool, copied exactly. It is what a card dragged off
+the page carries, so a deck builder can recognise the drop; the page never loads anything from it.
+Leave it out when the tool returned none; that face is then not draggable.
 
 ## Edit passes — `decks[0].edits`
 
