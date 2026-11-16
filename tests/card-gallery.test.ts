@@ -56,6 +56,10 @@ function deckDataProblems(data: unknown): string[] {
       if (!(card["type_line"] === null || typeof card["type_line"] === "string")) {
         p.push(`cards["${name}"].type_line must be a string or null`);
       }
+      const colors = card["colors"];
+      if (!(colors === null || (typeof colors === "string" && /^W?U?B?R?G?$/.test(colors)))) {
+        p.push(`cards["${name}"].colors must be WUBRG letters in that order, "" for colorless, or null`);
+      }
       if (!(card["image_status"] === null || typeof card["image_status"] === "string")) {
         p.push(`cards["${name}"].image_status must be a string or null`);
       }
@@ -123,6 +127,18 @@ describe("card gallery — data.json (PLUGIN-PRD PC-07)", () => {
     assert.match(deckDataProblems(broken).join("\n"), /A Card Nobody Listed" is in neither/);
   });
 
+  test("the validator rejects colors out of WUBRG order, an unknown letter, and a missing colors field", () => {
+    const broken = structuredClone(SAMPLE) as Json;
+    const cards = broken["cards"] as Record<string, Json>;
+    cards["Sol Ring"]!["colors"] = "GB";
+    cards["Arcane Signet"]!["colors"] = "X";
+    delete cards["Viscera Seer"]!["colors"];
+    const problems = deckDataProblems(broken).join("\n");
+    assert.match(problems, /Sol Ring"\]\.colors must be WUBRG/);
+    assert.match(problems, /Arcane Signet"\]\.colors must be WUBRG/);
+    assert.match(problems, /Viscera Seer"\]\.colors must be WUBRG/);
+  });
+
   test("the validator rejects a missing kind and a bad date", () => {
     const broken = structuredClone(SAMPLE) as Json;
     delete broken["kind"];
@@ -145,6 +161,13 @@ describe("card gallery — data.json (PLUGIN-PRD PC-07)", () => {
       Object.values(cards).some((c) => c["image_status"] === "missing" || c["image_status"] === "placeholder"),
       "a card with no final image yet",
     );
+    const colors = Object.values(cards).map((c) => c["colors"]);
+    assert.ok(colors.some((c) => typeof c === "string" && c.length > 1), "a multicolored card");
+    assert.ok(colors.includes(""), "a colorless card");
+    assert.ok(
+      Object.entries(cards).some(([, c]) => /Land/.test(String(c["type_line"]))),
+      "a land, so the color mix's land handling is exercised",
+    );
     assert.ok((data["not_found"] as string[]).length > 0, "a not-found name");
     assert.equal(typeof deck["stated_total"], "number", "a stated total for the count check");
   });
@@ -153,7 +176,7 @@ describe("card gallery — data.json (PLUGIN-PRD PC-07)", () => {
     for (const field of [
       "schema", "kind", "title", "generated", "decks", "cards", "not_found",
       "stated_total", "quantity", "role", "commander",
-      "scryfall_id", "mana_value", "type_line", "image_status", "faces", "src",
+      "scryfall_id", "mana_value", "type_line", "colors", "image_status", "faces", "src",
     ]) {
       assert.match(SCHEMA_DOC, new RegExp("`" + field + "`"), `data-schema.md does not mention \`${field}\``);
     }
@@ -189,6 +212,14 @@ describe("card gallery — viewer.html (PLUGIN-PRD PC-07)", () => {
     assert.equal(uses.length, 1);
     assert.doesNotMatch(VIEWER, /\.src\s*=\s*url\b|fetch\(\s*url\b/);
     assert.match(VIEWER, /dataTransfer\.setData\("text\/uri-list", url\)/);
+  });
+
+  test("draws a color mix from each card's colors, in fixed order, stating how lands are handled", () => {
+    assert.match(VIEWER, /cards\[e\.name\]\.colors/);
+    assert.match(VIEWER, /\["W", "White"\], \["U", "Blue"\], \["B", "Black"\], \["R", "Red"\], \["G", "Green"\]/);
+    assert.match(VIEWER, /"Colorless"/);
+    assert.match(VIEWER, /"Multicolor"/);
+    assert.match(VIEWER, /Lands are left out/);
   });
 
   test("reads its data from data.json beside it", () => {

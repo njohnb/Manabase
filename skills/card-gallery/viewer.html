@@ -97,6 +97,15 @@ h1 { margin: 0; font: 700 clamp(26px, 4.4vw, 40px)/1.1 var(--font-display); lett
 .fact-row b { font: 500 14px var(--font-mono); }
 .fact-row span { color: var(--muted); }
 .pile.flash h2 { color: var(--accent); }
+/* Color mix: one neutral bar per row, so identity is the label, never the hue. */
+.mix { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-width: 420px; }
+.mix-row { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 2.5em; gap: 10px; align-items: center; font-size: 13px; }
+.mix-k { display: flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap; }
+.mix-pip { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line);
+  background: var(--bg); color: var(--fg); font: 600 10.5px/1 var(--font-mono); }
+.mix-track { height: 10px; display: flex; align-items: stretch; }
+.mix-fill { background: var(--accent); border-radius: 0 4px 4px 0; min-width: 0; }
+.mix-v { font: 500 13px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; color: var(--fg); }
 
 /* Command zone */
 .zone { display: grid; gap: 10px; padding: 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
@@ -432,6 +441,47 @@ footer p { margin: 0; }
     const types = new Map();
     for (const e of known) { const t = typeBucket(cards[e.name]); types.set(t, (types.get(t) || 0) + qty(e)); }
     row("Types", [...TYPE_ORDER, "Other"].filter((t) => types.get(t)).map((t) => [t, types.get(t)]));
+
+    // Color mix: nonland cards only, copies counted, from each card's `colors` in data.json. Fixed
+    // order W U B R G, colorless, multicolor; every bar is labeled by letter and name and carries
+    // its count, so no reading depends on color. A multicolored card counts toward each of its
+    // colors AND toward Multicolor, so the rows do not sum to the total.
+    const MIX = [["W", "White"], ["U", "Blue"], ["B", "Black"], ["R", "Red"], ["G", "Green"]];
+    const colored = spells.filter((e) => typeof cards[e.name].colors === "string");
+    const unknown = spellCount - colored.reduce((n, e) => n + qty(e), 0);
+    if (colored.length) {
+      const tally = (test) => colored.filter((e) => test(cards[e.name].colors)).reduce((n, e) => n + qty(e), 0);
+      const mixRows = [
+        ...MIX.map(([k, name]) => [k, name, tally((c) => c.includes(k))]),
+        ["C", "Colorless", tally((c) => c === "")],
+        ["M", "Multicolor", tally((c) => c.length > 1)],
+      ];
+      const base = spellCount - unknown;
+      const wrap = el("div");
+      wrap.append(el("h2", "", "Color mix · nonland cards"));
+      const list = el("ul", "mix");
+      list.setAttribute("aria-label", "Color mix of " + base + " nonland cards");
+      for (const [k, name, n] of mixRows) {
+        const li = el("li", "mix-row");
+        const label = n + " of " + base + " nonland cards " + (n === 1 ? "is " : "are ") +
+          (k === "C" ? "colorless" : k === "M" ? "multicolored" : name.toLowerCase());
+        li.title = label;
+        li.setAttribute("aria-label", label);
+        const key = el("span", "mix-k");
+        key.append(el("b", "mix-pip", k), " ", name);
+        const track = el("span", "mix-track");
+        const fill = el("span", "mix-fill");
+        fill.style.width = base ? (n / base) * 100 + "%" : "0%";
+        track.append(fill);
+        li.append(key, track, el("span", "mix-v", String(n)));
+        list.append(li);
+      }
+      wrap.append(list);
+      wrap.append(el("p", "curve-note",
+        "Lands are left out, as in the curve. A multicolored card counts toward each of its colors and toward Multicolor." +
+        (unknown > 0 ? " " + unknown + " nonland " + (unknown === 1 ? "card has" : "cards have") + " no color data and " + (unknown === 1 ? "is" : "are") + " not counted." : "")));
+      facts.append(wrap);
+    }
     if (hasRoles) {
       const roles = new Map();
       for (const e of entries) if (e.role) roles.set(e.role, (roles.get(e.role) || 0) + qty(e));
