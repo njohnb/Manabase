@@ -108,6 +108,85 @@ function deckDataProblems(data: unknown): string[] {
       }
     });
   }
+  if (deck["edits"] !== undefined) p.push(...editProblems(deck["edits"], cards, notFound));
+  return p;
+}
+
+/**
+ * The optional `decks[0].edits` array (ticket 05). Every card a pass names — cut cards included —
+ * must be in the card table or in not_found, because the Edits tab shows its image or a stand-in.
+ * Passes are written oldest first; the viewer reverses them, so dated passes must not go backwards.
+ */
+function editProblems(edits: unknown, cards: unknown, notFound: Set<unknown>): string[] {
+  const p: string[] = [];
+  if (!Array.isArray(edits)) return ["decks[0].edits must be an array when present"];
+  const placed = (name: unknown): boolean =>
+    typeof name === "string" && ((isObject(cards) && Object.hasOwn(cards, name)) || notFound.has(name));
+  const isQty = (q: unknown): boolean => typeof q === "number" && Number.isInteger(q) && q >= 0;
+  const optString = (v: unknown): boolean => v === undefined || (typeof v === "string" && v !== "");
+  let lastDate = "";
+  edits.forEach((pass, i) => {
+    const at = `edits[${i}]`;
+    if (!isObject(pass)) {
+      p.push(`${at} is not an object`);
+      return;
+    }
+    if (typeof pass["title"] !== "string" || pass["title"] === "") p.push(`${at}.title must be a non-empty string`);
+    const date = pass["date"];
+    if (date !== null && !(typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date))) {
+      p.push(`${at}.date must be a YYYY-MM-DD date or null`);
+    } else if (typeof date === "string") {
+      if (date < lastDate) p.push(`${at}.date goes backwards — passes are written oldest first`);
+      lastDate = date;
+    }
+    if (!optString(pass["note"])) p.push(`${at}.note must be a non-empty string when present`);
+    const list = (key: string): unknown[] => {
+      const v = pass[key];
+      if (v === undefined) return [];
+      if (!Array.isArray(v)) {
+        p.push(`${at}.${key} must be an array when present`);
+        return [];
+      }
+      return v;
+    };
+    const swaps = list("swaps");
+    const added = list("added");
+    const cut = list("cut");
+    const quantities = list("quantities");
+    const other = list("other");
+    if (swaps.length + added.length + cut.length + quantities.length + other.length === 0) {
+      p.push(`${at} records no change`);
+    }
+    swaps.forEach((s, j) => {
+      if (!isObject(s)) return void p.push(`${at}.swaps[${j}] is not an object`);
+      for (const side of ["out", "in"]) {
+        if (!placed(s[side])) p.push(`${at}.swaps[${j}].${side} "${String(s[side])}" is in neither cards nor not_found`);
+      }
+      for (const k of ["reason", "out_role", "in_role"]) {
+        if (!optString(s[k])) p.push(`${at}.swaps[${j}].${k} must be a non-empty string when present`);
+      }
+    });
+    for (const [key, items] of [["added", added], ["cut", cut]] as const) {
+      items.forEach((c, j) => {
+        if (!isObject(c)) return void p.push(`${at}.${key}[${j}] is not an object`);
+        if (!placed(c["name"])) p.push(`${at}.${key}[${j}] "${String(c["name"])}" is in neither cards nor not_found`);
+        if (!isQty(c["quantity"]) || c["quantity"] === 0) p.push(`${at}.${key}[${j}].quantity must be a positive integer`);
+        if (!optString(c["role"])) p.push(`${at}.${key}[${j}].role must be a non-empty string when present`);
+        if (!optString(c["reason"])) p.push(`${at}.${key}[${j}].reason must be a non-empty string when present`);
+      });
+    }
+    quantities.forEach((q, j) => {
+      if (!isObject(q)) return void p.push(`${at}.quantities[${j}] is not an object`);
+      if (!placed(q["name"])) p.push(`${at}.quantities[${j}] "${String(q["name"])}" is in neither cards nor not_found`);
+      if (!isQty(q["from"]) || !isQty(q["to"]) || q["from"] === q["to"]) {
+        p.push(`${at}.quantities[${j}] needs two different whole-number counts, from and to`);
+      }
+      if (!optString(q["role"])) p.push(`${at}.quantities[${j}].role must be a non-empty string when present`);
+    });
+    other.forEach((o, j) => {
+      if (typeof o !== "string" || o === "") p.push(`${at}.other[${j}] must be the change quoted as written`);
+    });
+  });
   return p;
 }
 
@@ -157,6 +236,90 @@ describe("card gallery — data.json (PLUGIN-PRD PC-07)", () => {
     ]) {
       assert.match(SCHEMA_DOC, new RegExp("`" + field + "`"), `data-schema.md does not mention \`${field}\``);
     }
+  });
+});
+
+describe("card gallery — edit passes (ticket 05)", () => {
+  const FALTHIS: unknown = JSON.parse(repoFile("tests/fixtures/card-gallery/falthis-edits-data.json"));
+  const passes = (data: unknown): Json[] => ((data as Json)["decks"] as Json[])[0]!["edits"] as Json[];
+  const count = (pass: Json, key: string): number => ((pass[key] as unknown[] | undefined) ?? []).length;
+
+  test("the sample deck page's edit passes are valid", () => {
+    assert.ok(Array.isArray(passes(SAMPLE)), "the sample carries edits");
+    assert.deepEqual(deckDataProblems(SAMPLE), []);
+  });
+
+  test("the author's real Falthis swap log is a valid page", () => {
+    assert.deepEqual(deckDataProblems(FALTHIS), []);
+  });
+
+  test("the Falthis page keeps every change in its swap log", () => {
+    // Counted by hand from Decks/Falthis-Tana-Deathtouch-Trample.txt lines 6-52: an undated
+    // 20-swap pass, then three passes dated 2026-09-09 — 4 synergy swaps; a manabase pass cutting
+    // Cliffgate, rebalancing three basics (16/6/2 -> 10/3/3) and adding 9 lands; 2 pinger swaps.
+    const [original, synergy, manabase, pinger] = passes(FALTHIS) as [Json, Json, Json, Json];
+    assert.equal(passes(FALTHIS).length, 4);
+    assert.equal(original["date"], null, "the first pass is undated and stays first");
+    assert.equal(count(original, "swaps"), 20);
+    assert.equal(synergy["date"], "2026-09-09");
+    assert.equal(count(synergy, "swaps"), 4);
+    assert.ok((synergy["swaps"] as Json[]).every((s) => typeof s["reason"] === "string"), "every synergy swap keeps its reason");
+    assert.deepEqual(manabase["cut"], [{ name: "Cliffgate", quantity: 1 }]);
+    assert.deepEqual(
+      (manabase["quantities"] as Json[]).map((q) => `${String(q["name"])} ${String(q["from"])} -> ${String(q["to"])}`),
+      ["Forest 16 -> 10", "Swamp 6 -> 3", "Mountain 2 -> 3"],
+    );
+    assert.equal(count(manabase, "added"), 9);
+    assert.equal(count(manabase, "swaps"), 0);
+    assert.equal(count(pinger, "swaps"), 2);
+  });
+
+  test("the sample exercises every edit case the viewer must render", () => {
+    const all = passes(SAMPLE);
+    assert.ok(all.some((p) => p["date"] === null), "an undated pass");
+    assert.ok(all.some((p) => count(p, "swaps") > 0 && count(p, "added") + count(p, "cut") > 0), "pairs with unpaired changes below them");
+    assert.ok(all.some((p) => count(p, "swaps") === 0 && count(p, "added") > 0 && count(p, "cut") > 0), "a pass with no pairing known");
+    assert.ok(all.some((p) => count(p, "quantities") > 0), "a quantity row");
+    assert.ok(all.some((p) => count(p, "other") > 0), "an other-changes note");
+  });
+
+  test("the validator rejects a cut card that is in neither the card table nor not_found", () => {
+    const broken = structuredClone(FALTHIS) as Json;
+    const swap = (passes(broken)[0]!["swaps"] as Json[])[0]!;
+    swap["out"] = "A Cut Card Nobody Fetched";
+    assert.match(deckDataProblems(broken).join("\n"), /swaps\[0\]\.out "A Cut Card Nobody Fetched" is in neither/);
+  });
+
+  test("the validator rejects passes written newest first and a pass recording nothing", () => {
+    const broken = structuredClone(SAMPLE) as Json;
+    const all = passes(broken);
+    const dated = all.filter((p) => typeof p["date"] === "string");
+    dated[0]!["date"] = "2099-01-01";
+    all.push({ title: "Empty", date: null });
+    const problems = deckDataProblems(broken).join("\n");
+    assert.match(problems, /date goes backwards/);
+    assert.match(problems, /records no change/);
+  });
+
+  test("data-schema.md documents the edit pass fields", () => {
+    for (const field of ["edits", "date", "note", "swaps", "out", "in", "reason", "out_role", "in_role", "added", "cut", "quantities", "from", "to", "other"]) {
+      assert.match(SCHEMA_DOC, new RegExp("`" + field + "`"), `data-schema.md does not mention \`${field}\``);
+    }
+  });
+
+  test("SKILL.md teaches building passes and fetching cut cards", () => {
+    const skill = repoFile("skills/card-gallery/SKILL.md");
+    assert.match(skill, /edit pass/i);
+    assert.match(skill, /cut card/i);
+    assert.match(skill, /before\/after diff/i);
+    assert.doesNotMatch(skill, /Edit passes, side-by-side comparisons, combo walkthroughs/, "edit passes are no longer unsupported");
+  });
+
+  test("viewer.html has an Edits tab built from the passes, newest first", () => {
+    assert.match(VIEWER, /label: "Edits"/);
+    assert.match(VIEWER, /function renderEdits\(/);
+    assert.match(VIEWER, /\.reverse\(\)/);
+    assert.match(VIEWER, /[Uu]ndated/);
   });
 });
 

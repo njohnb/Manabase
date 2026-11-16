@@ -17,8 +17,9 @@ template. You write the page **data** (`data.json`), never page code.
   gallery".
 - **Offer, in one line, and wait for a yes** at the end of a deck, edit or combo answer. Never run
   it unasked, and never offer it after a plain card search.
-- **This version shows one deck.** Edit passes, side-by-side comparisons, combo walkthroughs and
-  deck-versus-deck pages are not supported yet. Say so in one line; do not imitate them.
+- **This version shows one deck, with its edit history.** Side-by-side comparisons, combo
+  walkthroughs and deck-versus-deck pages are not supported yet. Say so in one line; do not
+  imitate them.
 
 **No fallback.** If the card images tool or the Artifact tool is not among your tools, say which
 one is missing and stop. A text table, a markdown list of image links, or a page pointing at
@@ -46,19 +47,41 @@ card's name, and commas also separate cards, so match each prose name to the
 closest quantity-list name; a card no category covers has no role. Card names come only from the
 source, never from memory.
 
-**Swap logs** (`OUT -> IN` lines, dated passes, "OUT: … IN: …") are not shown in this version, but
-note the cards they cut — step 2 fetches them too.
+### Edit passes
+
+A deck with edit history gets an **Edits** tab: one section per edit pass. Build the passes from,
+in this order of preference:
+
+1. **The source's swap logs.** Each dated or titled block of `OUT -> IN` lines is one pass. A block
+   with no date keeps its place and gets `date: null`; never guess a date.
+   - `A -> B` is a swap. Text in parentheses after it is the `reason`, word for word.
+   - An `OUT: … IN: …` list is one pass. Pair a cut with an add only where the source pairs them;
+     otherwise list them as unpaired cuts and adds.
+   - A count change to a card that stays is a quantity row. `16/6/2 Forest/Swamp/Mountain ->
+     10/3/3` is three rows: Forest 16 → 10, Swamp 6 → 3, Mountain 2 → 3.
+   - Anything you cannot place in those shapes goes into `other`, **quoted as written**. Never drop
+     a change, and never reword one.
+   - Commentary that changes no card (a bracket note, a reminder) is not a change. The pass's
+     one-line purpose may go in `note`.
+2. **Your own recommendations earlier in this conversation**, once the user has made them: each
+   recommended cut and its replacement is a swap, with your stated reason.
+3. **A before/after diff** when you have both lists but no pairing: one pass of unpaired adds and
+   cuts. The page shows it as a plain before/after diff. Do not invent pairs.
+
+Write the passes oldest first; the page shows the newest first. `data-schema.md` has the fields.
+Every cut card in any pass is a name the page needs — step 2 fetches it.
 
 ## 2. One card images call
 
-Call the card images tool **once** with every distinct name on the page **plus every cut card from
-the swap logs**, up to 200 names (split across calls only beyond that). For a double-faced card send
+Call the card images tool **once** with every distinct name on the page **plus every cut card in
+the edit passes**, up to 200 names (split across calls only beyond that). For a double-faced card send
 the name as written; the tool handles `Front // Back`.
 
 Read the answer:
 
 - Each entry's `name` is the canonical name and becomes the card's key. `requested` (present only
-  when it differs) maps it back to the source's spelling — rewrite that deck line to `name`.
+  when it differs) maps it back to the source's spelling — rewrite that deck line, and every edit
+  pass entry naming it, to `name`.
 - `unresolved_cards` and `unhandled` → `not_found`, spelled as the source has them. Keep their deck
   lines; the page shows them as labelled stand-ins. **Never drop a card.**
 - A face with `file` is on disk at `<image_dir>/<file>`. A face with `error` has no image; leave its
