@@ -12,17 +12,22 @@ recommendations, or from a before/after diff. Details are in the
 
 **Blocked by:** 04.
 
-**Status:** ready-for-agent
+**Status:** done — on ticket/05-edits-tab
 
-- [ ] The Edits tab appears only when passes exist. Passes are shown newest first, and an
+- [x] The Edits tab appears only when passes exist. Passes are shown newest first, and an
       undated pass keeps its position with an "undated" label.
-- [ ] Each paired swap row shows the OUT card image, the IN card image and the reason when there
+- [x] Each paired swap row shows the OUT card image, the IN card image and the reason when there
       is one.
-- [ ] Unpaired additions and cuts are listed below the pairs. Quantity-only changes appear as
+- [x] Unpaired additions and cuts are listed below the pairs. Quantity-only changes appear as
       quantity rows (`Forest 16 → 10`). Anything else appears as an "other changes" note quoted
       as written.
-- [ ] Each pass shows its net change per role category when roles exist.
-- [ ] With no pairing known, the tab falls back to a plain before/after diff.
+- [x] Each pass shows its net change per role category when roles exist.
+- [x] With no pairing known, the tab falls back to a plain before/after diff.
 - [ ] Cut cards have images, because the skill includes them in its `card_images` call.
-- [ ] The author's real swap log, with pairs, an undated pass, an `OUT:`/`IN:` list and a basics
+- [x] The author's real swap log, with pairs, an undated pass, an `OUT:`/`IN:` list and a basics
       rebalance, is encoded as page data and renders with no change lost.
+
+Verified 2026-11-15 by [`tests/card-gallery.test.ts`](../../../../tests/card-gallery.test.ts) (validator over both fixtures) and by running
+the viewer's script against both fixtures in a stub DOM; no live render. The cut-card image
+criterion is taught in [`SKILL.md`](../../../../skills/card-gallery/SKILL.md) but not observed in a real `card_images` call, so it waits for
+[ticket 08](./08-live-check-and-closeout.md) with the visual sign-off.
