@@ -153,8 +153,10 @@ The page's title is how it is found again, so build it the same way every time:
 Call the Artifact tool's `list` with `limit: 200` (the default shows only the newest few) and look
 for an artifact titled exactly that.
 
-- **Found:** `read` it (a republish to a page not read in this conversation is refused), then list
-  its assets (`list`, `scope: "assets"`, with its `url`; follow `next` to the end).
+- **Found:** read its published page data — the Artifact tool's `read` with its `url`, `path:
+  "data.json"` and `out_dir` set to your staging folder from step 4. That saves the file locally and
+  counts as reading the page, which a republish requires. Each face's `src` in it is an image the page
+  already holds.
 - **Not found:** you will create it in step 5.
 
 ## 4. Stage the files
@@ -171,8 +173,9 @@ repeats each file's full path, so long paths cost context on every card:
 
 ## 5. Publish and upload
 
-**Upload only what the page lacks.** Hash each staged image (sha256). An image whose hash is in the
-page's asset listing is already there: use that listed asset's `url`. Upload the rest with the
+**Upload only what the page lacks.** On an existing page, carry each face's `src` over from the
+page data you read in step 3, matched by card name and face position; only faces with no `src` need
+an image. Use a script for the carry-over, not your own transcription. Upload the rest with the
 Artifact tool's `publish`, `url` set, `asset: true`, and `file_paths` — **at most 25 per call**.
 Each result gives the new asset's `url`.
 
