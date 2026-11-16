@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "kind": "versus",
+  "title": "Sample Grixis Aristocrats vs Sample Mono-Black Sacrifice",
+  "generated": "2026-11-15",
+  "decks": [
+    {
+      "name": "Sample Grixis Aristocrats",
+      "stated_total": 12,
+      "cards": [
+        { "name": "Fire Lord Azula", "quantity": 1, "role": "Commander", "commander": true },
+        { "name": "Sol Ring", "quantity": 1, "role": "Mana rocks" },
+        { "name": "Arcane Signet", "quantity": 1, "role": "Mana rocks" },
+        { "name": "Viscera Seer", "quantity": 1, "role": "Sacrifice outlets" },
+        { "name": "Blood Artist", "quantity": 1, "role": "Death payoffs & drains" },
+        { "name": "Grave Pact", "quantity": 1, "role": "Edict engines" },
+        { "name": "Bloodsoaked Insight // Sanguine Morass", "quantity": 1, "role": "Card advantage" },
+        { "name": "Swamp", "quantity": 2, "role": "Lands" },
+        { "name": "Command Tower", "quantity": 1, "role": "Lands" }
+      ]
+    },
+    {
+      "name": "Sample Mono-Black Sacrifice",
+      "stated_total": null,
+      "cards": [
+        { "name": "Sol Ring", "quantity": 1 },
+        { "name": "Viscera Seer", "quantity": 1 },
+        { "name": "Blood Artist", "quantity": 1 },
+        { "name": "Bloodsoaked Insight // Sanguine Morass", "quantity": 1 },
+        { "name": "Carrion Feeder", "quantity": 1 },
+        { "name": "Reassembling Skeleton", "quantity": 1 },
+        { "name": "Ashnod's Altar", "quantity": 1 },
+        { "name": "Village Rites", "quantity": 1 },
+        { "name": "Mahadi Emporium Mastr", "quantity": 1 },
+        { "name": "Evolving Wilds", "quantity": 1 },
+        { "name": "Swamp", "quantity": 8 }
+      ]
+    }
+  ],
+  "cards": {
+    "Fire Lord Azula": { "scryfall_id": "00000000-0000-4000-8000-000000000001", "mana_value": 4, "type_line": "Legendary Creature — Human Noble", "colors": "UBR", "image_status": "placeholder", "faces": [{ "name": "Fire Lord Azula" }] },
+    "Sol Ring": { "scryfall_id": "00000000-0000-4000-8000-000000000002", "mana_value": 1, "type_line": "Artifact", "colors": "", "image_status": "highres_scan", "faces": [{ "name": "Sol Ring", "src": "/_blob/0f1e2d3c4b5a69788796a5b4c3d2e1f0" }] },
+    "Arcane Signet": { "scryfall_id": "00000000-0000-4000-8000-000000000003", "mana_value": 2, "type_line": "Artifact", "colors": "", "image_status": "highres_scan", "faces": [{ "name": "Arcane Signet", "src": "/_blob/1a2b3c4d5e6f708192a3b4c5d6e7f801" }] },
+    "Viscera Seer": { "scryfall_id": "00000000-0000-4000-8000-000000000004", "mana_value": 1, "type_line": "Creature — Vampire Wizard", "colors": "B", "image_status": "highres_scan", "faces": [{ "name": "Viscera Seer", "src": "/_blob/2b3c4d5e6f708192a3b4c5d6e7f80112" }] },
+    "Ashnod's Altar": { "scryfall_id": "00000000-0000-4000-8000-000000000005", "mana_value": 3, "type_line": "Artifact", "colors": "", "image_status": "highres_scan", "faces": [{ "name": "Ashnod's Altar", "src": "/_blob/3c4d5e6f708192a3b4c5d6e7f8011223" }] },
+    "Blood Artist": { "scryfall_id": "00000000-0000-4000-8000-000000000006", "mana_value": 2, "type_line": "Creature — Vampire", "colors": "B", "image_status": "highres_scan", "faces": [{ "name": "Blood Artist", "src": "/_blob/4d5e6f708192a3b4c5d6e7f801122334" }] },
+    "Grave Pact": { "scryfall_id": "00000000-0000-4000-8000-000000000007", "mana_value": 4, "type_line": "Enchantment", "colors": "B", "image_status": "lowres", "faces": [{ "name": "Grave Pact", "src": "/_blob/5e6f708192a3b4c5d6e7f80112233445" }] },
+    "Bloodsoaked Insight // Sanguine Morass": { "scryfall_id": "00000000-0000-4000-8000-000000000008", "mana_value": 6, "type_line": "Sorcery // Land", "colors": "B", "image_status": "highres_scan", "faces": [{ "name": "Bloodsoaked Insight", "src": "/_blob/6f708192a3b4c5d6e7f8011223344556" }, { "name": "Sanguine Morass", "src": "/_blob/708192a3b4c5d6e7f801122334455667" }] },
+    "Village Rites": { "scryfall_id": "00000000-0000-4000-8000-000000000009", "mana_value": 1, "type_line": "Instant", "colors": "B", "image_status": "highres_scan", "faces": [{ "name": "Village Rites", "src": "/_blob/8192a3b4c5d6e7f80112233445566778" }] },
+    "Swamp": { "scryfall_id": "00000000-0000-4000-8000-000000000010", "mana_value": 0, "type_line": "Basic Land — Swamp", "colors": "", "image_status": "highres_scan", "faces": [{ "name": "Swamp", "src": "/_blob/92a3b4c5d6e7f8011223344556677889" }] },
+    "Command Tower": { "scryfall_id": "00000000-0000-4000-8000-000000000011", "mana_value": 0, "type_line": "Land", "colors": "", "image_status": "highres_scan", "faces": [{ "name": "Command Tower", "src": "/_blob/a3b4c5d6e7f801122334455667788990" }] },
+    "Carrion Feeder": { "scryfall_id": "00000000-0000-4000-8000-000000000012", "mana_value": 1, "type_line": "Creature — Zombie", "colors": "B", "image_status": "highres_scan", "faces": [{ "name": "Carrion Feeder", "src": "/_blob/b4c5d6e7f80112233445566778899001" }] },
+    "Evolving Wilds": { "scryfall_id": "00000000-0000-4000-8000-000000000013", "mana_value": 0, "type_line": "Land", "colors": "", "image_status": "highres_scan", "faces": [{ "name": "Evolving Wilds" }] },
+    "Reassembling Skeleton": { "scryfall_id": "00000000-0000-4000-8000-000000000014", "mana_value": 2, "type_line": "Creature — Skeleton Warrior", "colors": "B", "image_status": "highres_scan", "faces": [{ "name": "Reassembling Skeleton", "src": "/_blob/c5d6e7f8011223344556677889900112" }] }
+  },
+  "not_found": ["Mahadi Emporium Mastr"]
+}

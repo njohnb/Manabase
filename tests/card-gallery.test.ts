@@ -403,3 +403,142 @@ describe("card gallery — viewer.html (PLUGIN-PRD PC-07)", () => {
     assert.match(VIEWER, /try\s*\{[^}]*localStorage/);
   });
 });
+
+/**
+ * A versus page (ticket 07): kind "versus" and exactly two decks, each held to the deck rules. Each
+ * deck is checked by handing deckDataProblems a one-deck page, so the card table and not_found
+ * rules cannot drift between the two kinds. A versus deck carries no edit history.
+ */
+function versusDataProblems(data: unknown): string[] {
+  if (!isObject(data)) return ["data is not an object"];
+  const p: string[] = [];
+  if (data["kind"] !== "versus") p.push('kind must be "versus"');
+  const decks = data["decks"];
+  if (!Array.isArray(decks) || decks.length !== 2) return [...p, "a versus page carries exactly two entries in decks"];
+  decks.forEach((deck, i) => {
+    const one = deckDataProblems({ ...data, kind: "deck", decks: [deck] });
+    p.push(...one.map((m) => m.replaceAll("decks[0]", `decks[${i}]`)));
+    if (isObject(deck) && deck["edits"] !== undefined) p.push(`decks[${i}].edits is not part of a versus page`);
+  });
+  return [...new Set(p)];
+}
+
+type VersusRow = Json & { name: string; a: number; b: number };
+
+/** The pure versus math in viewer.html, cut out between its markers and evaluated on its own. */
+function versusMath(): {
+  versusRegions: (a: unknown, b: unknown) => Record<"onlyA" | "shared" | "onlyB", VersusRow[]>;
+  vennLayout: (a: number, b: number, s: number) => { rA: number; rB: number; d: number };
+  lensArea: (rA: number, rB: number, d: number) => number;
+} {
+  const start = VIEWER.indexOf("// ---- versus math");
+  const end = VIEWER.indexOf("// ---- end versus math");
+  assert.ok(start > 0 && end > start, "viewer.html marks its versus math");
+  return new Function(VIEWER.slice(start, end) + "\nreturn { versusRegions, vennLayout, lensArea };")();
+}
+
+describe("card gallery — deck versus deck (ticket 07)", () => {
+  const VERSUS: unknown = JSON.parse(repoFile("tests/fixtures/card-gallery/versus-data.json"));
+  const decksOf = (d: unknown): Json[] => (d as Json)["decks"] as Json[];
+  const names = (rows: VersusRow[]): string[] => rows.map((r) => r.name).sort();
+
+  test("the hand-written versus page is valid", () => {
+    assert.deepEqual(versusDataProblems(VERSUS), []);
+  });
+
+  test("the validator rejects a third deck and a lone deck", () => {
+    const three = structuredClone(VERSUS) as Json;
+    (three["decks"] as Json[]).push(structuredClone(decksOf(VERSUS)[0]!));
+    assert.match(versusDataProblems(three).join("\n"), /exactly two entries in decks/);
+    const one = structuredClone(VERSUS) as Json;
+    (one["decks"] as Json[]).pop();
+    assert.match(versusDataProblems(one).join("\n"), /exactly two entries in decks/);
+  });
+
+  test("the validator names the second deck when its card is in neither table", () => {
+    const broken = structuredClone(VERSUS) as Json;
+    (decksOf(broken)[1]!["cards"] as Json[]).push({ name: "A Card Nobody Listed", quantity: 1 });
+    assert.match(versusDataProblems(broken).join("\n"), /decks\[1\]\.cards\[\d+\] "A Card Nobody Listed" is in neither/);
+  });
+
+  test("the sample exercises every versus case the viewer must render", () => {
+    const [a, b] = decksOf(VERSUS) as [Json, Json];
+    const qty = (d: Json, n: string): number | undefined =>
+      ((d["cards"] as Json[]).find((e) => e["name"] === n)?.["quantity"] as number | undefined);
+    assert.ok((a["cards"] as Json[]).some((e) => {
+      const q = qty(b, String(e["name"]));
+      return q !== undefined && q !== e["quantity"];
+    }), "a shared card whose counts differ");
+    assert.ok((a["cards"] as Json[]).some((e) => typeof e["role"] === "string"), "roles in one deck");
+    assert.ok(!(b["cards"] as Json[]).some((e) => typeof e["role"] === "string"), "no roles in the other");
+    assert.ok(((VERSUS as Json)["not_found"] as string[]).length > 0, "a not-found name");
+  });
+
+  test("splits the sample into only A, shared and only B, comparing quantities", () => {
+    const [a, b] = decksOf(VERSUS);
+    const r = versusMath().versusRegions(a, b);
+    assert.deepEqual(names(r.onlyA), ["Arcane Signet", "Command Tower", "Fire Lord Azula", "Grave Pact"]);
+    assert.deepEqual(names(r.onlyB), [
+      "Ashnod's Altar", "Carrion Feeder", "Evolving Wilds", "Mahadi Emporium Mastr", "Reassembling Skeleton", "Village Rites",
+    ]);
+    assert.deepEqual(names(r.shared), ["Blood Artist", "Bloodsoaked Insight // Sanguine Morass", "Sol Ring", "Swamp", "Viscera Seer"]);
+    const swamp = r.shared.find((x) => x.name === "Swamp")!;
+    assert.equal(swamp.a, 2);
+    assert.equal(swamp.b, 8);
+    assert.equal(r.onlyA.find((x) => x.name === "Grave Pact")!.b, 0);
+  });
+
+  test("a front-face name and its Front // Back name are one card, and repeated lines add up", () => {
+    const a = { cards: [{ name: "Bloodsoaked Insight // Sanguine Morass", quantity: 1 }, { name: "Swamp", quantity: 3 }, { name: "Swamp", quantity: 2 }] };
+    const b = { cards: [{ name: "Bloodsoaked Insight", quantity: 2 }, { name: "Swamp", quantity: 5 }] };
+    const r = versusMath().versusRegions(a, b);
+    assert.deepEqual(r.onlyA, []);
+    assert.deepEqual(r.onlyB, []);
+    const dfc = r.shared.find((x) => x.name === "Bloodsoaked Insight // Sanguine Morass");
+    assert.ok(dfc, "the shared row keeps the full Front // Back name");
+    assert.equal(dfc.a, 1);
+    assert.equal(dfc.b, 2);
+    const swamp = r.shared.find((x) => x.name === "Swamp")!;
+    assert.equal(swamp.a, 5);
+    assert.equal(swamp.b, 5);
+  });
+
+  test("lens area matches a worked example: two unit circles one radius apart", () => {
+    // Known closed form: 2π/3 − √3/2 ≈ 1.228370.
+    assert.ok(Math.abs(versusMath().lensArea(1, 1, 1) - 1.228370) < 1e-5);
+  });
+
+  test("lays the circles out to scale: areas equal counts and the overlap equals the shared count", () => {
+    const { vennLayout } = versusMath();
+    // Two circles of area π are unit circles; a shared area of 2π/3 − √3/2 puts them one apart.
+    const l = vennLayout(Math.PI, Math.PI, (2 * Math.PI) / 3 - Math.sqrt(3) / 2);
+    assert.ok(Math.abs(l.rA - 1) < 1e-9 && Math.abs(l.rB - 1) < 1e-9);
+    assert.ok(Math.abs(l.d - 1) < 1e-4, `d was ${l.d}`);
+    const apart = vennLayout(10, 20, 0);
+    assert.ok(apart.d >= apart.rA + apart.rB, "nothing shared: the circles do not touch");
+    const inside = vennLayout(10, 20, 10);
+    assert.ok(inside.d <= inside.rB - inside.rA + 1e-9, "all of A shared: A sits inside B");
+  });
+
+  test("data-schema.md documents the versus kind", () => {
+    assert.match(SCHEMA_DOC, /`"versus"`/);
+    assert.match(SCHEMA_DOC, /exactly two/i);
+  });
+
+  test("SKILL.md builds versus pages, refuses a third deck, and no longer calls them unsupported", () => {
+    const skill = repoFile("skills/card-gallery/SKILL.md");
+    assert.match(skill, /"versus"/);
+    assert.match(skill, /third deck/i);
+    assert.match(skill, / vs /);
+    assert.doesNotMatch(skill, /deck-versus-deck pages are not supported/i);
+  });
+
+  test("viewer.html renders the versus kind with keyboard-reachable regions and a show-all control", () => {
+    assert.match(VIEWER, /data\.kind === "versus"/);
+    assert.match(VIEWER, /function renderVersus\(/);
+    assert.match(VIEWER, /tabindex/);
+    assert.match(VIEWER, /Show all/);
+    assert.match(VIEWER, /--deck-a/);
+    assert.match(VIEWER, /--deck-b/);
+  });
+});

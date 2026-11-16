@@ -193,6 +193,49 @@ dialog::backdrop { background: rgb(8 10 14 / .72); }
 .other { margin: 0; display: grid; gap: 6px; }
 .other blockquote { margin: 0; padding: 6px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
+/* Deck versus deck (ticket 07): a two-circle Venn of card counts, then the stacks it filters.
+   Deck A and deck B take the first two categorical hues, stepped per theme and validated for
+   colour-blind separation; every count and name is text in the text tokens, never hue alone. */
+:root { --deck-a: #2a78d6; --deck-b: #eb6834; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --deck-a: #3987e5; --deck-b: #d95926; } }
+:root[data-theme="dark"] { --deck-a: #3987e5; --deck-b: #d95926; }
+.vs { display: grid; gap: 12px; padding: 14px 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+.vs-names { display: flex; justify-content: space-between; align-items: start; gap: 8px 16px; }
+.vs-name { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; font: 600 15px/1.3 var(--font-display); letter-spacing: .03em; overflow-wrap: break-word; text-wrap: balance; }
+@media (max-width: 480px) { .vs-name { font-size: 13px; letter-spacing: .01em; } }
+.vs-name.b { flex-direction: row-reverse; text-align: right; }
+.vs-key { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--line);
+  background: var(--bg); color: var(--fg); font: 600 12px/1 var(--font-mono); letter-spacing: 0; }
+.vs-key.a { border-color: var(--deck-a); }
+.vs-key.b { border-color: var(--deck-b); }
+.vs-svg { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; }
+.vs-circle { stroke-width: 2; }
+.vs-circle.a { fill: var(--deck-a); fill-opacity: .24; stroke: var(--deck-a); }
+.vs-circle.b { fill: var(--deck-b); fill-opacity: .24; stroke: var(--deck-b); }
+.vs-region { fill: var(--fg); fill-opacity: 0; stroke: none; cursor: pointer; outline: none; transition: fill-opacity .12s; }
+.vs-region:hover { fill-opacity: .08; }
+.vs-region:focus-visible { stroke: var(--accent); stroke-width: 3; }
+.vs-region.picked { fill-opacity: .1; stroke: var(--fg); stroke-width: 2.5; }
+.vs-region.dim { fill: var(--surface); fill-opacity: .66; }
+.vs-region.dim:hover { fill-opacity: .4; }
+.vs-n { fill: var(--fg); font: 600 22px var(--font-mono); text-anchor: middle; dominant-baseline: central; pointer-events: none; font-variant-numeric: tabular-nums; }
+.vs-regions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.vs-btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--bg); border-radius: 6px; padding: 5px 12px; cursor: pointer; font-size: 14px; font-variant-numeric: tabular-nums; }
+.vs-btn b { font: 500 14px var(--font-mono); }
+.vs-btn:hover:not(:disabled) { border-color: var(--accent); }
+.vs-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.vs-btn:disabled { cursor: default; opacity: .55; }
+.vs-sw { flex: none; width: 12px; height: 12px; border-radius: 50%; }
+.vs-sw.a { background: var(--deck-a); }
+.vs-sw.b { background: var(--deck-b); }
+.vs-sw.s { background: linear-gradient(90deg, var(--deck-a) 50%, var(--deck-b) 50%); }
+.vs-note { margin: 0; text-align: center; font-size: 12.5px; color: var(--muted); }
+.vs-showing { margin: 0; font-size: 14px; color: var(--muted); }
+.tag.vs-tag { border-left: 4px solid var(--line); }
+.tag.vs-a { border-left-color: var(--deck-a); }
+.tag.vs-b { border-left-color: var(--deck-b); }
+.tag.vs-s { border-left-color: var(--deck-a); border-right: 4px solid var(--deck-b); }
+
 .notice { padding: 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }
 footer { border-top: 1px solid var(--line); padding-top: 14px; font-size: 12.5px; color: var(--muted); max-width: 80ch; display: grid; gap: 4px; }
 footer p { margin: 0; }
@@ -300,6 +343,7 @@ footer p { margin: 0; }
     const views = [];
     if (data.kind === "deck") views.push({ id: "deck", label: "Deck", render: () => renderDeck(data) });
     if (data.kind === "deck" && hasEdits(data)) views.push({ id: "edits", label: "Edits", render: () => renderEdits(data) });
+    if (data.kind === "versus") views.push({ id: "versus", label: "Versus", render: () => renderVersus(data) });
     if (views.length === 0) return fail("Pages of kind \"" + data.kind + "\" are not supported by this viewer yet.");
     renderMissing(data.not_found || []);
     $("bar").hidden = false;
@@ -668,6 +712,257 @@ footer p { margin: 0; }
       sec.append(box);
     }
     return sec;
+  }
+
+  // ---- versus math: pure, no DOM. tests/card-gallery.test.ts cuts out the text from this marker
+  // to the end marker and runs it on its own, so nothing in here may reach outside it. ----------
+  // Splits two decks into only-A, shared and only-B rows of { name, a, b, role?, commander? },
+  // a and b being each deck's copies (0 when absent). Names in data.json are already canonical; a
+  // bare front-face name still meets its "Front // Back" name, and repeated lines add up.
+  function versusRegions(deckA, deckB) {
+    const linesA = Array.isArray(deckA && deckA.cards) ? deckA.cards : [];
+    const linesB = Array.isArray(deckB && deckB.cards) ? deckB.cards : [];
+    const full = new Map();
+    for (const e of [...linesA, ...linesB]) {
+      if (e && typeof e.name === "string" && e.name.includes(" // ")) full.set(e.name.split(" // ")[0], e.name);
+    }
+    const rows = new Map();
+    const add = (e, side) => {
+      if (!e || typeof e.name !== "string") return;
+      const key = full.get(e.name) || e.name;
+      let r = rows.get(key);
+      if (!r) { r = { name: key, a: 0, b: 0 }; rows.set(key, r); }
+      r[side] += Number.isInteger(e.quantity) && e.quantity > 0 ? e.quantity : 1;
+      if (e.role && !r.role) r.role = e.role;
+      if (e.commander) r.commander = true;
+    };
+    linesA.forEach((e) => add(e, "a"));
+    linesB.forEach((e) => add(e, "b"));
+    const all = [...rows.values()];
+    return { onlyA: all.filter((r) => r.b === 0), shared: all.filter((r) => r.a > 0 && r.b > 0), onlyB: all.filter((r) => r.a === 0) };
+  }
+  // Area of the overlap of two circles, radii rA and rB, centres d apart.
+  function lensArea(rA, rB, d) {
+    if (d >= rA + rB) return 0;
+    if (d <= Math.abs(rA - rB)) return Math.PI * Math.min(rA, rB) ** 2;
+    const a1 = Math.acos((d * d + rA * rA - rB * rB) / (2 * d * rA));
+    const a2 = Math.acos((d * d + rB * rB - rA * rA) / (2 * d * rB));
+    return rA * rA * (a1 - Math.sin(2 * a1) / 2) + rB * rB * (a2 - Math.sin(2 * a2) / 2);
+  }
+  // Circles drawn to scale: each circle's area is its deck's card count and the overlap's area is
+  // the shared count. Nothing shared leaves a gap; one deck wholly shared sits inside the other.
+  function vennLayout(a, b, s) {
+    const rA = Math.sqrt(Math.max(a, 0) / Math.PI), rB = Math.sqrt(Math.max(b, 0) / Math.PI);
+    if (s <= 0) return { rA, rB, d: (rA + rB) * 1.08 };
+    if (s >= Math.min(a, b)) return { rA, rB, d: Math.abs(rA - rB) };
+    let lo = Math.abs(rA - rB), hi = rA + rB;
+    for (let i = 0; i < 80; i++) {
+      const mid = (lo + hi) / 2;
+      if (lensArea(rA, rB, mid) > s) lo = mid; else hi = mid;
+    }
+    return { rA, rB, d: (lo + hi) / 2 };
+  }
+  // SVG path data for the three regions, A centred at (xA, y) and B at (xA + d, y), plus where each
+  // region's count sits. An empty region gets "" and no label.
+  function vennShapes(xA, y, rA, rB, d) {
+    const xB = xA + d;
+    const circle = (cx, r) => "M" + (cx - r) + " " + y + "a" + r + " " + r + " 0 1 0 " + 2 * r + " 0a" + r + " " + r + " 0 1 0 " + -2 * r + " 0Z";
+    const leftA = xA - rA, rightA = xA + rA, leftB = xB - rB, rightB = xB + rB;
+    const at = (lo, hi) => ({ x: (lo + hi) / 2, w: hi - lo });
+    if (d >= rA + rB) {
+      return { onlyA: circle(xA, rA), shared: "", onlyB: circle(xB, rB), labels: { onlyA: at(leftA, rightA), onlyB: at(leftB, rightB) } };
+    }
+    if (d <= Math.abs(rA - rB)) {
+      if (rA <= rB) return { onlyA: "", shared: circle(xA, rA), onlyB: rA === rB ? "" : circle(xB, rB) + circle(xA, rA),
+        labels: { shared: at(leftA, rightA), onlyB: at(rightA, rightB) } };
+      return { onlyA: circle(xA, rA) + circle(xB, rB), shared: circle(xB, rB), onlyB: "",
+        labels: { onlyA: at(leftA, leftB), shared: at(leftB, rightB) } };
+    }
+    const xc = (d * d + rA * rA - rB * rB) / (2 * d), h = Math.sqrt(Math.max(rA * rA - xc * xc, 0));
+    const p1 = xA + xc + " " + (y - h), p2 = xA + xc + " " + (y + h);
+    const bigA = xc < 0 ? 1 : 0, bigB = xc > d ? 1 : 0;
+    return {
+      onlyA: "M" + p1 + "A" + rA + " " + rA + " 0 " + (1 - bigA) + " 0 " + p2 + "A" + rB + " " + rB + " 0 " + bigB + " 1 " + p1 + "Z",
+      shared: "M" + p1 + "A" + rA + " " + rA + " 0 " + bigA + " 1 " + p2 + "A" + rB + " " + rB + " 0 " + bigB + " 1 " + p1 + "Z",
+      onlyB: "M" + p1 + "A" + rB + " " + rB + " 0 " + (1 - bigB) + " 1 " + p2 + "A" + rA + " " + rA + " 0 " + bigA + " 0 " + p1 + "Z",
+      labels: { onlyA: at(leftA, leftB), shared: at(leftB, rightA), onlyB: at(rightA, rightB) },
+    };
+  }
+  // ---- end versus math ----------------------------------------------------------------------
+
+  // ---- versus view: kind "versus", exactly two decks ---------------------------------------
+  function renderVersus(data) {
+    const decks = Array.isArray(data.decks) ? data.decks : [];
+    if (decks.length !== 2 || !decks.every((d) => d && Array.isArray(d.cards))) {
+      return fail("A deck-versus-deck page compares exactly two decks, and this page data has " + decks.length + ". Ask Claude to publish it again with two.");
+    }
+    const [deckA, deckB] = decks;
+    const cards = data.cards || {};
+    const regions = versusRegions(deckA, deckB);
+    const nameA = deckA.name || "Deck A", nameB = deckB.name || "Deck B";
+    const REGION = {
+      onlyA: { label: "Only in A", long: "Only in " + nameA, sw: "a" },
+      shared: { label: "In both", long: "In both decks", sw: "s" },
+      onlyB: { label: "Only in B", long: "Only in " + nameB, sw: "b" },
+    };
+    const IDS = ["onlyA", "shared", "onlyB"];
+    const cardsWord = (n) => n + (n === 1 ? " card" : " cards");
+    const view = $("view");
+    let pick = null;
+
+    // Count line: each deck's own copy total; the Venn counts distinct cards.
+    const copies = (d) => d.cards.reduce((n, e) => n + (Number.isInteger(e.quantity) ? e.quantity : 1), 0);
+    const count = $("count");
+    count.classList.remove("mismatch");
+    count.replaceChildren("A · ", el("b", "", String(copies(deckA))), " cards · B · ", el("b", "", String(copies(deckB))), " cards");
+    $("stats").hidden = true;
+
+    // The diagram.
+    // The SVG namespace, read from a parsed <svg> so this page carries no address but the font host.
+    const probe = document.createElement("template");
+    probe.innerHTML = "<svg></svg>";
+    const NS = probe.content.firstChild.namespaceURI;
+    const svgEl = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+    const nA = regions.onlyA.length + regions.shared.length, nB = regions.onlyB.length + regions.shared.length;
+    const { rA, rB, d } = vennLayout(nA, nB, regions.shared.length);
+    const W = 560, PAD = 14, HMAX = 240;
+    const xmin = Math.min(-rA, d - rB), xmax = Math.max(rA, d + rB), rMax = Math.max(rA, rB, 1e-9);
+    const k = Math.min((W - 2 * PAD) / (xmax - xmin || 1), (HMAX - 2 * PAD) / (2 * rMax));
+    const H = Math.round(2 * rMax * k + 2 * PAD);
+    const xA = (W - (xmax - xmin) * k) / 2 - xmin * k;
+    const shapes = vennShapes(xA, H / 2, rA * k, rB * k, d * k);
+    const svg = svgEl("svg", { class: "vs-svg", viewBox: "0 0 " + W + " " + H, role: "group",
+      "aria-label": "Venn diagram: " + regions.onlyA.length + " only in " + nameA + ", " + regions.shared.length + " in both, " + regions.onlyB.length + " only in " + nameB });
+    svg.append(svgEl("circle", { class: "vs-circle a", cx: xA, cy: H / 2, r: rA * k }), svgEl("circle", { class: "vs-circle b", cx: xA + d * k, cy: H / 2, r: rB * k }));
+    const paths = {}, buttons = {};
+    for (const id of IDS) {
+      const n = regions[id].length;
+      if (!shapes[id] || !n) continue;
+      const p = svgEl("path", { class: "vs-region", d: shapes[id], "fill-rule": "evenodd", tabindex: "0", role: "button", "aria-pressed": "false",
+        "aria-label": REGION[id].long + ": " + cardsWord(n) + ". Show only these below" });
+      p.addEventListener("click", () => choose(id));
+      p.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); choose(id); } });
+      paths[id] = p;
+      svg.append(p);
+    }
+    for (const id of IDS) {
+      const spot = shapes.labels[id];
+      if (!spot || !regions[id].length || spot.w < 30) continue;
+      const t = svgEl("text", { class: "vs-n", x: spot.x, y: H / 2, "aria-hidden": "true" });
+      t.textContent = String(regions[id].length);
+      svg.append(t);
+    }
+
+    const names = el("div", "vs-names");
+    for (const [side, name] of [["a", nameA], ["b", nameB]]) {
+      const h = el("h2", "vs-name " + side);
+      h.append(el("span", "vs-key " + side, side.toUpperCase()), el("span", "", name));
+      names.append(h);
+    }
+    const row = el("div", "vs-regions");
+    for (const id of IDS) {
+      const b = el("button", "vs-btn");
+      b.type = "button";
+      b.id = "vs-" + id;
+      b.setAttribute("aria-pressed", "false");
+      b.append(el("span", "vs-sw " + REGION[id].sw), REGION[id].label, " ", el("b", "", String(regions[id].length)));
+      b.title = REGION[id].long;
+      b.disabled = regions[id].length === 0;
+      b.addEventListener("click", () => choose(id));
+      buttons[id] = b;
+      row.append(b);
+    }
+    const all = el("button", "vs-btn", "Show all");
+    all.type = "button";
+    all.id = "vs-all";
+    all.addEventListener("click", () => choose(null));
+    row.append(all);
+    const differ = regions.shared.filter((r) => r.a !== r.b).length;
+    const note = el("p", "vs-note", "Counts are distinct cards, matched by name. A card in both decks counts as shared even when the decks run different numbers of it" +
+      (differ ? "; " + cardsWord(differ) + " here " + (differ === 1 ? "does" : "do") + ", and " + (differ === 1 ? "its tag shows" : "their tags show") + " both counts." : "."));
+    const vs = el("section", "vs");
+    vs.setAttribute("aria-label", nameA + " versus " + nameB);
+    vs.append(names, svg, row, note);
+
+    // Group-by control, as in the deck view. Role appears only when either deck has roles.
+    const rowsAll = [...regions.onlyA, ...regions.shared, ...regions.onlyB];
+    const keys = ["type", ...(rowsAll.some((r) => r.role) ? ["role"] : []), "name", "mv"];
+    let group = readStore();
+    if (!keys.includes(group)) group = "type";
+    const fs = $("group-by");
+    fs.hidden = false;
+    fs.querySelectorAll("label").forEach((l) => l.remove());
+    for (const key of keys) {
+      const label = el("label");
+      const input = el("input");
+      input.type = "radio"; input.name = "group"; input.value = key; input.id = "group-" + key; input.checked = key === group;
+      input.addEventListener("change", () => { group = key; writeStore(key); draw(); });
+      label.append(input, el("span", "", GROUPINGS[key].label));
+      fs.append(label);
+    }
+
+    function choose(id) {
+      pick = id === pick ? null : id;
+      draw();
+    }
+
+    function versusCard(r) {
+      const node = cardEl({ name: r.name, quantity: 1, ...(r.role ? { role: r.role } : {}) }, cards[r.name]);
+      const where = r.b === 0 ? "a" : r.a === 0 ? "b" : "s";
+      const text = where === "a" ? "A ×" + r.a : where === "b" ? "B ×" + r.b : r.a === r.b ? "Both ×" + r.a : "A ×" + r.a + " · B ×" + r.b;
+      const said = where === "a" ? r.a + " in " + nameA + " only" : where === "b" ? r.b + " in " + nameB + " only"
+        : r.a + " in " + nameA + ", " + r.b + " in " + nameB;
+      node.querySelector(".face").setAttribute("aria-label", r.name + (r.commander ? ", commander" : "") + ", " + said + ". Show the full card");
+      let tags = node.querySelector(".tags");
+      if (!tags) { tags = el("div", "tags"); node.append(tags); }
+      tags.prepend(el("span", "tag vs-tag vs-" + where, (r.commander ? "Commander · " : "") + text));
+      return node;
+    }
+
+    function draw() {
+      for (const id of IDS) {
+        const on = pick === id;
+        if (paths[id]) {
+          paths[id].setAttribute("aria-pressed", String(on));
+          paths[id].classList.toggle("picked", on);
+          paths[id].classList.toggle("dim", pick !== null && !on);
+        }
+        buttons[id].setAttribute("aria-pressed", String(on));
+      }
+      all.disabled = pick === null;
+      const list = pick ? regions[pick] : rowsAll;
+      const g = GROUPINGS[group];
+      const groups = new Map();
+      for (const r of list) {
+        const key = g.key(r, cards[r.name]);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(r);
+      }
+      const order = g.order ? g.order([...groups.keys()]) : [...groups.keys()];
+      const mvThenName = (a, b) => (cards[a.name]?.mana_value ?? 99) - (cards[b.name]?.mana_value ?? 99) || byName(a, b);
+      const showing = el("p", "vs-showing", pick ? "Showing " + cardsWord(list.length) + " " + REGION[pick].long.replace(/^Only/, "only").replace(/^In/, "in") + "."
+        : "Showing all " + cardsWord(list.length) + " from both decks.");
+      showing.setAttribute("role", "status");
+      const piles = el("div", "piles");
+      for (const key of order) {
+        const rows = groups.get(key).slice().sort(group === "name" || group === "mv" ? byName : mvThenName);
+        const pile = el("section", "pile");
+        pile.dataset.key = key;
+        const h = el("h2", "", g.title ? g.title(key) : key);
+        h.append(el("span", "n", String(rows.length)));
+        const stack = el("div", "stack");
+        rows.forEach((r) => stack.append(versusCard(r)));
+        pile.append(h, stack);
+        piles.append(pile);
+      }
+      // Only the stacks are rebuilt, so a focused region or sort option keeps its focus.
+      below.replaceChildren(showing, piles);
+    }
+    const below = el("div", "piles-wrap");
+    below.style.display = "grid";
+    below.style.gap = "18px";
+    view.replaceChildren(vs, fs, below);
+    draw();
   }
 
   // ---- one card ----------------------------------------------------------------------------

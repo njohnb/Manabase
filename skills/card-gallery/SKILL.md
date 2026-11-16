@@ -1,7 +1,7 @@
 ---
 name: card-gallery
 description: "Show a Magic: The Gathering deck as a gallery of full card images — a private claude.ai page with the cards in overlapping piles by type, role, name or mana value, the commander pinned, every card expanding to full size — built from a decklist file or a pasted list, and updated in place when the deck changes."
-when_to_use: "Use when someone explicitly asks to see or visualize cards: show me this deck, visualize my decklist, lay out these cards, open the gallery, update the gallery. Do not run it on your own after a card search, a deck review or a combo answer; at most offer it in one line."
+when_to_use: "Use when someone explicitly asks to see or visualize cards: show me this deck, visualize my decklist, lay out these cards, open the gallery, update the gallery, compare these two decks visually. Do not run it on your own after a card search, a deck review or a combo answer; at most offer it in one line."
 ---
 
 # Card gallery
@@ -17,9 +17,9 @@ template. You write the page **data** (`data.json`), never page code.
   gallery".
 - **Offer, in one line, and wait for a yes** at the end of a deck, edit or combo answer. Never run
   it unasked, and never offer it after a plain card search.
-- **This version shows one deck, with its edit history.** Side-by-side comparisons, combo
-  walkthroughs and deck-versus-deck pages are not supported yet. Say so in one line; do not
-  imitate them.
+- **This version shows one deck with its edit history, or two decks compared** (a versus page,
+  below). Side-by-side comparisons and combo walkthroughs are not supported yet. Say so in one
+  line; do not imitate them.
 
 **No fallback.** If the card images tool or the Artifact tool is not among your tools, say which
 one is missing and stop. A text table, a markdown list of image links, or a page pointing at
@@ -71,10 +71,27 @@ in this order of preference:
 Write the passes oldest first; the page shows the newest first. `data-schema.md` has the fields.
 Every cut card in any pass is a name the page needs — step 2 fetches it.
 
+### Two decks: a versus page
+
+When the user asks to compare two decks, read **each** deck as above and build one page with
+`kind: "versus"`: the first deck named is deck A, the second deck B. The page draws a two-circle
+Venn of the cards only in A, in both, and only in B, and the stacks below it filter by region.
+
+- **Exactly two decks.** Asked for three or more, publish nothing and say so in one line: "A
+  versus page compares two decks; which two of these should I compare?" Never drop a third deck
+  silently, and never merge two decks into one side.
+- **No edit history** on a versus page; leave `edits` out of both decks.
+- **The title is `<deck A name> vs <deck B name>`**, for example `Grixis Aristocrats vs Mono-Black
+  Sacrifice`. Step 3 looks the page up by that exact title, so the same two decks always reach the
+  same page.
+- Do not work out which cards are shared, or the counts; the page matches the decks by card name
+  and compares quantities itself. Write each deck's lines as the source has them.
+
 ## 2. One card images call
 
 Call the card images tool **once** with every distinct name on the page **plus every cut card in
-the edit passes**, up to 200 names (split across calls only beyond that). For a double-faced card send
+the edit passes** (for a versus page, every distinct name in **both** decks, in one call), up to
+200 names (split across calls only beyond that). For a double-faced card send
 the name as written; the tool handles `Front // Back`.
 
 Read the answer:
@@ -89,7 +106,7 @@ Read the answer:
 
 ## 3. Find the page, or start one
 
-The page's title **is the deck name**. Call the Artifact tool's `list` with `limit: 200` (the
+The page's title **is the deck name** (a versus page: `<deck A name> vs <deck B name>`). Call the Artifact tool's `list` with `limit: 200` (the
 default shows only the newest few) and look for an artifact titled exactly that.
 
 - **Found:** `read` it (a republish to a page not read in this conversation is refused), then list
@@ -115,7 +132,7 @@ page's asset listing is already there: use that listed asset's `url`. Upload the
 Artifact tool's `publish`, `url` set, `asset: true`, and `file_paths` — **at most 25 per call**.
 Each result gives the new asset's `url`.
 
-- **New page:** publish `viewer.html` first, with `title` set to the deck name, `capabilities:
+- **New page:** publish `viewer.html` first, with `title` set to the page's title from step 3, `capabilities:
   {"assets": {}}`, `files: {"data.json": "<staged data.json>"}`, `icon: "cards"`, and a one-line
   `description`. Then upload the images, write each face's `src` into `data.json`, and publish
   `viewer.html` again from the same path.

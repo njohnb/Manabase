@@ -9,10 +9,10 @@ memory.
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `schema` | `1` | yes | This schema's version. |
-| `kind` | `"deck"` | yes | The page layout. Only `"deck"` exists in this version. |
-| `title` | string | yes | The deck name. The same string is the page's published title — it is how the page is found again. |
+| `kind` | `"deck"` or `"versus"` | yes | The page layout: one deck, or two decks compared (see "A versus page" below). |
+| `title` | string | yes | The deck name; for a versus page, `<deck A name> vs <deck B name>`. The same string is the page's published title — it is how the page is found again. |
 | `generated` | `YYYY-MM-DD` | yes | Today's date. Pages are snapshots. |
-| `decks` | array of one deck | yes | The deck shown (below). |
+| `decks` | array of decks | yes | One deck for `"deck"`; exactly two for `"versus"` (below). |
 | `cards` | object, keyed by card name | yes | One entry per distinct resolved card (below). |
 | `not_found` | array of strings | yes | Every name the tool reported in `unresolved_cards` or `unhandled`, as written in the source. `[]` when none. |
 
@@ -87,7 +87,24 @@ A pass records at least one change. Every rule:
 - **No pairing known** (a before/after diff): leave `swaps` out and list the changes in `added` and
   `cut`. The page shows the pass as a plain diff.
 
+## A versus page — `kind: "versus"`
+
+Additive: `schema` stays `1`. A versus page compares **exactly two** decks, `decks[0]` (deck A)
+and `decks[1]` (deck B). Never three: a third deck is refused, not dropped. Each deck has the same
+fields and rules as `decks[0]` above, except that it carries no `edits`.
+
+- One `cards` table and one `not_found` list serve both decks. A card in both decks has one entry.
+- The page matches the two decks **by card name**, the key into `cards`. Names are canonical, so a
+  `Front // Back` card is the same key in both decks; the page also matches a bare front-face name
+  to its `Front // Back` name.
+- Quantities are compared, never added across decks: a card in both decks with different counts
+  is shared, and its card shows both counts (`A ×2 · B ×8`).
+- `role` is optional in each deck. The page offers the role sort when either deck has roles, and
+  takes a shared card's role from deck A first.
+- The page computes every count it shows: the Venn regions (distinct cards only in A, in both,
+  only in B) and each deck's copy total.
+
 ## Not yet
 
-Comparison, combo and deck-vs-deck pages are later versions of this schema. Do not add fields the
+Comparison and combo pages are later versions of this schema. Do not add fields the
 tables above do not name; the viewer ignores them.
