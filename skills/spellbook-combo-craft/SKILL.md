@@ -123,3 +123,8 @@ it does), `color_identity`, `mana_needed`, `mana_value_needed`, optional `prereq
 `description` (the step-by-step line), `bracket_tag`, optional `popularity`, and `legal`. Optional
 fields are **absent** when empty, never null. Answer from these fields, not from memory. No price
 and no image is ever returned — reach for card search when the user wants either.
+
+**Close with the gallery offer.** When the answer walks through one specific combo and the
+`card-gallery` skill is available, make its last line a single offer to show it as a combo
+walkthrough page with the card images: "Want to see this combo as a card gallery?" Offer only;
+build it only after the user says yes. Do not offer after a list of many combos or an empty result.

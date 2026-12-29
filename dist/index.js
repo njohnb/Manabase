@@ -15491,6 +15491,7 @@ function resolveConfig(env, platform) {
     userAgent,
     cacheDir: resolveCacheDir(env, platform),
     scryfallBaseUrl,
+    scryfallImagesBaseUrl: "https://cards.scryfall.io",
     spellbookBaseUrl,
     wizardsSiteBaseUrl: "https://magic.wizards.com",
     wizardsMediaBaseUrl: "https://media.wizards.com"
@@ -15547,8 +15548,11 @@ function rateLimitedFailure(sourceName, details) {
 }
 async function mapResponse(spec2, response) {
   const status = response.status;
-  const text = await response.text();
   const name = spec2.sourceName;
+  if (spec2.responseBody === "bytes" && status >= 200 && status < 300) {
+    return { ok: true, value: new Uint8Array(await response.arrayBuffer()) };
+  }
+  const text = await response.text();
   if (status >= 200 && status < 300) {
     if (spec2.responseBody === "text") return { ok: true, value: text };
     try {
@@ -15687,8 +15691,51 @@ function createScryfallClient(config3, deps) {
   return createHttpClient(spec2, deps);
 }
 
+// src/scryfall/images.ts
+import { mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
+var IMAGE_LANE_MS = 100;
+function detailsFrom2(_text) {
+  return void 0;
+}
+function createScryfallImageClient(config3, deps) {
+  return createHttpClient(
+    {
+      sourceName: "Scryfall images",
+      baseUrl: config3.scryfallImagesBaseUrl,
+      userAgent: config3.userAgent,
+      lanes: { images: { spacingMs: IMAGE_LANE_MS } },
+      defaultLane: "images",
+      detailsFrom: detailsFrom2,
+      accept: "image/webp",
+      responseBody: "bytes"
+    },
+    deps
+  );
+}
+function createNodeImageFs(instanceTag) {
+  let writes = 0;
+  return {
+    exists: (path) => stat(path).then(
+      (s) => s.isFile() && s.size > 0,
+      () => false
+    ),
+    writeBytes: async (path, bytes) => {
+      await mkdir(dirname(path), { recursive: true });
+      const temp = `${path}.${instanceTag}.${writes++}.tmp`;
+      try {
+        await writeFile(temp, bytes);
+        await rename(temp, path);
+      } catch (err) {
+        await rm(temp, { force: true }).catch(() => void 0);
+        throw err;
+      }
+    }
+  };
+}
+
 // src/spellbook/client.ts
-function detailsFrom2(text) {
+function detailsFrom3(text) {
   let body;
   try {
     body = JSON.parse(text);
@@ -15716,10 +15763,13 @@ function createSpellbookClient(config3, deps) {
     // mean nothing here.
     lanes: { default: { spacingMs: 500 } },
     defaultLane: "default",
-    detailsFrom: detailsFrom2
+    detailsFrom: detailsFrom3
   };
   return createHttpClient(spec2, deps);
 }
+
+// src/scryfall/types.ts
+var FACE_SEPARATOR = " // ";
 
 // src/scryfall/prices.ts
 function resolvePrice(card) {
@@ -15854,7 +15904,7 @@ function joinFaces(faces, field) {
     const value = face[field];
     if (value !== void 0 && value !== "") parts.push(value);
   }
-  return parts.length > 0 ? parts.join(" // ") : void 0;
+  return parts.length > 0 ? parts.join(FACE_SEPARATOR) : void 0;
 }
 function textField(card, field) {
   const top = card[field];
@@ -16160,6 +16210,7 @@ async function resolveNames(client, names) {
   const unresolved = [];
   const cards = [];
   const unhandled = [];
+  const objects = [];
   for (let start = 0; start < names.length; start += BATCH_SIZE) {
     const batch = names.slice(start, start + BATCH_SIZE);
     const result = await client.post("/cards/collection", {
@@ -16170,6 +16221,7 @@ async function resolveNames(client, names) {
     if (body === void 0) return unexpectedBodyFailure2();
     for (const card of body.data) {
       resolved.push(card.name);
+      objects.push(card);
       if (typeof card.id === "string" && typeof card.scryfall_uri === "string") {
         cards.push({ name: card.name, id: card.id, scryfall_uri: card.scryfall_uri });
       } else {
@@ -16180,7 +16232,7 @@ async function resolveNames(client, names) {
       if (typeof miss?.name === "string") unresolved.push(miss.name);
     }
   }
-  return { ok: true, value: { resolved, unresolved, cards, unhandled } };
+  return { ok: true, value: { resolved, unresolved, cards, unhandled, objects } };
 }
 
 // src/tools/combo-find-deck.ts
@@ -16614,6 +16666,218 @@ function byKeyword(deps, loaded, query) {
   };
 }
 
+// src/tools/card-images.ts
+import { join } from "node:path";
+var MAX_IMAGE_CARDS = 200;
+var NOTE_RESERVE = 600;
+var SCRYFALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function badRequest2(message) {
+  return { ok: false, error: { code: "bad_request", message } };
+}
+function lookupName(name) {
+  const at = name.indexOf(FACE_SEPARATOR);
+  const front = at === -1 ? name : name.slice(0, at).trim();
+  return front.length > 0 ? front : name;
+}
+function distinctRequests(raw) {
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const requested of cleanNames(raw)) {
+    const lookup = lookupName(requested);
+    const key = lookup.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ requested, lookup });
+  }
+  return out;
+}
+function namesOf(card) {
+  const names = [card.name, lookupName(card.name), ...(card.card_faces ?? []).map((face) => face.name)];
+  return names.filter((n) => typeof n === "string").map((n) => n.toLowerCase());
+}
+function claimAll(cards, requests, missed) {
+  const open = new Map(requests.map((r) => [r.lookup.toLowerCase(), r.requested]));
+  const claims = cards.map((card) => {
+    for (const key of namesOf(card)) {
+      const requested = open.get(key);
+      if (requested !== void 0) {
+        open.delete(key);
+        return requested;
+      }
+    }
+    return void 0;
+  });
+  const leftCards = claims.flatMap((claim, i) => claim === void 0 ? [i] : []);
+  const leftRequests = [...open].filter(([key]) => !missed.has(key)).map(([, requested]) => requested);
+  if (leftCards.length === 1 && leftRequests.length === 1) {
+    claims[leftCards[0]] = leftRequests[0];
+    return { claims, unpaired: [] };
+  }
+  return { claims, unpaired: leftRequests };
+}
+function imageFaces(card) {
+  const faces = card.card_faces ?? [];
+  if (faces.length > 0 && faces.some((face) => face.image_uris !== void 0)) {
+    return faces.map((face) => ({ name: face.name, uri: face.image_uris?.display }));
+  }
+  return [{ name: card.name, uri: card.image_uris?.display }];
+}
+var WUBRG = ["W", "U", "B", "R", "G"];
+function colorString(...lists) {
+  const served = lists.filter((l) => Array.isArray(l));
+  if (served.length === 0) return null;
+  const present = new Set(served.flat());
+  return WUBRG.filter((c) => present.has(c)).join("");
+}
+function colorsOf(card) {
+  if (Array.isArray(card.colors)) return colorString(card.colors);
+  return colorString(...(card.card_faces ?? []).map((face) => face.colors));
+}
+function typeLineOf(card) {
+  if (typeof card.type_line === "string") return card.type_line;
+  const faces = (card.card_faces ?? []).map((face) => face.type_line).filter((t) => typeof t === "string");
+  return faces.length > 0 ? faces.join(FACE_SEPARATOR) : null;
+}
+function colorFields(card) {
+  const colors = colorsOf(card);
+  const identity = colorString(Array.isArray(card.color_identity) ? card.color_identity : void 0);
+  return { colors, ...identity !== null && identity !== colors ? { color_identity: identity } : {} };
+}
+async function fetchFace(deps, state, file, name, uri) {
+  if (uri === void 0) return { name, error: "Scryfall returned no display image for this face." };
+  let url;
+  try {
+    url = new URL(uri);
+  } catch {
+    return { name, error: "Scryfall served an image URI that does not parse; it was not fetched." };
+  }
+  if (url.origin !== new URL(deps.imagesBaseUrl).origin) {
+    return { name, error: `Scryfall served the image on ${url.origin}, not ${deps.imagesBaseUrl}; it was not fetched.` };
+  }
+  const path = join(deps.cacheDir, "images", file);
+  if (await deps.fs.exists(path).catch(() => false)) return { name, file, uri };
+  if (state.stopped !== void 0) return { name, uri, error: `Not requested: ${state.stopped}` };
+  const result = await deps.images.get(`${url.pathname}${url.search}`);
+  if (!result.ok) {
+    if (result.error.code === "rate_limited") state.stopped = result.error.message;
+    return { name, uri, error: result.error.message };
+  }
+  if (!(result.value instanceof Uint8Array) || result.value.length === 0) {
+    return { name, uri, error: "The image host returned an empty body; nothing was saved." };
+  }
+  try {
+    await deps.fs.writeBytes(path, result.value);
+  } catch (err) {
+    return { name, uri, error: `Downloaded, but could not be saved: ${err instanceof Error ? err.message : String(err)}` };
+  }
+  return { name, file, uri };
+}
+var arrayCost = (value) => JSON.stringify(value).length + 1;
+async function cardImages(deps, params) {
+  try {
+    return await fetchImages(deps, params);
+  } catch (err) {
+    return {
+      ok: false,
+      error: {
+        code: "unexpected",
+        message: `Unexpected failure fetching card images: ${err instanceof Error ? err.message : String(err)}`
+      }
+    };
+  }
+}
+async function fetchImages(deps, params) {
+  const requests = distinctRequests(params.names);
+  if (requests.length === 0) {
+    return badRequest2(
+      '`names` must be a non-empty array of card NAMES, such as ["Sol Ring", "Delver of Secrets"]. Nothing was requested.'
+    );
+  }
+  if (requests.length > MAX_IMAGE_CARDS) {
+    return badRequest2(
+      `\`names\` carries ${requests.length} distinct names and this tool accepts at most ${MAX_IMAGE_CARDS} per call. Nothing was requested. Split the list across calls.`
+    );
+  }
+  const resolution = await resolveNames(deps.scryfall, requests.map((r) => r.lookup));
+  if (!resolution.ok) return resolution;
+  const byLookup = new Map(requests.map((r) => [r.lookup.toLowerCase(), r.requested]));
+  const unresolved = resolution.value.unresolved.map((n) => byLookup.get(n.toLowerCase()) ?? n);
+  const missed = new Set(resolution.value.unresolved.map((n) => n.toLowerCase()));
+  const { claims, unpaired } = claimAll(resolution.value.objects, requests, missed);
+  const state = { stopped: void 0 };
+  const built = [];
+  const unhandled = [];
+  for (const [i, card] of resolution.value.objects.entries()) {
+    const requested = claims[i];
+    if (typeof card.id !== "string" || !SCRYFALL_ID.test(card.id)) {
+      unhandled.push(requested ?? card.name);
+      continue;
+    }
+    const faces = [];
+    let index = 0;
+    for (const face of imageFaces(card)) {
+      faces.push(await fetchFace(deps, state, `${card.id.toLowerCase()}-${index++}.webp`, face.name, face.uri));
+    }
+    built.push({
+      ...requested !== void 0 && requested !== card.name ? { requested } : {},
+      name: card.name,
+      scryfall_id: card.id,
+      mana_value: typeof card.cmc === "number" ? card.cmc : null,
+      type_line: typeLineOf(card),
+      ...colorFields(card),
+      image_status: typeof card.image_status === "string" ? card.image_status : null,
+      faces
+    });
+  }
+  const listingNotes = [];
+  if (unhandled.length > 0) {
+    listingNotes.push(
+      `Scryfall matched ${unhandled.join(", ")} but returned no usable card id, so no image could be cached. The name is real; retry later.`
+    );
+  }
+  if (unpaired.length > 0) {
+    listingNotes.push(
+      `Scryfall did not report ${unpaired.join(", ")} missing, but which listed card answers each could not be told apart by name, so no card carries them as \`requested\`; they are among \`cards\` under Scryfall's spelling.`
+    );
+  }
+  const image_dir = join(deps.cacheDir, "images");
+  const nextKey = (entry) => entry.requested ?? entry.name;
+  let bytes = JSON.stringify({ image_dir, cards: [], unresolved_cards: unresolved, unhandled, next_names: [], note: listingNotes.join(" ") }).length + NOTE_RESERVE;
+  let restNames = built.reduce((sum, entry) => sum + arrayCost(nextKey(entry)), 0);
+  const cards = [];
+  const next_names = [];
+  for (const entry of built) {
+    if (next_names.length > 0) {
+      next_names.push(nextKey(entry));
+      continue;
+    }
+    restNames -= arrayCost(nextKey(entry));
+    const cost = arrayCost(entry);
+    if (cards.length > 0 && bytes + cost + restNames > BYTE_BUDGET) {
+      next_names.push(nextKey(entry));
+      continue;
+    }
+    cards.push(entry);
+    bytes += cost;
+  }
+  const data = { image_dir, cards, unresolved_cards: unresolved, unhandled, next_names };
+  const notes = [];
+  const failedFaces = cards.reduce((n, entry) => n + entry.faces.filter((f) => f.error !== void 0).length, 0);
+  if (failedFaces > 0) {
+    notes.push(
+      `${failedFaces} face image(s) could not be saved; each carries an \`error\` and no \`file\`. Their cards are still listed. Calling again retries only the missing images.`
+    );
+  }
+  if (next_names.length > 0) {
+    notes.push(
+      `${next_names.length} more card(s) were resolved and cached but did not fit in this response; call again with \`next_names\` as \`names\` for the rest, until \`next_names\` is empty.`
+    );
+  }
+  notes.push(...listingNotes);
+  if (notes.length > 0) data.note = notes.join(" ");
+  return { ok: true, value: data };
+}
+
 // src/tools/register.ts
 var CARD_SEARCH_DESCRIPTION = "Search Magic: The Gathering cards using Scryfall query syntax, evaluated by Scryfall itself \u2014 supports all operators including `t:`, `o:`, `f:`, `cmc`, `usd`, `otag:`, `art:`, and regex (`o:/\u2026/`). Returns per-card gameplay fields, format legalities, and a USD price with finish. 88 cards per page; the response reports `total_cards` and `has_more`. Legalities are trimmed to the format the query names (`legalities` to widen); formats absent from `legalities_included` were not returned and are not claims about legality.";
 var CARD_SEARCH_INPUT_SCHEMA = {
@@ -16692,6 +16956,21 @@ var RULES_LOOKUP_INPUT_SCHEMA = {
   }
 };
 var RULES_LOOKUP_TOOL_NAME = "rules_lookup";
+var CARD_IMAGES_DESCRIPTION = `Download full-size Magic: The Gathering card images from Scryfall to a local cache and return their file paths \u2014 at most ${MAX_IMAGE_CARDS} distinct card names per call; pass every card a page needs in one call. Names go in as typed; a \`Front // Back\` name is looked up by its front face. Each card returns its canonical \`name\` (plus \`requested\`, your spelling, only when it differs), \`scryfall_id\`, \`mana_value\`, \`type_line\`, \`colors\` (WUBRG letters such as \`"BRG"\`; \`""\` is colorless), \`color_identity\` (only when it differs from \`colors\`), \`image_status\` (\`missing\` or \`placeholder\` means Scryfall has no final image yet), and \`faces\`: one per face, each with a \`file\` inside \`image_dir\`, or an \`error\` when that image could not be saved \u2014 the card is still listed \u2014 and \`uri\`, Scryfall's own image address for that face, verbatim. Images are cached, so a repeat call downloads nothing new. Every card asked for is downloaded, but the response is cut at a size budget: names whose cards did not fit are in \`next_names\` \u2014 call again with them until it is empty. Names Scryfall does not recognize are in \`unresolved_cards\`, as you spelled them; names it matched without a usable id are in \`unhandled\`. All three are always present.`;
+var CARD_IMAGES_INPUT_SCHEMA = {
+  type: "object",
+  properties: {
+    names: {
+      type: "array",
+      items: { type: "string" },
+      minItems: 1,
+      maxItems: MAX_IMAGE_CARDS,
+      description: "Card names, one per distinct card. Duplicates are collapsed."
+    }
+  },
+  required: ["names"]
+};
+var CARD_IMAGES_TOOL_NAME = "card_images";
 var COMBO_SEARCH_TOOL_NAME = "combo_search";
 var COMBO_FIND_DECK_TOOL_NAME = "combo_find_deck";
 var toolDefinitions = [
@@ -16719,6 +16998,11 @@ var toolDefinitions = [
     name: RULES_LOOKUP_TOOL_NAME,
     description: RULES_LOOKUP_DESCRIPTION,
     inputSchema: RULES_LOOKUP_INPUT_SCHEMA
+  },
+  {
+    name: CARD_IMAGES_TOOL_NAME,
+    description: CARD_IMAGES_DESCRIPTION,
+    inputSchema: CARD_IMAGES_INPUT_SCHEMA
   }
 ];
 var UNIQUE_VALUES = ["cards", "prints", "art"];
@@ -16741,6 +17025,7 @@ async function dispatchToolCall(clients2, name, args) {
   if (name === COMBO_FIND_DECK_TOOL_NAME) return dispatchComboFindDeck(clients2, args);
   if (name === CARD_RULINGS_TOOL_NAME) return dispatchCardRulings(clients2.scryfall, args);
   if (name === RULES_LOOKUP_TOOL_NAME) return dispatchRulesLookup(clients2.rules, args);
+  if (name === CARD_IMAGES_TOOL_NAME) return dispatchCardImages(clients2.cardImages, args);
   throw new Error(`Unknown tool: ${name}`);
 }
 async function dispatchRulesLookup(deps, args) {
@@ -16840,16 +17125,31 @@ async function dispatchCardRulings(client, args) {
   const raw = typeof args === "object" && args !== null && !Array.isArray(args) ? args : {};
   return toolResult(await cardRulings(client, { cards: asNames(raw.cards) ?? [] }));
 }
-function registerTools(server2, clients2) {
-  server2.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: toolDefinitions }));
-  server2.setRequestHandler(
-    CallToolRequestSchema,
-    async (request) => dispatchToolCall(clients2, request.params.name, request.params.arguments)
-  );
+async function dispatchCardImages(deps, args) {
+  if (deps === void 0) {
+    return errorResult({
+      error: { code: "unexpected", message: "card_images is not configured in this server build." }
+    });
+  }
+  const raw = typeof args === "object" && args !== null && !Array.isArray(args) ? args : {};
+  return toolResult(await cardImages(deps, { names: asNames(raw.names) ?? [] }));
+}
+var PLUGIN_ONLY_TOOL_NAMES = /* @__PURE__ */ new Set([CARD_IMAGES_TOOL_NAME]);
+function toolDefinitionsFor(surface2) {
+  return surface2 === "mcpb" ? toolDefinitions.filter((t) => !PLUGIN_ONLY_TOOL_NAMES.has(t.name)) : toolDefinitions;
+}
+function registerTools(server2, clients2, surface2) {
+  const tools = toolDefinitionsFor(surface2);
+  const registered = new Set(tools.map((t) => t.name));
+  server2.setRequestHandler(ListToolsRequestSchema, async () => ({ tools }));
+  server2.setRequestHandler(CallToolRequestSchema, async (request) => {
+    if (!registered.has(request.params.name)) throw new Error(`Unknown tool: ${request.params.name}`);
+    return dispatchToolCall(clients2, request.params.name, request.params.arguments);
+  });
 }
 
 // src/wizards/client.ts
-function detailsFrom3(_text) {
+function detailsFrom4(_text) {
   return void 0;
 }
 function spec(baseUrl, userAgent, accept) {
@@ -16862,7 +17162,7 @@ function spec(baseUrl, userAgent, accept) {
     // per host, issued in sequence.
     lanes: { default: { spacingMs: 500 } },
     defaultLane: "default",
-    detailsFrom: detailsFrom3,
+    detailsFrom: detailsFrom4,
     accept,
     responseBody: "text"
   };
@@ -16875,8 +17175,8 @@ function createWizardsClients(config3, deps) {
 }
 
 // src/rules/store.ts
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { mkdir as mkdir2, readFile, rename as rename2, rm as rm2, writeFile as writeFile2 } from "node:fs/promises";
+import { dirname as dirname2, join as join2 } from "node:path";
 
 // src/rules/parser.ts
 var MONTHS = [
@@ -17006,26 +17306,26 @@ function createNodeRulesFs(instanceTag) {
   return {
     readText: (path) => readFile(path, "utf8").catch(() => void 0),
     writeText: async (path, text) => {
-      await mkdir(dirname(path), { recursive: true });
+      await mkdir2(dirname2(path), { recursive: true });
       const temp = `${path}.${instanceTag}.${writes++}.tmp`;
       try {
-        await writeFile(temp, text, "utf8");
-        await rename(temp, path);
+        await writeFile2(temp, text, "utf8");
+        await rename2(temp, path);
       } catch (err) {
-        await rm(temp, { force: true }).catch(() => void 0);
+        await rm2(temp, { force: true }).catch(() => void 0);
         throw err;
       }
     },
-    remove: (path) => rm(path, { force: true })
+    remove: (path) => rm2(path, { force: true })
   };
 }
 var LEGACY_TXT = "cr.txt";
 var TXT_FILE = /^cr(-\d{8})?\.txt$/;
 function rulesDir(cacheDir) {
-  return join(cacheDir, "rules");
+  return join2(cacheDir, "rules");
 }
 function metaPath(cacheDir) {
-  return join(rulesDir(cacheDir), "meta.json");
+  return join2(rulesDir(cacheDir), "meta.json");
 }
 function txtFileFor(dateStamp) {
   return `cr-${dateStamp}.txt`;
@@ -17045,7 +17345,7 @@ function readMeta(text) {
 async function fromCache(deps) {
   const cachedMeta = readMeta(await deps.fs.readText(metaPath(deps.cacheDir)));
   if (cachedMeta === void 0) return void 0;
-  const text = await deps.fs.readText(join(rulesDir(deps.cacheDir), cachedMeta.txtFile ?? LEGACY_TXT));
+  const text = await deps.fs.readText(join2(rulesDir(deps.cacheDir), cachedMeta.txtFile ?? LEGACY_TXT));
   if (text === void 0) return void 0;
   const parsed = parseRules(text);
   if (!parsed.ok) return void 0;
@@ -17117,14 +17417,14 @@ async function fetchFile(deps, source, previous) {
   const dir = rulesDir(deps.cacheDir);
   let switched = false;
   try {
-    await deps.fs.writeText(join(dir, txtFile), file.value);
+    await deps.fs.writeText(join2(dir, txtFile), file.value);
     await deps.fs.writeText(metaPath(deps.cacheDir), JSON.stringify(meta2));
     switched = true;
   } catch {
   }
   const replaced = previous?.txtFile ?? (previous !== void 0 ? LEGACY_TXT : void 0);
   if (switched && replaced !== void 0 && replaced !== txtFile) {
-    await deps.fs.remove(join(dir, replaced)).catch(() => void 0);
+    await deps.fs.remove(join2(dir, replaced)).catch(() => void 0);
   }
   return {
     ok: true,
@@ -17192,13 +17492,26 @@ function createRulesStore(deps) {
 
 // src/index.ts
 var config2 = resolveConfig(process.env, process.platform);
+var surface = process.env["MANABASE_SURFACE"] === "mcpb" ? "mcpb" : "plugin";
 var server = new Server(
   { name: "manabase-mtg", version: APP_VERSION },
   { capabilities: { tools: {} } }
 );
 var wizards = createWizardsClients(config2);
+var scryfall = createScryfallClient(config2);
 var clients = {
-  scryfall: createScryfallClient(config2),
+  scryfall,
+  // Images come from a second host on its own polite lane, cached under <cacheDir>/images/
+  // (MCP-PRD CAP-05). Nothing is fetched at startup. Plugin surface only.
+  ...surface === "plugin" ? {
+    cardImages: {
+      scryfall,
+      images: createScryfallImageClient(config2),
+      imagesBaseUrl: config2.scryfallImagesBaseUrl,
+      fs: createNodeImageFs(String(process.pid)),
+      cacheDir: config2.cacheDir
+    }
+  } : {},
   spellbook: createSpellbookClient(config2),
   rules: createRulesStore({
     site: wizards.site,
@@ -17211,5 +17524,5 @@ var clients = {
     cacheDir: config2.cacheDir
   })
 };
-registerTools(server, clients);
+registerTools(server, clients, surface);
 await server.connect(new StdioServerTransport());

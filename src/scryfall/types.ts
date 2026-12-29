@@ -1,6 +1,13 @@
 // Minimal Scryfall wire shapes — only the fields this codebase reads. Scryfall card objects
 // carry ~70 fields; modelling all of them would be churn with no consumer.
 
+/**
+ * What Scryfall puts between a multi-faced card's face names in its `name` (`Front // Back`), and
+ * what this codebase puts between joined per-face fields. One constant, so the tools that split
+ * and join on it cannot disagree.
+ */
+export const FACE_SEPARATOR = " // ";
+
 export interface ScryfallPrices {
   usd: string | null;
   usd_foil: string | null;
@@ -20,6 +27,16 @@ export interface ScryfallCardFace {
   power?: string;
   toughness?: string;
   loyalty?: string;
+  /** On each face of a multi-faced card, which then has NO top-level `image_uris` (MCP-PRD §4.1.4). */
+  image_uris?: ScryfallImageUris;
+}
+
+/**
+ * Only the one format read: `display`, the 672×936 WebP (MCP-PRD §4.1.4, addendum 2026-11-15).
+ * The URI is used exactly as served — never assembled from a card `id`.
+ */
+export interface ScryfallImageUris {
+  display?: string;
 }
 
 export interface ScryfallCard {
@@ -48,6 +65,10 @@ export interface ScryfallCard {
   legalities: Record<string, string>;
   prices: ScryfallPrices;
   card_faces?: ScryfallCardFace[];
+  /** Absent on a multi-faced card, whose faces carry their own (MCP-PRD §4.1.4). */
+  image_uris?: ScryfallImageUris;
+  /** `missing` | `placeholder` | `lowres` | `highres_scan`, documented; passed through verbatim. */
+  image_status?: string;
 }
 
 export interface ScryfallList {

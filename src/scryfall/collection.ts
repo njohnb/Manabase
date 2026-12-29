@@ -1,6 +1,6 @@
 import type { HttpClient } from "../http/client.ts";
 import type { Result } from "../result.ts";
-import type { ScryfallCollection } from "./types.ts";
+import type { ScryfallCard, ScryfallCollection } from "./types.ts";
 
 /**
  * Scryfall's hard maximum for `POST /cards/collection` (MCP-PRD §4.1.2, verified).
@@ -29,6 +29,11 @@ export interface NameResolution {
    * one that needs only the match (combo search) treats them as resolved, which they are.
    */
   unhandled: string[];
+  /**
+   * Every matched card object, whole, in response order — `unhandled` ones included. For a reader
+   * that needs more than a handle: CAP-05 reads mana value, type line and image URIs off it.
+   */
+  objects: ScryfallCard[];
 }
 
 /**
@@ -102,6 +107,7 @@ export async function resolveNames(
   const unresolved: string[] = [];
   const cards: ResolvedCard[] = [];
   const unhandled: string[] = [];
+  const objects: ScryfallCard[] = [];
 
   for (let start = 0; start < names.length; start += BATCH_SIZE) {
     const batch = names.slice(start, start + BATCH_SIZE);
@@ -116,6 +122,7 @@ export async function resolveNames(
 
     for (const card of body.data) {
       resolved.push(card.name);
+      objects.push(card);
       if (typeof card.id === "string" && typeof card.scryfall_uri === "string") {
         cards.push({ name: card.name, id: card.id, scryfall_uri: card.scryfall_uri });
       } else {
@@ -131,5 +138,5 @@ export async function resolveNames(
     }
   }
 
-  return { ok: true, value: { resolved, unresolved, cards, unhandled } };
+  return { ok: true, value: { resolved, unresolved, cards, unhandled, objects } };
 }

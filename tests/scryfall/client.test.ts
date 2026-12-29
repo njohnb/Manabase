@@ -7,6 +7,7 @@ const config: Config = {
   userAgent: "manabase-mtg/0.0.0 (+https://github.com/njohnb/manabase)",
   cacheDir: "unused",
   scryfallBaseUrl: "https://scryfall.test",
+  scryfallImagesBaseUrl: "https://images.scryfall.test",
   spellbookBaseUrl: "https://spellbook.test",
   wizardsSiteBaseUrl: "https://site.wizards.test",
   wizardsMediaBaseUrl: "https://media.wizards.test",

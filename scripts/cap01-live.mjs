@@ -16,6 +16,7 @@
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { readFileSync } from "node:fs";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SERVER_ENTRY = join(REPO_ROOT, "dist", "index.js");
@@ -514,6 +515,59 @@ const checks = [
       assert(artist !== undefined && artist.rulings.length >= 1, "expected Blood Artist to carry >= 1 ruling");
       return data.cards
         .map((c) => `${c.name}: ${c.rulings.length} rulings (${[...new Set(c.rulings.map((r) => r.source))].join("/") || "none"})`)
+        .join("; ") + ` unresolved=${JSON.stringify(data.unresolved_cards)}`;
+    },
+  },
+  {
+    n: 15,
+    label: "card_images — a single-faced card, a `Front // Back` name and a typo in one call",
+    criterion: "CAP-05 (front-face split, faces, WebP on disk, unresolved_cards)",
+    baseline: "Delver of Secrets carries no top-level image_uris; each face has its own (§4.1.4)",
+    async run(client) {
+      // ONE tools/call: inside the server that is one POST /cards/collection (card lane) and at
+      // most three image GETs on cards.scryfall.io, on the image lane. Cached faces are not fetched.
+      const typo = "Zzzz Not A Real Card 9999";
+      const { isError, data } = await callTool(client, "card_images", {
+        names: ["Sol Ring", "Delver of Secrets // Insectile Aberration", typo],
+      });
+      assert(!isError, `expected success, got isError with ${JSON.stringify(data)}`);
+      assert(
+        JSON.stringify(data.unresolved_cards) === JSON.stringify([typo]),
+        `expected unresolved_cards [${typo}], got ${JSON.stringify(data.unresolved_cards)}`,
+      );
+      assert(Array.isArray(data.cards) && data.cards.length === 2, `expected 2 cards, got ${JSON.stringify(data.cards)}`);
+      assert(JSON.stringify(data.next_names) === "[]", `expected next_names [], got ${JSON.stringify(data.next_names)}`);
+      const ring = data.cards.find((c) => c.name === "Sol Ring");
+      const delver = data.cards.find((c) => c.name === "Delver of Secrets // Insectile Aberration");
+      assert(ring !== undefined && ring.faces.length === 1, `expected Sol Ring with one face: ${JSON.stringify(ring)}`);
+      // Looked up by its front face, matched back to the combined name sent — which IS the
+      // canonical name, so `requested` is absent (it appears only when it differs).
+      assert(
+        delver !== undefined && delver.faces.length === 2 && delver.requested === undefined,
+        `expected Delver with two faces and no differing requested name: ${JSON.stringify(delver)}`,
+      );
+      // Colors (card gallery ticket 09): Sol Ring is colorless with an identical identity, so no
+      // `color_identity`; Delver is a transform card, whose colors are read from its faces.
+      assert(ring.colors === "" && ring.color_identity === undefined, `Sol Ring colors: ${JSON.stringify(ring)}`);
+      assert(delver.colors === "U" && delver.color_identity === undefined, `Delver colors: ${JSON.stringify(delver)}`);
+      for (const card of data.cards) {
+        assert(typeof card.mana_value === "number" && typeof card.type_line === "string", `missing facts on ${card.name}`);
+        for (const face of card.faces) {
+          assert(typeof face.file === "string", `face ${face.name} has no file: ${face.error}`);
+          // The drag link: Scryfall's own display URI for this face, on the image host.
+          assert(
+            typeof face.uri === "string" && face.uri.startsWith("https://cards.scryfall.io/"),
+            `face ${face.name} has no display uri: ${JSON.stringify(face)}`,
+          );
+          const bytes = readFileSync(join(data.image_dir, face.file));
+          assert(
+            bytes.subarray(0, 4).toString("latin1") === "RIFF" && bytes.subarray(8, 12).toString("latin1") === "WEBP",
+            `${face.file} is not a WebP`,
+          );
+        }
+      }
+      return data.cards
+        .map((c) => `${c.name}: ${c.faces.length} face(s), mv=${c.mana_value}, colors=${JSON.stringify(c.colors)}, status=${c.image_status}`)
         .join("; ") + ` unresolved=${JSON.stringify(data.unresolved_cards)}`;
     },
   },

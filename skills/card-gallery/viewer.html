@@ -1,0 +1,1227 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Manabase card gallery: one fixed template, rendered from ./data.json. Never edited per deck.
+   Layout: a playmat. Commanders sit in a command zone band; every other card lies in overlapping
+   piles, one pile per group, each card's name bar showing. Hover, focus or tap shows a card whole. */
+:root {
+  --bg: #e6eaef;          /* cool slate playmat */
+  --surface: #f5f7fa;
+  --fg: #19202c;
+  --muted: #586374;
+  --line: #c3ccd7;
+  --accent: #7d5310;      /* brass, the colour of a foil stamp */
+  --accent-soft: #efe2c6;
+  --warn: #a32a1d;
+  --warn-soft: #f7dcd7;
+  --ok: #2d6a3e;
+  --ph: #d4dbe4;          /* stand-in card body */
+  --shadow: 0 1px 2px rgb(16 22 32 / .18), 0 6px 18px rgb(16 22 32 / .12);
+  --font-display: "Cinzel", "Trajan Pro", Georgia, serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --card-ratio: 63 / 88;
+  --strip: -118%;         /* overlap: each card shows ~22% of its width above the next */
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f131a; --surface: #171d27; --fg: #e5e9ef; --muted: #96a1b3; --line: #2b3442;
+    --accent: #d9a94c; --accent-soft: #3a2f1a; --warn: #ff8f7f; --warn-soft: #3d1d19; --ok: #7fcf94;
+    --ph: #232b38; --shadow: 0 1px 2px rgb(0 0 0 / .5), 0 8px 22px rgb(0 0 0 / .45);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f131a; --surface: #171d27; --fg: #e5e9ef; --muted: #96a1b3; --line: #2b3442;
+  --accent: #d9a94c; --accent-soft: #3a2f1a; --warn: #ff8f7f; --warn-soft: #3d1d19; --ok: #7fcf94;
+  --ph: #232b38; --shadow: 0 1px 2px rgb(0 0 0 / .5), 0 8px 22px rgb(0 0 0 / .45);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font: 15px/1.5 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 32px;
+}
+.wrap { max-width: 1440px; margin: 0 auto; display: grid; gap: 22px; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Header */
+header { display: grid; gap: 12px; }
+.eyebrow { font: 500 12px/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font: 700 clamp(26px, 4.4vw, 40px)/1.1 var(--font-display); letter-spacing: .02em; text-wrap: balance; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.tabs { display: flex; gap: 4px; }
+.tab { border: 1px solid var(--line); background: var(--surface); padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.group-by { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border: 0; margin: 0; padding: 0; }
+#view { display: grid; gap: 18px; }
+.group-by legend { float: left; margin-right: 6px; font-size: 13px; color: var(--muted); }
+.group-by label { position: relative; }
+.group-by input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.group-by span { display: block; padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-size: 14px; }
+.group-by input:checked + span { border-color: var(--accent); background: var(--accent-soft); color: var(--fg); font-weight: 600; }
+.group-by input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.count { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 6px 12px; border-radius: 6px;
+  border: 1px solid var(--line); background: var(--surface); font-size: 14px; font-variant-numeric: tabular-nums; }
+.count b { font: 500 14px var(--font-mono); }
+.count .verdict { font-weight: 600; color: var(--ok); }
+.count.mismatch { border-color: var(--warn); background: var(--warn-soft); }
+.count.mismatch .verdict { color: var(--warn); }
+
+/* Not-found strip */
+.missing { border: 1px solid var(--warn); background: var(--warn-soft); border-radius: 8px; padding: 10px 14px; display: grid; gap: 6px; }
+.missing h2 { margin: 0; font: 600 14px var(--font-body); color: var(--warn); }
+.missing ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; }
+
+/* Stats strip: curve, totals, type and role counts — all derived from the page data. */
+.stats { display: grid; gap: 14px 28px; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: start;
+  padding: 14px 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+@media (max-width: 640px) { .stats { grid-template-columns: minmax(0, 1fr); } }
+.stats h2 { margin: 0 0 8px; font: 600 12px/1.3 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.curve { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; align-items: end; height: 112px; }
+.curve button { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: end; height: 100%;
+  padding: 0; border: 0; background: none; cursor: pointer; border-radius: 4px; min-width: 0; }
+.curve button:hover .bar-fill, .curve button:focus-visible .bar-fill { background: var(--fg); }
+.curve .v { font: 500 11px/1 var(--font-mono); color: var(--fg); font-variant-numeric: tabular-nums; padding-bottom: 3px; }
+.curve .bar { width: 72%; height: 100%; display: flex; align-items: flex-end; }
+.curve .bar-fill { width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 0; }
+.curve .k { font: 500 11px/1 var(--font-mono); color: var(--muted); padding-top: 5px; border-top: 1px solid var(--line); width: 100%; text-align: center; }
+.curve-note { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
+.facts { display: grid; gap: 10px; min-width: 0; }
+.fact-row { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.fact-row b { font: 500 14px var(--font-mono); }
+.fact-row span { color: var(--muted); }
+.pile.flash h2 { color: var(--accent); }
+/* Color mix: one neutral bar per row, so identity is the label, never the hue. */
+.mix { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-width: 420px; }
+.mix-row { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 2.5em; gap: 10px; align-items: center; font-size: 13px; }
+.mix-k { display: flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap; }
+.mix-pip { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line);
+  background: var(--bg); color: var(--fg); font: 600 10.5px/1 var(--font-mono); }
+.mix-track { height: 10px; display: flex; align-items: stretch; }
+.mix-fill { background: var(--accent); border-radius: 0 4px 4px 0; min-width: 0; }
+.mix-v { font: 500 13px var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; color: var(--fg); }
+
+/* Command zone */
+.zone { display: grid; gap: 10px; padding: 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.zone h2, .pile h2 { margin: 0; font: 600 13px/1.3 var(--font-display); letter-spacing: .08em; text-transform: uppercase; display: flex; justify-content: space-between; gap: 8px; }
+.pile h2 .n, .zone h2 .n { font: 500 12px var(--font-mono); color: var(--muted); letter-spacing: 0; }
+.zone-cards { display: flex; flex-wrap: wrap; gap: 14px; }
+.zone-cards .card { width: min(220px, 100%); }
+
+/* Piles */
+.piles { display: grid; gap: 26px 16px; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); align-items: start; }
+.pile { display: grid; gap: 8px; min-width: 0; }
+.stack { display: flex; flex-direction: column; }
+.stack > .card + .card { margin-top: var(--strip); transition: margin-top .14s ease-out; }
+/* The card under the pointer (or keyboard focus) shows whole: every card below it slides down
+   instead of being covered, so the rest of the pile stays readable while you move through it. */
+.stack > .card:hover + .card, .stack > .card:focus-within + .card { margin-top: 8px; }
+
+.card { position: relative; width: 100%; aspect-ratio: var(--card-ratio); max-width: 100%; }
+.card .face { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 4.5% / 3.2%; }
+.card img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .35)); }
+.card .face:hover img { filter: drop-shadow(0 0 0 var(--accent)) drop-shadow(0 2px 6px rgb(0 0 0 / .45)); }
+.ph { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 6px; padding: 8% 7%; text-align: left;
+  border-radius: 4.5% / 3.2%; background: var(--ph); border: 2px dashed var(--line); box-shadow: var(--shadow); overflow: hidden; }
+.ph strong { font: 600 13px/1.25 var(--font-body); overflow-wrap: anywhere; }
+.ph small { font-size: 12px; color: var(--muted); }
+.ph .why { margin-top: auto; font: 600 11px/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--warn); }
+.ph.notfound { border-color: var(--warn); }
+.tags { position: absolute; top: 3.5%; right: 4%; max-width: 92%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; align-items: center; pointer-events: none; }
+.tag { font: 600 11px/1 var(--font-mono); padding: 4px 6px; border-radius: 4px; background: var(--fg); color: var(--bg); pointer-events: none; }
+.tag.warn { background: var(--warn); color: var(--surface); }
+.flip { pointer-events: auto; cursor: pointer; border: 1px solid var(--line); background: var(--surface); border-radius: 4px; padding: 2px 7px; font: 600 11px/1.3 var(--font-mono); }
+.flip:hover { border-color: var(--accent); }
+
+/* Hover preview: fixed to the viewport and sized to fit it, so the card is never clipped. */
+#preview { position: fixed; z-index: 50; pointer-events: none; display: none; filter: drop-shadow(0 10px 28px rgb(0 0 0 / .45)); }
+#preview.on { display: block; }
+#preview img { width: 100%; height: 100%; display: block; }
+#preview .ph { border-style: solid; }
+
+/* Full-card sheet for tap, click and keyboard */
+dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--fg); padding: 16px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); }
+dialog::backdrop { background: rgb(8 10 14 / .72); }
+.sheet { display: grid; gap: 12px; justify-items: center; }
+.sheet-card { width: min(calc(100vw - 58px), calc((100dvh - 190px) * 63 / 88), 488px); aspect-ratio: var(--card-ratio); }
+.sheet-card img { width: 100%; height: 100%; display: block; }
+.sheet-meta { display: grid; gap: 2px; text-align: center; }
+.sheet-meta strong { font: 600 16px var(--font-body); }
+.sheet-meta span { font-size: 13px; color: var(--muted); }
+.sheet-actions { display: flex; gap: 8px; }
+.btn { border: 1px solid var(--line); background: var(--bg); border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+
+/* Edits tab: one section per pass, newest first. Cut cards carry the warn colour, added cards the
+   ok colour, so OUT and IN read at a glance without relying on the arrow alone. */
+.passes { display: grid; gap: 22px; }
+.pass { display: grid; gap: 14px; padding: 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+.pass-h { display: grid; gap: 4px; }
+.pass-h h2 { margin: 0; font: 600 18px/1.25 var(--font-display); letter-spacing: .03em; text-wrap: balance; }
+.pass-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font: 500 12px/1.4 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.pass-meta .undated { color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+.pass-note { margin: 0; font-size: 14px; color: var(--muted); max-width: 70ch; }
+.pass h3 { margin: 0 0 8px; font: 600 12px/1.3 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.net { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
+.net li { font: 500 13px/1 var(--font-mono); padding: 5px 8px; border-radius: 4px; border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.net .up { color: var(--ok); }
+.net .down { color: var(--warn); }
+.swaps { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+.swap { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px 8px; align-items: center; padding: 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); min-width: 0; }
+.swap .arrow { font: 600 18px var(--font-mono); color: var(--muted); }
+.swap .reason { grid-column: 1 / -1; margin: 0; font-size: 13.5px; }
+.side { display: grid; gap: 4px; justify-items: center; min-width: 0; }
+.side .card { width: min(130px, 100%); }
+.side-label { font: 600 11px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.side.out .side-label { color: var(--warn); }
+.side.in .side-label { color: var(--ok); }
+.side.out .card { opacity: .82; }
+.loose { display: grid; gap: 14px 22px; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+.loose-cards { display: flex; flex-wrap: wrap; gap: 10px; }
+.loose-cards .side .card { width: 112px; }
+.side .why { font-size: 12.5px; color: var(--muted); }
+.side .why { text-align: center; max-width: 130px; }
+.other { margin: 0; display: grid; gap: 6px; }
+.other blockquote { margin: 0; padding: 6px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Deck versus deck (ticket 07): a two-circle Venn of card counts, then the stacks it filters.
+   Deck A and deck B take the first two categorical hues, stepped per theme and validated for
+   colour-blind separation; every count and name is text in the text tokens, never hue alone. */
+:root { --deck-a: #2a78d6; --deck-b: #eb6834; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --deck-a: #3987e5; --deck-b: #d95926; } }
+:root[data-theme="dark"] { --deck-a: #3987e5; --deck-b: #d95926; }
+.vs { display: grid; gap: 12px; padding: 14px 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+.vs-names { display: flex; justify-content: space-between; align-items: start; gap: 8px 16px; }
+.vs-name { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; font: 600 15px/1.3 var(--font-display); letter-spacing: .03em; overflow-wrap: break-word; text-wrap: balance; }
+@media (max-width: 480px) { .vs-name { font-size: 13px; letter-spacing: .01em; } }
+.vs-name.b { flex-direction: row-reverse; text-align: right; }
+.vs-key { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--line);
+  background: var(--bg); color: var(--fg); font: 600 12px/1 var(--font-mono); letter-spacing: 0; }
+.vs-key.a { border-color: var(--deck-a); }
+.vs-key.b { border-color: var(--deck-b); }
+.vs-svg { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; }
+.vs-circle { stroke-width: 2; }
+.vs-circle.a { fill: var(--deck-a); fill-opacity: .24; stroke: var(--deck-a); }
+.vs-circle.b { fill: var(--deck-b); fill-opacity: .24; stroke: var(--deck-b); }
+.vs-region { fill: var(--fg); fill-opacity: 0; stroke: none; cursor: pointer; outline: none; transition: fill-opacity .12s; }
+.vs-region:hover { fill-opacity: .08; }
+.vs-region:focus-visible { stroke: var(--accent); stroke-width: 3; }
+.vs-region.picked { fill-opacity: .1; stroke: var(--fg); stroke-width: 2.5; }
+.vs-region.dim { fill: var(--surface); fill-opacity: .66; }
+.vs-region.dim:hover { fill-opacity: .4; }
+.vs-n { fill: var(--fg); font: 600 22px var(--font-mono); text-anchor: middle; dominant-baseline: central; pointer-events: none; font-variant-numeric: tabular-nums; }
+.vs-regions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.vs-btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--bg); border-radius: 6px; padding: 5px 12px; cursor: pointer; font-size: 14px; font-variant-numeric: tabular-nums; }
+.vs-btn b { font: 500 14px var(--font-mono); }
+.vs-btn:hover:not(:disabled) { border-color: var(--accent); }
+.vs-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.vs-btn:disabled { cursor: default; opacity: .55; }
+.vs-sw { flex: none; width: 12px; height: 12px; border-radius: 50%; }
+.vs-sw.a { background: var(--deck-a); }
+.vs-sw.b { background: var(--deck-b); }
+.vs-sw.s { background: linear-gradient(90deg, var(--deck-a) 50%, var(--deck-b) 50%); }
+.vs-note { margin: 0; text-align: center; font-size: 12.5px; color: var(--muted); }
+.vs-showing { margin: 0; font-size: 14px; color: var(--muted); }
+.tag.vs-tag { border-left: 4px solid var(--line); }
+.tag.vs-a { border-left-color: var(--deck-a); }
+.tag.vs-b { border-left-color: var(--deck-b); }
+.tag.vs-s { border-left-color: var(--deck-a); border-right: 4px solid var(--deck-b); }
+/* Comparison page (kind "compare"): every card whole, side by side, one column at phone width. */
+.cmp-note { margin: 0; padding: 8px 14px; border-left: 3px solid var(--accent); background: var(--accent-soft); font-size: 15px; max-width: 70ch; }
+.cmp { display: grid; gap: 24px 18px; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); align-items: start; }
+.cmp-item { display: grid; gap: 8px; justify-items: center; min-width: 0; margin: 0; }
+.cmp-item .card { width: min(336px, 100%); }
+.cmp-item figcaption { display: grid; gap: 2px; text-align: center; max-width: 336px; }
+.cmp-item figcaption strong { font: 600 15px/1.3 var(--font-body); overflow-wrap: anywhere; }
+.cmp-item figcaption span { font-size: 13px; color: var(--muted); }
+
+/* Combo walkthrough (kind "combo"): the pieces in the tool's order beside its steps and results. */
+.cmb { display: grid; gap: 22px 28px; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; }
+@media (max-width: 760px) { .cmb { grid-template-columns: minmax(0, 1fr); } }
+.cmb h2 { margin: 0 0 10px; font: 600 12px/1.3 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.cmb-pieces { display: grid; gap: 18px 14px; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); margin: 0; padding: 0; list-style: none; counter-reset: piece; }
+.cmb-piece { display: grid; gap: 6px; justify-items: center; min-width: 0; counter-increment: piece; }
+.cmb-piece .card { width: min(220px, 100%); }
+.cmb-piece .label { display: grid; gap: 1px; text-align: center; font-size: 13px; }
+.cmb-piece .label strong { font: 600 13.5px/1.3 var(--font-body); overflow-wrap: anywhere; }
+.cmb-piece .label strong::before { content: counter(piece) ". "; font: 500 12px var(--font-mono); color: var(--accent); }
+.cmb-piece .label span { color: var(--muted); }
+.cmb-side { display: grid; gap: 20px; min-width: 0; }
+.cmb-box { padding: 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+.cmb-steps { margin: 0; padding: 0 0 0 1.9em; display: grid; gap: 8px; font-size: 15px; max-width: 65ch; }
+.cmb-steps li::marker { font: 500 13px var(--font-mono); color: var(--accent); }
+.cmb-results { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cmb-results li { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--accent); background: var(--accent-soft); font-size: 13.5px; }
+.cmb-facts { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; font-size: 14px; }
+.cmb-facts dt { color: var(--muted); }
+.cmb-facts dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.cmb-facts .mono { font: 500 13.5px var(--font-mono); }
+.cmb-source { margin: 0; font-size: 12.5px; color: var(--muted); }
+
+.notice { padding: 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }
+footer { border-top: 1px solid var(--line); padding-top: 14px; font-size: 12.5px; color: var(--muted); max-width: 80ch; display: grid; gap: 4px; }
+footer p { margin: 0; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow" id="eyebrow">Card gallery</div>
+    <h1 id="title">Loading the gallery…</h1>
+    <div class="bar" id="bar" hidden>
+      <div class="tabs" role="tablist" id="tabs" hidden></div>
+      <fieldset class="group-by" id="group-by"><legend>Group by</legend></fieldset>
+      <div class="count" id="count" role="status"></div>
+    </div>
+  </header>
+  <section class="missing" id="missing" hidden aria-labelledby="missing-h">
+    <h2 id="missing-h">Not found on Scryfall</h2>
+    <ul id="missing-list"></ul>
+  </section>
+  <section class="stats" id="stats" hidden aria-label="Deck statistics"></section>
+  <main id="view"></main>
+  <footer>
+    <p>Manabase Card Gallery is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
+    <p>Card images from Scryfall, shown whole and unaltered. This page is a snapshot taken on the date above.</p>
+  </footer>
+</div>
+<div id="preview" aria-hidden="true"></div>
+<dialog id="sheet" aria-labelledby="sheet-name">
+  <div class="sheet">
+    <div class="sheet-card" id="sheet-card"></div>
+    <div class="sheet-meta"><strong id="sheet-name"></strong><span id="sheet-info"></span></div>
+    <div class="sheet-actions">
+      <button class="btn" id="sheet-flip" type="button" hidden>Show back face</button>
+      <button class="btn" id="sheet-close" type="button">Close</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+  const STORE_KEY = "manabase.gallery.group";
+  const TYPE_ORDER = ["Creature", "Planeswalker", "Battle", "Instant", "Sorcery", "Artifact", "Enchantment", "Land"];
+  const NO_FINAL = new Set(["missing", "placeholder"]);
+  const flipped = new Map(); // card name -> face index shown
+
+  function readStore() { try { return localStorage.getItem(STORE_KEY); } catch { return null; } }
+  function writeStore(v) { try { localStorage.setItem(STORE_KEY, v); } catch { /* storage blocked: the choice lasts this visit only */ } }
+
+  function fail(message) {
+    $("title").textContent = "This gallery could not be shown";
+    $("view").replaceChildren(el("p", "notice", message));
+  }
+
+  fetch("./data.json", { cache: "no-store" })
+    .then((r) => { if (!r.ok) throw new Error("data.json answered HTTP " + r.status); return r.json(); })
+    .then(start)
+    .catch((e) => fail("The page data did not load (" + e.message + "). Ask Claude to publish the gallery again."));
+
+  // ---- data helpers ------------------------------------------------------------------------
+  function frontType(typeLine) {
+    if (typeof typeLine !== "string") return "";
+    return typeLine.split(" // ")[0].split("—")[0];
+  }
+  function typeBucket(card) {
+    if (!card) return "Not found";
+    const words = frontType(card.type_line);
+    for (const t of TYPE_ORDER) if (new RegExp("\\b" + t + "\\b").test(words)) return t;
+    return "Other";
+  }
+  function mvBucket(card) {
+    if (!card || typeof card.mana_value !== "number") return "—";
+    return card.mana_value >= 7 ? "7+" : String(Math.floor(card.mana_value));
+  }
+  function letterBucket(name) {
+    const c = name.normalize("NFD").replace(/[^A-Za-z0-9]/g, "").charAt(0).toUpperCase();
+    return /[A-Z]/.test(c) ? c : "#";
+  }
+  const byName = (a, b) => a.name.localeCompare(b.name);
+
+  // ---- deck view ---------------------------------------------------------------------------
+  const GROUPINGS = {
+    type: { label: "Type", key: (e, c) => typeBucket(c),
+      order: (keys) => [...TYPE_ORDER, "Other", "Not found"].filter((k) => keys.includes(k)) },
+    role: { label: "Role", key: (e) => e.role || "No role", order: null },
+    name: { label: "Name", key: (e) => letterBucket(e.name), order: (keys) => keys.slice().sort() },
+    mv: { label: "Mana value", key: (e, c) => mvBucket(c),
+      order: (keys) => ["0", "1", "2", "3", "4", "5", "6", "7+", "—"].filter((k) => keys.includes(k)),
+      title: (k) => (k === "—" ? "No mana value" : "Mana value " + k) },
+  };
+
+  function start(data) {
+    if (!data || data.schema !== 1) return fail("This page data uses a schema this viewer does not know.");
+    document.title = data.title || "Card gallery";
+    $("title").textContent = data.title || "Card gallery";
+    $("eyebrow").textContent = "Card gallery · generated " + (data.generated || "on an unknown date");
+    const views = [];
+    if (data.kind === "deck") views.push({ id: "deck", label: "Deck", render: () => renderDeck(data) });
+    if (data.kind === "deck" && hasEdits(data)) views.push({ id: "edits", label: "Edits", render: () => renderEdits(data) });
+    if (data.kind === "versus") views.push({ id: "versus", label: "Versus", render: () => renderVersus(data) });
+    if (data.kind === "compare") views.push({ id: "compare", label: "Compare", render: () => renderCompare(data) });
+    if (data.kind === "combo") views.push({ id: "combo", label: "Combo", render: () => renderCombo(data) });
+    if (views.length === 0) return fail("Pages of kind \"" + data.kind + "\" are not supported by this viewer yet.");
+    renderMissing(data.not_found || []);
+    $("bar").hidden = false;
+    if (views.length > 1) {
+      const tabs = $("tabs");
+      tabs.hidden = false;
+      views.forEach((v, i) => {
+        const b = el("button", "tab", v.label);
+        b.type = "button"; b.role = "tab"; b.setAttribute("aria-selected", String(i === 0));
+        b.addEventListener("click", () => {
+          tabs.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t === b)));
+          v.render();
+        });
+        tabs.append(b);
+      });
+    }
+    views[0].render();
+  }
+
+  function renderMissing(names) {
+    if (!names.length) return;
+    $("missing").hidden = false;
+    $("missing-h").textContent = names.length === 1 ? "1 card not found on Scryfall" : names.length + " cards not found on Scryfall";
+    $("missing-list").replaceChildren(...names.map((n) => el("li", "", n)));
+  }
+
+  function renderDeck(data) {
+    const deck = (data.decks || [])[0];
+    if (!deck || !Array.isArray(deck.cards)) return fail("The page data has no deck in it.");
+    const cards = data.cards || {};
+    const entries = deck.cards;
+    const hasRoles = entries.some((e) => e.role);
+
+    // Count check: the source's own total beside the total this page shows.
+    const shown = entries.reduce((n, e) => n + (Number.isInteger(e.quantity) ? e.quantity : 1), 0);
+    const count = $("count");
+    count.replaceChildren();
+    if (Number.isInteger(deck.stated_total)) {
+      const ok = deck.stated_total === shown;
+      count.classList.toggle("mismatch", !ok);
+      count.append("Source says ", el("b", "", String(deck.stated_total)), " · Gallery shows ", el("b", "", String(shown)),
+        el("span", "verdict", ok ? "Counts match" : "Mismatch: " + Math.abs(deck.stated_total - shown) + (shown < deck.stated_total ? " missing" : " extra")));
+    } else {
+      count.append("Source states no total · Gallery shows ", el("b", "", String(shown)));
+    }
+
+    // Group-by control. Role appears only when roles exist.
+    const keys = ["type", ...(hasRoles ? ["role"] : []), "name", "mv"];
+    let group = readStore();
+    if (!keys.includes(group)) group = "type";
+    const fs = $("group-by");
+    fs.hidden = false; // the Edits tab parks it hidden
+    fs.querySelectorAll("label").forEach((l) => l.remove());
+    for (const k of keys) {
+      const label = el("label");
+      const input = el("input");
+      input.type = "radio"; input.name = "group"; input.value = k; input.id = "group-" + k; input.checked = k === group;
+      input.addEventListener("change", () => { writeStore(k); draw(k); });
+      label.append(input, el("span", "", GROUPINGS[k].label));
+      fs.append(label);
+    }
+
+    renderStats(entries, cards, hasRoles, (bucket) => {
+      // A curve bar regroups the piles by mana value and brings that pile into view.
+      const input = $("group-mv");
+      if (input) input.checked = true;
+      writeStore("mv");
+      draw("mv");
+      const pile = view.querySelector('.pile[data-key="' + bucket + '"]');
+      if (pile) {
+        pile.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+        pile.classList.add("flash");
+        setTimeout(() => pile.classList.remove("flash"), 1600);
+      }
+    });
+
+    const view = $("view");
+    function draw(by) {
+      const g = GROUPINGS[by];
+      const commanders = entries.filter((e) => e.commander);
+      const rest = entries.filter((e) => !e.commander);
+      const groups = new Map();
+      for (const e of rest) {
+        const k = g.key(e, cards[e.name]);
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(e);
+      }
+      const order = g.order ? g.order([...groups.keys()]) : [...groups.keys()];
+      const mvThenName = (a, b) => {
+        const ma = cards[a.name]?.mana_value ?? 99, mb = cards[b.name]?.mana_value ?? 99;
+        return ma - mb || byName(a, b);
+      };
+      const out = [];
+      if (commanders.length) {
+        const zone = el("section", "zone");
+        const h = el("h2", "", commanders.length > 1 ? "Commanders" : "Commander");
+        zone.append(h, el("div", "zone-cards"));
+        commanders.forEach((e) => zone.lastChild.append(cardEl(e, cards[e.name])));
+        out.push(zone);
+      }
+      // The group-by control sits between the command zone and the piles it rearranges.
+      // Moving the node drops keyboard focus, so it is handed back to the chosen option.
+      const hadFocus = fs.contains(document.activeElement);
+      out.push(fs);
+      const piles = el("div", "piles");
+      for (const k of order) {
+        const list = groups.get(k).slice().sort(by === "name" || by === "mv" ? byName : mvThenName);
+        const qty = list.reduce((n, e) => n + (e.quantity || 1), 0);
+        const pile = el("section", "pile");
+        pile.dataset.key = k;
+        const h = el("h2", "", g.title ? g.title(k) : k);
+        h.append(el("span", "n", String(qty)));
+        const stack = el("div", "stack");
+        list.forEach((e) => stack.append(cardEl(e, cards[e.name])));
+        pile.append(h, stack);
+        piles.append(pile);
+      }
+      out.push(piles);
+      view.replaceChildren(...out);
+      if (hadFocus) $("group-" + by)?.focus();
+    }
+    draw(group);
+  }
+
+  // ---- stats strip: everything here is computed from data.json, never supplied ---------------
+  function renderStats(entries, cards, hasRoles, onPick) {
+    const qty = (e) => (Number.isInteger(e.quantity) ? e.quantity : 1);
+    const isLand = (e) => typeBucket(cards[e.name]) === "Land";
+    const known = entries.filter((e) => cards[e.name]);
+    const lands = known.filter(isLand).reduce((n, e) => n + qty(e), 0);
+    const spells = known.filter((e) => !isLand(e));
+    const spellCount = spells.reduce((n, e) => n + qty(e), 0);
+    const withMv = spells.filter((e) => typeof cards[e.name].mana_value === "number");
+    const mvQty = withMv.reduce((n, e) => n + qty(e), 0);
+    const avg = mvQty ? withMv.reduce((s, e) => s + cards[e.name].mana_value * qty(e), 0) / mvQty : null;
+    if (!known.length) return;
+
+    const KEYS = ["0", "1", "2", "3", "4", "5", "6", "7+"];
+    const curve = new Map(KEYS.map((k) => [k, 0]));
+    for (const e of withMv) curve.set(mvBucket(cards[e.name]), curve.get(mvBucket(cards[e.name])) + qty(e));
+    const peak = Math.max(1, ...curve.values());
+
+    const stats = $("stats");
+    stats.replaceChildren();
+    const left = el("div");
+    left.append(el("h2", "", "Mana curve · nonland cards"));
+    const chart = el("div", "curve");
+    for (const k of KEYS) {
+      const n = curve.get(k);
+      const b = el("button");
+      b.type = "button";
+      const label = n + (n === 1 ? " card" : " cards") + " at mana value " + k;
+      b.title = label + ". Show this pile";
+      b.setAttribute("aria-label", label + ". Show this pile");
+      const bar = el("span", "bar");
+      const fill = el("span", "bar-fill");
+      fill.style.height = (n / peak) * 100 + "%";
+      bar.append(fill);
+      b.append(el("span", "v", n ? String(n) : ""), bar, el("span", "k", k));
+      if (n) b.addEventListener("click", () => onPick(k)); else b.disabled = true;
+      chart.append(b);
+    }
+    left.append(chart);
+    if (avg !== null) left.append(el("p", "curve-note", "Average mana value " + avg.toFixed(2) + " across " + mvQty + " nonland cards"));
+
+    const facts = el("div", "facts");
+    const row = (title, pairs) => {
+      const wrap = el("div");
+      wrap.append(el("h2", "", title));
+      const r = el("div", "fact-row");
+      for (const [k, v] of pairs) { const s = el("div"); s.append(el("b", "", String(v)), " ", el("span", "", k)); r.append(s); }
+      wrap.append(r);
+      facts.append(wrap);
+    };
+    row("Totals", [["lands", lands], [spellCount === 1 ? "spell" : "spells", spellCount]]);
+    const types = new Map();
+    for (const e of known) { const t = typeBucket(cards[e.name]); types.set(t, (types.get(t) || 0) + qty(e)); }
+    row("Types", [...TYPE_ORDER, "Other"].filter((t) => types.get(t)).map((t) => [t, types.get(t)]));
+
+    // Color mix: nonland cards only, copies counted, from each card's `colors` in data.json. Fixed
+    // order W U B R G, colorless, multicolor; every bar is labeled by letter and name and carries
+    // its count, so no reading depends on color. A multicolored card counts toward each of its
+    // colors AND toward Multicolor, so the rows do not sum to the total.
+    const MIX = [["W", "White"], ["U", "Blue"], ["B", "Black"], ["R", "Red"], ["G", "Green"]];
+    const colored = spells.filter((e) => typeof cards[e.name].colors === "string");
+    const unknown = spellCount - colored.reduce((n, e) => n + qty(e), 0);
+    if (colored.length) {
+      const tally = (test) => colored.filter((e) => test(cards[e.name].colors)).reduce((n, e) => n + qty(e), 0);
+      const mixRows = [
+        ...MIX.map(([k, name]) => [k, name, tally((c) => c.includes(k))]),
+        ["C", "Colorless", tally((c) => c === "")],
+        ["M", "Multicolor", tally((c) => c.length > 1)],
+      ];
+      const base = spellCount - unknown;
+      const wrap = el("div");
+      wrap.append(el("h2", "", "Color mix · nonland cards"));
+      const list = el("ul", "mix");
+      list.setAttribute("aria-label", "Color mix of " + base + " nonland cards");
+      for (const [k, name, n] of mixRows) {
+        const li = el("li", "mix-row");
+        const label = n + " of " + base + " nonland cards " + (n === 1 ? "is " : "are ") +
+          (k === "C" ? "colorless" : k === "M" ? "multicolored" : name.toLowerCase());
+        li.title = label;
+        li.setAttribute("aria-label", label);
+        const key = el("span", "mix-k");
+        key.append(el("b", "mix-pip", k), " ", name);
+        const track = el("span", "mix-track");
+        const fill = el("span", "mix-fill");
+        fill.style.width = base ? (n / base) * 100 + "%" : "0%";
+        track.append(fill);
+        li.append(key, track, el("span", "mix-v", String(n)));
+        list.append(li);
+      }
+      wrap.append(list);
+      wrap.append(el("p", "curve-note",
+        "Lands are left out, as in the curve. A multicolored card counts toward each of its colors and toward Multicolor." +
+        (unknown > 0 ? " " + unknown + " nonland " + (unknown === 1 ? "card has" : "cards have") + " no color data and " + (unknown === 1 ? "is" : "are") + " not counted." : "")));
+      facts.append(wrap);
+    }
+    if (hasRoles) {
+      const roles = new Map();
+      for (const e of entries) if (e.role) roles.set(e.role, (roles.get(e.role) || 0) + qty(e));
+      row("Roles", [...roles.entries()]);
+    }
+    stats.append(left, facts);
+    stats.hidden = false;
+  }
+
+  // ---- edits tab: decks[0].edits, written oldest first, shown newest first ------------------
+  function hasEdits(data) {
+    const edits = (data.decks || [])[0]?.edits;
+    return Array.isArray(edits) && edits.length > 0;
+  }
+
+  function renderEdits(data) {
+    const deck = data.decks[0];
+    const cards = data.cards || {};
+    const deckRole = new Map(deck.cards.filter((e) => e.role).map((e) => [e.name, e.role]));
+    const hasRoles = deckRole.size > 0;
+    // The deck tab moved the group-by control into the view; park it in the bar, hidden, so the
+    // deck tab finds it again. The stats strip describes the deck, not a pass.
+    const fs = $("group-by");
+    fs.hidden = true;
+    $("bar").insertBefore(fs, $("count"));
+    $("stats").hidden = true;
+    const passes = deck.edits.slice().reverse().map((p) => passEl(p, cards, deckRole, hasRoles));
+    const wrap = el("div", "passes");
+    wrap.append(...passes);
+    $("view").replaceChildren(wrap);
+  }
+
+  const arr = (v) => (Array.isArray(v) ? v : []);
+  const signed = (n) => (n > 0 ? "+" + n : "−" + Math.abs(n));
+
+  function sideEl(kind, name, quantity, cards, why) {
+    const s = el("div", "side " + kind);
+    s.append(el("span", "side-label", kind === "out" ? "Out" : "In"));
+    s.append(cardEl({ name, quantity: quantity || 1 }, cards[name]));
+    if (why) s.append(el("span", "why", why));
+    return s;
+  }
+
+  function netByRole(pass, deckRole) {
+    const net = new Map();
+    const add = (role, n) => {
+      const k = role || "Role not known";
+      net.set(k, (net.get(k) || 0) + n);
+    };
+    const roleOf = (name, explicit) => explicit || deckRole.get(name) || null;
+    for (const s of arr(pass.swaps)) { add(roleOf(s.out, s.out_role), -1); add(roleOf(s.in, s.in_role), 1); }
+    for (const c of arr(pass.added)) add(roleOf(c.name, c.role), c.quantity || 1);
+    for (const c of arr(pass.cut)) add(roleOf(c.name, c.role), -(c.quantity || 1));
+    for (const q of arr(pass.quantities)) add(roleOf(q.name, q.role), (q.to || 0) - (q.from || 0));
+    return [...net.entries()].filter(([, n]) => n !== 0);
+  }
+
+  function passEl(pass, cards, deckRole, hasRoles) {
+    const swaps = arr(pass.swaps), added = arr(pass.added), cut = arr(pass.cut);
+    const quantities = arr(pass.quantities), other = arr(pass.other);
+    const sec = el("section", "pass");
+    const h = el("div", "pass-h");
+    h.append(el("h2", "", pass.title || "Edit pass"));
+    const meta = el("div", "pass-meta");
+    if (typeof pass.date === "string") meta.append(el("span", "", pass.date));
+    else meta.append(el("span", "undated", "Undated"));
+    const bits = [];
+    if (swaps.length) bits.push(swaps.length + (swaps.length === 1 ? " swap" : " swaps"));
+    if (cut.length) bits.push(cut.length + " cut");
+    if (added.length) bits.push(added.length + " added");
+    if (quantities.length) bits.push(quantities.length + (quantities.length === 1 ? " count change" : " count changes"));
+    if (other.length) bits.push(other.length + (other.length === 1 ? " other change" : " other changes"));
+    meta.append(el("span", "", bits.join(" · ")));
+    h.append(meta);
+    if (pass.note) h.append(el("p", "pass-note", pass.note));
+    sec.append(h);
+
+    if (hasRoles) {
+      const net = netByRole(pass, deckRole);
+      const box = el("div");
+      box.append(el("h3", "", "Net change by role"));
+      const ul = el("ul", "net");
+      if (!net.length) ul.append(el("li", "", "No net change"));
+      for (const [role, n] of net) {
+        const li = el("li", n > 0 ? "up" : "down");
+        li.textContent = signed(n) + " " + role;
+        ul.append(li);
+      }
+      box.append(ul);
+      sec.append(box);
+    }
+
+    if (swaps.length) {
+      const box = el("div");
+      box.append(el("h3", "", "Swaps"));
+      const grid = el("div", "swaps");
+      for (const s of swaps) {
+        const row = el("div", "swap");
+        row.setAttribute("role", "group");
+        row.setAttribute("aria-label", s.out + " replaced by " + s.in);
+        row.append(sideEl("out", s.out, 1, cards), el("span", "arrow", "→"), sideEl("in", s.in, 1, cards));
+        if (s.reason) row.append(el("p", "reason", s.reason));
+        grid.append(row);
+      }
+      box.append(grid);
+      sec.append(box);
+    }
+
+    // A count change is copies going out or coming in, so it is shown as cards too: a decrease
+    // joins the cut column and an increase the added column, tagged with the copies moved and
+    // captioned with the counts ("16 → 10").
+    const countItem = (q) => ({ name: q.name, quantity: Math.abs((q.to || 0) - (q.from || 0)),
+      reason: q.from + " → " + q.to + (q.reason ? " · " + q.reason : "") });
+    const cutItems = [...cut, ...quantities.filter((q) => q.to < q.from).map(countItem)];
+    const addItems = [...added, ...quantities.filter((q) => q.to > q.from).map(countItem)];
+
+    if (cutItems.length || addItems.length) {
+      // With no pairs this is the before/after diff; with pairs, the changes that had no partner.
+      const paired = swaps.length > 0;
+      const loose = el("div", "loose");
+      const col = (title, kind, items) => {
+        const c = el("div");
+        c.append(el("h3", "", title));
+        const row = el("div", "loose-cards");
+        for (const it of items) row.append(sideEl(kind, it.name, it.quantity, cards, it.reason));
+        if (!items.length) row.append(el("span", "pass-note", "None"));
+        c.append(row);
+        return c;
+      };
+      loose.append(
+        col(paired ? "Also cut" : "Before only · cut", "out", cutItems),
+        col(paired ? "Also added" : "After only · added", "in", addItems),
+      );
+      sec.append(loose);
+    }
+
+    if (other.length) {
+      const box = el("div", "other");
+      box.append(el("h3", "", "Other changes, as written"));
+      for (const o of other) box.append(el("blockquote", "", o));
+      sec.append(box);
+    }
+    return sec;
+  }
+
+  // ---- versus math: pure, no DOM. tests/card-gallery.test.ts cuts out the text from this marker
+  // to the end marker and runs it on its own, so nothing in here may reach outside it. ----------
+  // Splits two decks into only-A, shared and only-B rows of { name, a, b, role?, commander? },
+  // a and b being each deck's copies (0 when absent). Names in data.json are already canonical; a
+  // bare front-face name still meets its "Front // Back" name, and repeated lines add up.
+  function versusRegions(deckA, deckB) {
+    const linesA = Array.isArray(deckA && deckA.cards) ? deckA.cards : [];
+    const linesB = Array.isArray(deckB && deckB.cards) ? deckB.cards : [];
+    const full = new Map();
+    for (const e of [...linesA, ...linesB]) {
+      if (e && typeof e.name === "string" && e.name.includes(" // ")) full.set(e.name.split(" // ")[0], e.name);
+    }
+    const rows = new Map();
+    const add = (e, side) => {
+      if (!e || typeof e.name !== "string") return;
+      const key = full.get(e.name) || e.name;
+      let r = rows.get(key);
+      if (!r) { r = { name: key, a: 0, b: 0 }; rows.set(key, r); }
+      r[side] += Number.isInteger(e.quantity) && e.quantity > 0 ? e.quantity : 1;
+      if (e.role && !r.role) r.role = e.role;
+      if (e.commander) r.commander = true;
+    };
+    linesA.forEach((e) => add(e, "a"));
+    linesB.forEach((e) => add(e, "b"));
+    const all = [...rows.values()];
+    return { onlyA: all.filter((r) => r.b === 0), shared: all.filter((r) => r.a > 0 && r.b > 0), onlyB: all.filter((r) => r.a === 0) };
+  }
+  // Area of the overlap of two circles, radii rA and rB, centres d apart.
+  function lensArea(rA, rB, d) {
+    if (d >= rA + rB) return 0;
+    if (d <= Math.abs(rA - rB)) return Math.PI * Math.min(rA, rB) ** 2;
+    const a1 = Math.acos((d * d + rA * rA - rB * rB) / (2 * d * rA));
+    const a2 = Math.acos((d * d + rB * rB - rA * rA) / (2 * d * rB));
+    return rA * rA * (a1 - Math.sin(2 * a1) / 2) + rB * rB * (a2 - Math.sin(2 * a2) / 2);
+  }
+  // Circles drawn to scale: each circle's area is its deck's card count and the overlap's area is
+  // the shared count. Nothing shared leaves a gap; one deck wholly shared sits inside the other.
+  function vennLayout(a, b, s) {
+    const rA = Math.sqrt(Math.max(a, 0) / Math.PI), rB = Math.sqrt(Math.max(b, 0) / Math.PI);
+    if (s <= 0) return { rA, rB, d: (rA + rB) * 1.08 };
+    if (s >= Math.min(a, b)) return { rA, rB, d: Math.abs(rA - rB) };
+    let lo = Math.abs(rA - rB), hi = rA + rB;
+    for (let i = 0; i < 80; i++) {
+      const mid = (lo + hi) / 2;
+      if (lensArea(rA, rB, mid) > s) lo = mid; else hi = mid;
+    }
+    return { rA, rB, d: (lo + hi) / 2 };
+  }
+  // SVG path data for the three regions, A centred at (xA, y) and B at (xA + d, y), plus where each
+  // region's count sits. An empty region gets "" and no label.
+  function vennShapes(xA, y, rA, rB, d) {
+    const xB = xA + d;
+    const circle = (cx, r) => "M" + (cx - r) + " " + y + "a" + r + " " + r + " 0 1 0 " + 2 * r + " 0a" + r + " " + r + " 0 1 0 " + -2 * r + " 0Z";
+    const leftA = xA - rA, rightA = xA + rA, leftB = xB - rB, rightB = xB + rB;
+    const at = (lo, hi) => ({ x: (lo + hi) / 2, w: hi - lo });
+    if (d >= rA + rB) {
+      return { onlyA: circle(xA, rA), shared: "", onlyB: circle(xB, rB), labels: { onlyA: at(leftA, rightA), onlyB: at(leftB, rightB) } };
+    }
+    if (d <= Math.abs(rA - rB)) {
+      if (rA <= rB) return { onlyA: "", shared: circle(xA, rA), onlyB: rA === rB ? "" : circle(xB, rB) + circle(xA, rA),
+        labels: { shared: at(leftA, rightA), onlyB: at(rightA, rightB) } };
+      return { onlyA: circle(xA, rA) + circle(xB, rB), shared: circle(xB, rB), onlyB: "",
+        labels: { onlyA: at(leftA, leftB), shared: at(leftB, rightB) } };
+    }
+    const xc = (d * d + rA * rA - rB * rB) / (2 * d), h = Math.sqrt(Math.max(rA * rA - xc * xc, 0));
+    const p1 = xA + xc + " " + (y - h), p2 = xA + xc + " " + (y + h);
+    const bigA = xc < 0 ? 1 : 0, bigB = xc > d ? 1 : 0;
+    return {
+      onlyA: "M" + p1 + "A" + rA + " " + rA + " 0 " + (1 - bigA) + " 0 " + p2 + "A" + rB + " " + rB + " 0 " + bigB + " 1 " + p1 + "Z",
+      shared: "M" + p1 + "A" + rA + " " + rA + " 0 " + bigA + " 1 " + p2 + "A" + rB + " " + rB + " 0 " + bigB + " 1 " + p1 + "Z",
+      onlyB: "M" + p1 + "A" + rB + " " + rB + " 0 " + (1 - bigB) + " 1 " + p2 + "A" + rA + " " + rA + " 0 " + bigA + " 0 " + p1 + "Z",
+      labels: { onlyA: at(leftA, leftB), shared: at(leftB, rightA), onlyB: at(rightA, rightB) },
+    };
+  }
+  // ---- end versus math ----------------------------------------------------------------------
+
+  // ---- versus view: kind "versus", exactly two decks ---------------------------------------
+  function renderVersus(data) {
+    const decks = Array.isArray(data.decks) ? data.decks : [];
+    if (decks.length !== 2 || !decks.every((d) => d && Array.isArray(d.cards))) {
+      return fail("A deck-versus-deck page compares exactly two decks, and this page data has " + decks.length + ". Ask Claude to publish it again with two.");
+    }
+    const [deckA, deckB] = decks;
+    const cards = data.cards || {};
+    const regions = versusRegions(deckA, deckB);
+    const nameA = deckA.name || "Deck A", nameB = deckB.name || "Deck B";
+    const REGION = {
+      onlyA: { label: "Only in A", long: "Only in " + nameA, sw: "a" },
+      shared: { label: "In both", long: "In both decks", sw: "s" },
+      onlyB: { label: "Only in B", long: "Only in " + nameB, sw: "b" },
+    };
+    const IDS = ["onlyA", "shared", "onlyB"];
+    const cardsWord = (n) => n + (n === 1 ? " card" : " cards");
+    const view = $("view");
+    let pick = null;
+
+    // Count line: each deck's own copy total; the Venn counts distinct cards.
+    const copies = (d) => d.cards.reduce((n, e) => n + (Number.isInteger(e.quantity) ? e.quantity : 1), 0);
+    const count = $("count");
+    count.classList.remove("mismatch");
+    count.replaceChildren("A · ", el("b", "", String(copies(deckA))), " cards · B · ", el("b", "", String(copies(deckB))), " cards");
+    $("stats").hidden = true;
+
+    // The diagram.
+    // The SVG namespace, read from a parsed <svg> so this page carries no address but the font host.
+    const probe = document.createElement("template");
+    probe.innerHTML = "<svg></svg>";
+    const NS = probe.content.firstChild.namespaceURI;
+    const svgEl = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+    const nA = regions.onlyA.length + regions.shared.length, nB = regions.onlyB.length + regions.shared.length;
+    const { rA, rB, d } = vennLayout(nA, nB, regions.shared.length);
+    const W = 560, PAD = 14, HMAX = 240;
+    const xmin = Math.min(-rA, d - rB), xmax = Math.max(rA, d + rB), rMax = Math.max(rA, rB, 1e-9);
+    const k = Math.min((W - 2 * PAD) / (xmax - xmin || 1), (HMAX - 2 * PAD) / (2 * rMax));
+    const H = Math.round(2 * rMax * k + 2 * PAD);
+    const xA = (W - (xmax - xmin) * k) / 2 - xmin * k;
+    const shapes = vennShapes(xA, H / 2, rA * k, rB * k, d * k);
+    const svg = svgEl("svg", { class: "vs-svg", viewBox: "0 0 " + W + " " + H, role: "group",
+      "aria-label": "Venn diagram: " + regions.onlyA.length + " only in " + nameA + ", " + regions.shared.length + " in both, " + regions.onlyB.length + " only in " + nameB });
+    svg.append(svgEl("circle", { class: "vs-circle a", cx: xA, cy: H / 2, r: rA * k }), svgEl("circle", { class: "vs-circle b", cx: xA + d * k, cy: H / 2, r: rB * k }));
+    const paths = {}, buttons = {};
+    for (const id of IDS) {
+      const n = regions[id].length;
+      if (!shapes[id] || !n) continue;
+      const p = svgEl("path", { class: "vs-region", d: shapes[id], "fill-rule": "evenodd", tabindex: "0", role: "button", "aria-pressed": "false",
+        "aria-label": REGION[id].long + ": " + cardsWord(n) + ". Show only these below" });
+      p.addEventListener("click", () => choose(id));
+      p.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); choose(id); } });
+      paths[id] = p;
+      svg.append(p);
+    }
+    for (const id of IDS) {
+      const spot = shapes.labels[id];
+      if (!spot || !regions[id].length || spot.w < 30) continue;
+      const t = svgEl("text", { class: "vs-n", x: spot.x, y: H / 2, "aria-hidden": "true" });
+      t.textContent = String(regions[id].length);
+      svg.append(t);
+    }
+
+    const names = el("div", "vs-names");
+    for (const [side, name] of [["a", nameA], ["b", nameB]]) {
+      const h = el("h2", "vs-name " + side);
+      h.append(el("span", "vs-key " + side, side.toUpperCase()), el("span", "", name));
+      names.append(h);
+    }
+    const row = el("div", "vs-regions");
+    for (const id of IDS) {
+      const b = el("button", "vs-btn");
+      b.type = "button";
+      b.id = "vs-" + id;
+      b.setAttribute("aria-pressed", "false");
+      b.append(el("span", "vs-sw " + REGION[id].sw), REGION[id].label, " ", el("b", "", String(regions[id].length)));
+      b.title = REGION[id].long;
+      b.disabled = regions[id].length === 0;
+      b.addEventListener("click", () => choose(id));
+      buttons[id] = b;
+      row.append(b);
+    }
+    const all = el("button", "vs-btn", "Show all");
+    all.type = "button";
+    all.id = "vs-all";
+    all.addEventListener("click", () => choose(null));
+    row.append(all);
+    const differ = regions.shared.filter((r) => r.a !== r.b).length;
+    const note = el("p", "vs-note", "Counts are distinct cards, matched by name. A card in both decks counts as shared even when the decks run different numbers of it" +
+      (differ ? "; " + cardsWord(differ) + " here " + (differ === 1 ? "does" : "do") + ", and " + (differ === 1 ? "its tag shows" : "their tags show") + " both counts." : "."));
+    const vs = el("section", "vs");
+    vs.setAttribute("aria-label", nameA + " versus " + nameB);
+    vs.append(names, svg, row, note);
+
+    // Group-by control, as in the deck view. Role appears only when either deck has roles.
+    const rowsAll = [...regions.onlyA, ...regions.shared, ...regions.onlyB];
+    const keys = ["type", ...(rowsAll.some((r) => r.role) ? ["role"] : []), "name", "mv"];
+    let group = readStore();
+    if (!keys.includes(group)) group = "type";
+    const fs = $("group-by");
+    fs.hidden = false;
+    fs.querySelectorAll("label").forEach((l) => l.remove());
+    for (const key of keys) {
+      const label = el("label");
+      const input = el("input");
+      input.type = "radio"; input.name = "group"; input.value = key; input.id = "group-" + key; input.checked = key === group;
+      input.addEventListener("change", () => { group = key; writeStore(key); draw(); });
+      label.append(input, el("span", "", GROUPINGS[key].label));
+      fs.append(label);
+    }
+
+    function choose(id) {
+      pick = id === pick ? null : id;
+      draw();
+    }
+
+    function versusCard(r) {
+      const node = cardEl({ name: r.name, quantity: 1, ...(r.role ? { role: r.role } : {}) }, cards[r.name]);
+      const where = r.b === 0 ? "a" : r.a === 0 ? "b" : "s";
+      const text = where === "a" ? "A ×" + r.a : where === "b" ? "B ×" + r.b : r.a === r.b ? "Both ×" + r.a : "A ×" + r.a + " · B ×" + r.b;
+      const said = where === "a" ? r.a + " in " + nameA + " only" : where === "b" ? r.b + " in " + nameB + " only"
+        : r.a + " in " + nameA + ", " + r.b + " in " + nameB;
+      node.querySelector(".face").setAttribute("aria-label", r.name + (r.commander ? ", commander" : "") + ", " + said + ". Show the full card");
+      let tags = node.querySelector(".tags");
+      if (!tags) { tags = el("div", "tags"); node.append(tags); }
+      tags.prepend(el("span", "tag vs-tag vs-" + where, (r.commander ? "Commander · " : "") + text));
+      return node;
+    }
+
+    function draw() {
+      for (const id of IDS) {
+        const on = pick === id;
+        if (paths[id]) {
+          paths[id].setAttribute("aria-pressed", String(on));
+          paths[id].classList.toggle("picked", on);
+          paths[id].classList.toggle("dim", pick !== null && !on);
+        }
+        buttons[id].setAttribute("aria-pressed", String(on));
+      }
+      all.disabled = pick === null;
+      const list = pick ? regions[pick] : rowsAll;
+      const g = GROUPINGS[group];
+      const groups = new Map();
+      for (const r of list) {
+        const key = g.key(r, cards[r.name]);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(r);
+      }
+      const order = g.order ? g.order([...groups.keys()]) : [...groups.keys()];
+      const mvThenName = (a, b) => (cards[a.name]?.mana_value ?? 99) - (cards[b.name]?.mana_value ?? 99) || byName(a, b);
+      const showing = el("p", "vs-showing", pick ? "Showing " + cardsWord(list.length) + " " + REGION[pick].long.replace(/^Only/, "only").replace(/^In/, "in") + "."
+        : "Showing all " + cardsWord(list.length) + " from both decks.");
+      showing.setAttribute("role", "status");
+      const piles = el("div", "piles");
+      for (const key of order) {
+        const rows = groups.get(key).slice().sort(group === "name" || group === "mv" ? byName : mvThenName);
+        const pile = el("section", "pile");
+        pile.dataset.key = key;
+        const h = el("h2", "", g.title ? g.title(key) : key);
+        h.append(el("span", "n", String(rows.length)));
+        const stack = el("div", "stack");
+        rows.forEach((r) => stack.append(versusCard(r)));
+        pile.append(h, stack);
+        piles.append(pile);
+      }
+      // Only the stacks are rebuilt, so a focused region or sort option keeps its focus.
+      below.replaceChildren(showing, piles);
+    }
+    const below = el("div", "piles-wrap");
+    below.style.display = "grid";
+    below.style.gap = "18px";
+    view.replaceChildren(vs, fs, below);
+    draw();
+  }
+
+  // ---- comparison and combo pages: their own kinds, never tabs on a deck page ----------------
+  // Shared by both: no group-by control and no deck statistics; the count line states what is shown.
+  function plainPage(data, eyebrow, countText) {
+    $("eyebrow").textContent = eyebrow + " · generated " + (data.generated || "on an unknown date");
+    $("group-by").hidden = true;
+    $("stats").hidden = true;
+    $("count").replaceChildren(countText);
+  }
+
+  function cardFacts(card) {
+    if (!card) return "Not found on Scryfall";
+    const bits = [];
+    if (card.type_line) bits.push(card.type_line);
+    if (typeof card.mana_value === "number") bits.push("Mana value " + card.mana_value);
+    return bits.join(" · ");
+  }
+
+  function renderCompare(data) {
+    const names = Array.isArray(data.compare?.cards) ? data.compare.cards : [];
+    if (!names.length) return fail("The page data has no cards to compare.");
+    const cards = data.cards || {};
+    plainPage(data, "Card comparison", names.length + " cards side by side");
+    const out = [];
+    if (data.compare.note) out.push(el("p", "cmp-note", data.compare.note));
+    const grid = el("div", "cmp");
+    for (const name of names) {
+      const fig = el("figure", "cmp-item");
+      const cap = el("figcaption");
+      cap.append(el("strong", "", name), el("span", "", cardFacts(cards[name])));
+      fig.append(cardEl({ name, quantity: 1 }, cards[name]), cap);
+      grid.append(fig);
+    }
+    out.push(grid);
+    $("view").replaceChildren(...out);
+  }
+
+  // Zone letters exactly as the combo tool returns them.
+  const ZONE_NAMES = { H: "hand", B: "battlefield", G: "graveyard", E: "exile", L: "library", C: "command zone" };
+  const zoneText = (zones) => (Array.isArray(zones) && zones.length
+    ? "Starts in " + zones.map((z) => ZONE_NAMES[z] || z).join(" or ") : "");
+
+  function renderCombo(data) {
+    const combo = data.combo;
+    if (!combo || !Array.isArray(combo.uses)) return fail("The page data has no combo in it.");
+    const cards = data.cards || {};
+    // The steps are the combo tool's description, one per line, shown as written.
+    const steps = String(combo.description || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    const results = arr(combo.produces);
+    plainPage(data, "Combo walkthrough", combo.uses.length + " cards · " + steps.length + (steps.length === 1 ? " step" : " steps"));
+
+    const left = el("section");
+    left.setAttribute("aria-labelledby", "cmb-cards-h");
+    const lh = el("h2", "", "The cards, in order");
+    lh.id = "cmb-cards-h";
+    const pieces = el("ol", "cmb-pieces");
+    for (const u of combo.uses) {
+      const li = el("li", "cmb-piece");
+      const label = el("div", "label");
+      label.append(el("strong", "", u.name));
+      const where = [zoneText(u.zones), u.must_be_commander ? "Must be your commander" : ""].filter(Boolean).join(" · ");
+      if (where) label.append(el("span", "", where));
+      li.append(cardEl({ name: u.name, quantity: u.quantity || 1 }, cards[u.name]), label);
+      pieces.append(li);
+    }
+    left.append(lh, pieces);
+
+    const side = el("div", "cmb-side");
+    const box = (title, body) => { const b = el("section", "cmb-box"); b.append(el("h2", "", title), body); return b; };
+    const ol = el("ol", "cmb-steps");
+    for (const s of steps) ol.append(el("li", "", s));
+    side.append(box("Steps", ol));
+    const ul = el("ul", "cmb-results");
+    for (const r of results) ul.append(el("li", "", r));
+    side.append(box("Results", ul));
+
+    const facts = el("dl", "cmb-facts");
+    const fact = (k, v, cls) => { facts.append(el("dt", "", k), el("dd", cls || "", v)); };
+    for (const r of arr(combo.requires)) {
+      fact("Also needs", (r.quantity > 1 ? r.quantity + " × " : "") + r.template + (zoneText(r.zones) ? " (" + zoneText(r.zones).toLowerCase() + ")" : ""));
+    }
+    if (combo.prerequisites) fact("Before you start", combo.prerequisites);
+    if (combo.mana_needed) fact("Mana needed", combo.mana_needed, "mono");
+    if (combo.color_identity) fact("Color identity", combo.color_identity, "mono");
+    if (facts.childElementCount) side.append(box("Setup", facts));
+    side.append(el("p", "cmb-source", "Steps and results as Commander Spellbook returned them through "
+      + (combo.source || "the combo tool") + (combo.id ? ", combo " + combo.id : "") + "."));
+
+    const wrap = el("div", "cmb");
+    wrap.append(left, side);
+    $("view").replaceChildren(wrap);
+  }
+
+  // ---- drag link ---------------------------------------------------------------------------
+  // A face's `uri`, unchanged, when it is an https address; otherwise null and the face is not
+  // draggable. The scheme is compared case-insensitively, as URLs define it.
+  function dragUri(face) {
+    const uri = face && face.uri;
+    if (typeof uri !== "string") return null;
+    try {
+      return new URL(uri).protocol === "https:" ? uri : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  // ---- end drag link -----------------------------------------------------------------------
+
+  // ---- one card ----------------------------------------------------------------------------
+  function faceOf(name, card) {
+    const faces = card?.faces || [];
+    const i = Math.min(flipped.get(name) || 0, Math.max(faces.length - 1, 0));
+    return { faces, i, face: faces[i] };
+  }
+
+  function art(entry, card) {
+    const { face, faces, i } = faceOf(entry.name, card);
+    if (face && face.src) {
+      const img = el("img");
+      img.src = face.src; img.alt = face.name + (faces.length > 1 ? " (face " + (i + 1) + " of " + faces.length + ")" : "");
+      img.loading = "lazy"; img.decoding = "async";
+      // Dragging carries the face's own image address as data.json gives it (the card images
+      // tool's `uri`), not this page's asset address, so a deck builder that recognises a dropped
+      // Scryfall image link can identify the card. Nothing is fetched here.
+      const uri = dragUri(face);
+      if (uri) {
+        img.draggable = true;
+        img.addEventListener("dragstart", (ev) => {
+          hidePreview();
+          ev.dataTransfer.effectAllowed = "copyLink";
+          ev.dataTransfer.setData("text/uri-list", uri);
+          ev.dataTransfer.setData("text/plain", uri);
+          // A browser's own image drag also supplies HTML, and Archidekt refused a drop without this
+          // part ("No cards matched", observed 2026-11-16). The address is the
+          // image host's, which MCP-PRD §3.4 rates unlimited, so a target that renders it is fine.
+          const attr = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+          ev.dataTransfer.setData("text/html", '<img src="' + attr(uri) + '" alt="' + attr(face.name) + '">');
+        });
+      }
+      return img;
+    }
+    const ph = el("div", card ? "ph" : "ph notfound");
+    ph.append(el("strong", "", face ? face.name : entry.name));
+    if (card && card.type_line) ph.append(el("small", "", card.type_line));
+    ph.append(el("span", "why", card ? "Image not available" : "Not found on Scryfall"));
+    return ph;
+  }
+
+  function cardEl(entry, card) {
+    const wrap = el("div", "card");
+    const btn = el("button", "face");
+    btn.type = "button";
+    btn.setAttribute("aria-label", entry.name + (entry.quantity > 1 ? ", " + entry.quantity + " copies" : "") + ". Show the full card");
+    btn.append(art(entry, card));
+    wrap.append(btn);
+    const tags = el("div", "tags");
+    if (card && NO_FINAL.has(card.image_status)) tags.append(el("span", "tag warn", "No final image yet"));
+    if (entry.quantity > 1) tags.append(el("span", "tag", "×" + entry.quantity));
+    if (card && card.faces && card.faces.length > 1) {
+      const flip = el("button", "flip", "Flip");
+      flip.type = "button";
+      flip.setAttribute("aria-label", "Flip " + entry.name + " to its other face");
+      flip.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        flipped.set(entry.name, ((flipped.get(entry.name) || 0) + 1) % card.faces.length);
+        btn.replaceChildren(art(entry, card));
+        showPreview(btn, entry, card);
+      });
+      tags.append(flip);
+    }
+    if (tags.childElementCount) wrap.append(tags);
+    btn.addEventListener("click", () => openSheet(entry, card, btn));
+    btn.addEventListener("pointerenter", (ev) => { if (ev.pointerType === "mouse") showPreview(btn, entry, card); });
+    btn.addEventListener("pointerleave", hidePreview);
+    btn.addEventListener("focus", () => { if (btn.matches(":focus-visible")) showPreview(btn, entry, card); });
+    btn.addEventListener("blur", hidePreview);
+    return wrap;
+  }
+
+  // ---- hover preview: sized to the viewport, placed beside the card, never clipped ----------
+  const preview = $("preview");
+  function fitSize(maxW, maxH) {
+    let h = Math.min(maxH, 620), w = h * 63 / 88;
+    if (w > maxW) { w = maxW; h = w * 88 / 63; }
+    return { w, h };
+  }
+  function showPreview(anchor, entry, card) {
+    const vw = document.documentElement.clientWidth, vh = window.innerHeight, m = 12;
+    const r = anchor.getBoundingClientRect();
+    const right = vw - r.right - m * 2, left = r.left - m * 2;
+    const { w, h } = fitSize(Math.max(right, left, 160), vh - m * 2);
+    preview.replaceChildren(art(entry, card));
+    preview.style.width = w + "px"; preview.style.height = h + "px";
+    const x = right >= w ? r.right + m : left >= w ? r.left - m - w : Math.max(m, (vw - w) / 2);
+    const y = Math.min(Math.max(m, r.top), vh - h - m);
+    preview.style.left = x + "px"; preview.style.top = Math.max(m, y) + "px";
+    preview.classList.add("on");
+  }
+  function hidePreview() { preview.classList.remove("on"); }
+  window.addEventListener("scroll", hidePreview, { passive: true });
+
+  // ---- full-card sheet: tap, click, Enter --------------------------------------------------
+  const sheet = $("sheet");
+  let sheetEntry = null, sheetCard = null, sheetReturn = null;
+  function fillSheet() {
+    const { face, faces, i } = faceOf(sheetEntry.name, sheetCard);
+    $("sheet-card").replaceChildren(art(sheetEntry, sheetCard));
+    $("sheet-name").textContent = face ? face.name : sheetEntry.name;
+    const bits = [];
+    if (sheetCard) {
+      if (sheetCard.type_line) bits.push(sheetCard.type_line);
+      if (typeof sheetCard.mana_value === "number") bits.push("Mana value " + sheetCard.mana_value);
+      if (NO_FINAL.has(sheetCard.image_status)) bits.push("Scryfall has no final image yet");
+    } else bits.push("Not found on Scryfall");
+    if (sheetEntry.quantity > 1) bits.push(sheetEntry.quantity + " copies");
+    if (sheetEntry.role) bits.push(sheetEntry.role);
+    $("sheet-info").textContent = bits.join(" · ");
+    const flip = $("sheet-flip");
+    flip.hidden = faces.length < 2;
+    flip.textContent = i === 0 ? "Show back face" : "Show front face";
+  }
+  function openSheet(entry, card, from) {
+    hidePreview();
+    sheetEntry = entry; sheetCard = card; sheetReturn = from;
+    fillSheet();
+    if (typeof sheet.showModal === "function") sheet.showModal(); else sheet.setAttribute("open", "");
+  }
+  $("sheet-flip").addEventListener("click", () => {
+    const n = sheetCard.faces.length;
+    flipped.set(sheetEntry.name, ((flipped.get(sheetEntry.name) || 0) + 1) % n);
+    fillSheet();
+    if (sheetReturn) sheetReturn.replaceChildren(art(sheetEntry, sheetCard));
+  });
+  $("sheet-close").addEventListener("click", () => sheet.close ? sheet.close() : sheet.removeAttribute("open"));
+  sheet.addEventListener("click", (ev) => { if (ev.target === sheet && sheet.close) sheet.close(); });
+  sheet.addEventListener("close", () => { if (sheetReturn) sheetReturn.focus(); });
+})();
+</script>

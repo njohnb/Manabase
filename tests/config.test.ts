@@ -86,6 +86,11 @@ describe("resolveConfig — scryfallBaseUrl", () => {
     const config = resolveConfig({}, "linux");
     assert.equal(config.scryfallBaseUrl, "https://api.scryfall.com");
   });
+
+  test("the image host is its own base URL, the one Scryfall's image URIs are served from", () => {
+    const config = resolveConfig({}, "linux");
+    assert.equal(config.scryfallImagesBaseUrl, "https://cards.scryfall.io");
+  });
 });
 
 describe("resolveConfig — spellbookBaseUrl", () => {

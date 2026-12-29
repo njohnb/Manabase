@@ -32,8 +32,10 @@ export interface SourceSpec {
   /**
    * How a 2xx body is returned. Default `"json"` (parsed; a non-JSON body is a failure).
    * `"text"` returns the decoded body string unparsed — Wizards serves HTML and a TXT, not JSON.
+   * `"bytes"` returns the raw body as a `Uint8Array`, never decoded — card images. A non-2xx
+   * body is still decoded as text for `detailsFrom`, so failures keep the one shape.
    */
-  responseBody?: "json" | "text";
+  responseBody?: "json" | "text" | "bytes";
 }
 
 export interface HttpClient {
@@ -82,8 +84,13 @@ function rateLimitedFailure(sourceName: string, details?: string): Failure {
 
 async function mapResponse(spec: SourceSpec, response: Response): Promise<Result<unknown>> {
   const status = response.status;
-  const text = await response.text();
   const name = spec.sourceName;
+
+  if (spec.responseBody === "bytes" && status >= 200 && status < 300) {
+    return { ok: true, value: new Uint8Array(await response.arrayBuffer()) };
+  }
+
+  const text = await response.text();
 
   if (status >= 200 && status < 300) {
     if (spec.responseBody === "text") return { ok: true, value: text };

@@ -11,6 +11,8 @@ export interface Config {
   cacheDir: string;
   /** "https://api.scryfall.com" in production; overridable so tests never hit the network. */
   scryfallBaseUrl: string;
+  /** "https://cards.scryfall.io" — the image host (MCP-PRD §4.1.4); a second host, a second client. */
+  scryfallImagesBaseUrl: string;
   /** "https://backend.commanderspellbook.com"; read by nothing until CAP-02 ships. */
   spellbookBaseUrl: string;
   /** "https://magic.wizards.com" — the CR landing page lives here (MCP-PRD §4.6). */
@@ -31,6 +33,7 @@ export function resolveConfig(
     userAgent,
     cacheDir: resolveCacheDir(env, platform),
     scryfallBaseUrl,
+    scryfallImagesBaseUrl: "https://cards.scryfall.io",
     spellbookBaseUrl,
     wizardsSiteBaseUrl: "https://magic.wizards.com",
     wizardsMediaBaseUrl: "https://media.wizards.com",

@@ -9,10 +9,11 @@ import type { CardSearchData } from "../../src/tools/card-search.ts";
 import { cardSearch } from "../../src/tools/card-search.ts";
 import type { ComboSearchData } from "../../src/tools/combo-search.ts";
 import type { ComboFindDeckData } from "../../src/tools/combo-find-deck.ts";
-import { dispatchToolCall, toolDefinitions } from "../../src/tools/register.ts";
+import { dispatchToolCall, registerTools, toolDefinitions, toolDefinitionsFor } from "../../src/tools/register.ts";
 import type { Clients } from "../../src/tools/register.ts";
 import { createRulesStore } from "../../src/rules/store.ts";
 import type { RulesStore } from "../../src/rules/store.ts";
+import type { CardImagesDeps } from "../../src/tools/card-images.ts";
 import { syntheticCr } from "../rules/synthetic-cr.ts";
 
 // Same pattern as card-search.test.ts: loaded at runtime, so no `resolveJsonModule` and
@@ -170,12 +171,31 @@ describe("toolDefinitions", () => {
     assert.equal(tool.description, EXPECTED_DESCRIPTION);
   });
 
-  test("[CAP-03, CAP-04] tools/list reports exactly FIVE tools, card_rulings then rules_lookup", () => {
-    assert.equal(toolDefinitions.length, 5);
+  test("[CAP-03, CAP-04, CAP-05] tools/list reports exactly SIX tools, card_images last", () => {
+    assert.equal(toolDefinitions.length, 6);
     assert.deepEqual(
       toolDefinitions.map((t) => t.name),
-      ["card_search", "combo_search", "combo_find_deck", "card_rulings", "rules_lookup"],
+      ["card_search", "combo_search", "combo_find_deck", "card_rulings", "rules_lookup", "card_images"],
     );
+  });
+
+  test("[CAP-05] card_images' description names the cap, both miss lists, image_dir and the face split", () => {
+    const description = toolDefinitions[5]!.description;
+    assert.match(description, /at most 200/);
+    assert.match(description, /unresolved_cards/);
+    assert.match(description, /unhandled/);
+    assert.match(description, /image_dir/);
+    assert.match(description, /Front \/\/ Back/);
+    assert.match(description, /image_status/);
+    // Code review: pages by bytes, and names the per-face drag URI.
+    assert.match(description, /next_names/);
+    assert.match(description, /`uri`/);
+    const schema = toolDefinitions[5]!.inputSchema as {
+      required: string[];
+      properties: Record<string, { type: string; maxItems?: number }>;
+    };
+    assert.deepEqual(schema.required, ["names"]);
+    assert.equal(schema.properties.names!.maxItems, 200);
   });
 
   test("[CAP-03] card_rulings' description names the cap, unresolved_cards and the one-face-name rule", () => {
@@ -823,5 +843,98 @@ describe("dispatchToolCall — rules_lookup", () => {
 
     assert.equal(result.isError, true);
     assert.equal(JSON.parse(result.content[0]!.text).error.code, "unexpected");
+  });
+});
+
+describe("dispatchToolCall — card_images", () => {
+  function imageDeps(): { deps: CardImagesDeps; posts: string[]; imageGets: string[] } {
+    const posts: string[] = [];
+    const imageGets: string[] = [];
+    const deps: CardImagesDeps = {
+      scryfall: {
+        get: (path) => Promise.reject(new Error(`no API GET ${path}`)),
+        post(path, body) {
+          posts.push(path);
+          const names = (body as { identifiers: Array<{ name: string }> }).identifiers.map((i) => i.name);
+          return Promise.resolve({ ok: true, value: { object: "list", not_found: names.map((name) => ({ name })), data: [] } });
+        },
+      },
+      images: {
+        get(path) { imageGets.push(path); return Promise.reject(new Error("no image expected")); },
+        post: () => Promise.reject(new Error("no POST to the image host")),
+      },
+      imagesBaseUrl: "https://cards.scryfall.io",
+      fs: { exists: () => Promise.resolve(false), writeBytes: () => Promise.resolve() },
+      cacheDir: "cache-root",
+    };
+    return { deps, posts, imageGets };
+  }
+
+  test("routes `names` to the handler through its own dependencies, never the shared clients", async () => {
+    const { clients, scryfallCalls, spellbookCalls } = makeClients();
+    const { deps, posts } = imageDeps();
+
+    const result = await dispatchToolCall({ ...clients, cardImages: deps }, "card_images", { names: ["Zzzz"] });
+
+    assert.equal(result.isError, undefined);
+    assert.deepEqual(JSON.parse(result.content[0]!.text).unresolved_cards, ["Zzzz"]);
+    assert.deepEqual(posts, ["/cards/collection"]);
+    assert.equal(scryfallCalls.length + spellbookCalls.length, 0);
+  });
+
+  test("a non-array `names` reaches the handler as empty, and is refused there", async () => {
+    const { clients } = makeClients();
+    const { deps, posts } = imageDeps();
+
+    const result = await dispatchToolCall({ ...clients, cardImages: deps }, "card_images", { names: "Sol Ring" });
+
+    assert.equal(result.isError, true);
+    assert.equal(JSON.parse(result.content[0]!.text).error.code, "bad_request");
+    assert.deepEqual(posts, []);
+  });
+
+  test("a bundle with no image dependencies is a structured failure, never a throw", async () => {
+    const { clients } = makeClients();
+
+    const result = await dispatchToolCall(clients, "card_images", { names: ["Sol Ring"] });
+
+    assert.equal(result.isError, true);
+    assert.equal(JSON.parse(result.content[0]!.text).error.code, "unexpected");
+  });
+});
+
+describe("registerTools — per-surface registration (code review)", () => {
+  /** A stand-in for the SDK server that records the two handlers registerTools installs. */
+  function fakeServer() {
+    const handlers: Array<(request: unknown) => Promise<unknown>> = [];
+    const server = {
+      setRequestHandler: (_schema: unknown, handler: (request: unknown) => Promise<unknown>) => handlers.push(handler),
+    };
+    return {
+      server: server as unknown as Parameters<typeof registerTools>[0],
+      list: async () =>
+        ((await handlers[0]!({ method: "tools/list" })) as { tools: Array<{ name: string }> }).tools.map((t) => t.name),
+      call: (name: string, args: unknown) => handlers[1]!({ method: "tools/call", params: { name, arguments: args } }),
+    };
+  }
+
+  test("the plugin surface lists every tool, card_images included", async () => {
+    const fake = fakeServer();
+    registerTools(fake.server, makeClients().clients, "plugin");
+    assert.deepEqual(await fake.list(), toolDefinitions.map((t) => t.name));
+    assert.ok((await fake.list()).includes("card_images"));
+  });
+
+  test("the MCPB surface lists every tool except card_images", async () => {
+    const fake = fakeServer();
+    registerTools(fake.server, makeClients().clients, "mcpb");
+    assert.deepEqual(await fake.list(), ["card_search", "combo_search", "combo_find_deck", "card_rulings", "rules_lookup"]);
+    assert.deepEqual(toolDefinitionsFor("mcpb").map((t) => t.name), await fake.list());
+  });
+
+  test("on the MCPB surface a card_images call is an unknown tool, never dispatched", async () => {
+    const fake = fakeServer();
+    registerTools(fake.server, makeClients().clients, "mcpb");
+    await assert.rejects(fake.call("card_images", { names: ["Sol Ring"] }), /Unknown tool: card_images/);
   });
 });
