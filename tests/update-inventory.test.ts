@@ -30,7 +30,7 @@ describe("update-inventory — page.html", () => {
     assert.doesNotThrow(() => new Function(PAGE.slice(PAGE.lastIndexOf("<script>") + 8, PAGE.lastIndexOf("</script>"))));
   });
 
-  test("search: words, colors that fit, and one printing meeting rarity and foil together", () => {
+  test("search: words, only the colors picked, and one printing meeting rarity and foil together", () => {
     const source = PAGE.slice(PAGE.indexOf("function filterCards"), PAGE.indexOf("// ---- end search"));
     const filter = new Function("fold", `${source}; return filterCards;`)((s: string) => s.toLowerCase());
     const card = (n: string, c: string, v: number, p: unknown[]) => ({ n, c, v, t: "Creature", p, key: n, hay: `${n} creature` });
@@ -41,8 +41,10 @@ describe("update-inventory — page.html", () => {
     ];
     const names = (f: object) => filter(cards, { q: "", colors: [], type: "", mv: "", rarity: "", foil: false, ...f }).map((c: any) => c.n);
     assert.deepEqual(names({ q: "bear creature" }), ["bear", "golgari bear"]);
-    assert.deepEqual(names({ colors: ["G"] }), ["bear", "golem"]);
+    assert.deepEqual(names({ colors: ["G"] }), ["bear"]);
     assert.deepEqual(names({ colors: ["C"] }), ["golem"]);
+    assert.deepEqual(names({ colors: ["B", "G"] }), ["bear", "golgari bear"]);
+    assert.deepEqual(names({ colors: ["G", "C"] }), ["bear", "golem"]);
     assert.deepEqual(names({ mv: "7" }), ["golem"]);
     assert.deepEqual(names({ rarity: "rare", foil: true }), ["golgari bear"]);
   });
@@ -94,6 +96,9 @@ describe("update-inventory — sorting", () => {
     const tied = [card("b", 1, "", "Land", "rare", 1), card("a", 1, "", "Land", "rare", 1)];
     for (const reverse of [false, true]) assert.deepEqual(sortCards(tied, "mv", reverse).map((c: any) => c.n), ["a", "b"]);
     assert.equal(tied[0]!.n, "b");
+  });
+  test("choosing a sort mixes the groups into one list", () => {
+    assert.match(PAGE, /e\.target\.id === "sort"\) \{[^}]*\$\("group"\)\.value = "none"/);
   });
   test("the page offers exactly the orders it can sort by", () => {
     const offered = [...part('<select id="sort">', '</select></label>\n      <label class="field grow">Group').matchAll(/value="(\w+)"/g)].map((m) => m[1]);

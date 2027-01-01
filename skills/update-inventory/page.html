@@ -127,7 +127,7 @@ footer p { margin: 0 0 4px; }
   <section class="tools" aria-label="Search and filters" id="tools" hidden>
     <input id="q" type="search" placeholder="Search names, types and rules text" aria-label="Search names, types and rules text" autocomplete="off" spellcheck="false">
     <div class="row">
-      <fieldset class="field"><legend>Fits these colors</legend><div class="pips" id="colors"></div></fieldset>
+      <fieldset class="field"><legend>Only these colors</legend><div class="pips" id="colors"></div></fieldset>
       <label class="field grow">Type<select id="type"><option value="">Any type</option></select></label>
       <label class="field grow">Mana value<select id="mv"><option value="">Any</option></select></label>
       <label class="field grow">Rarity<select id="rarity"><option value="">Any</option><option value="common">Common</option><option value="uncommon">Uncommon</option><option value="rare">Rare</option><option value="mythic">Mythic</option></select></label>
@@ -178,8 +178,8 @@ footer p { margin: 0 0 4px; }
     const words = fold(f.q).split(/\s+/).filter(Boolean);
     return cards.filter((c) =>
       words.every((w) => c.hay.includes(w)) &&
-      // "Fits": every color of the card's identity is among those picked. C alone means colorless.
-      (!f.colors.length || [...c.c].every((x) => f.colors.includes(x))) &&
+      // Only the colors picked: no card with another color, and colorless cards only when C is picked.
+      (!f.colors.length || [...(c.c || "C")].every((x) => f.colors.includes(x))) &&
       (!f.type || c.t.includes(f.type)) &&
       (f.mv === "" || (f.mv === "7" ? c.v >= 7 : Math.floor(c.v) === Number(f.mv))) &&
       // One printing must meet both, so "rare" plus "foils only" means a rare foil.
@@ -421,7 +421,8 @@ footer p { margin: 0 0 4px; }
       let timer;
       $("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(update, 120); });
       const turn = (on) => $("reverse").setAttribute("aria-pressed", String(on));
-      $("tools").addEventListener("change", (e) => { if (e.target.id === "sort") turn(false); if (e.target.id !== "q") update(); });
+      // A new sort runs through the whole list, colors mixed; Group by can split it again afterwards.
+      $("tools").addEventListener("change", (e) => { if (e.target.id === "sort") { turn(false); $("group").value = "none"; } if (e.target.id !== "q") update(); });
       $("reverse").addEventListener("click", () => { turn(!state().reverse); update(); });
       $("clear").addEventListener("click", () => {
         for (const i of document.querySelectorAll("#tools input")) { if (i.type === "checkbox") i.checked = false; else i.value = ""; }
