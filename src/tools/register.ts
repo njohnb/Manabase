@@ -13,6 +13,8 @@ import { rulesLookup } from "./rules-lookup.ts";
 import type { RulesStore } from "../rules/store.ts";
 import { MAX_IMAGE_CARDS, cardImages } from "./card-images.ts";
 import type { CardImagesDeps } from "./card-images.ts";
+import { collectionImport } from "./collection-import.ts";
+import type { CollectionImportDeps } from "./collection-import.ts";
 
 /**
  * The tool result shape this slice emits: text-JSON only, no `structuredContent`.
@@ -48,6 +50,8 @@ export interface Clients {
    * the filesystem and the cache directory (MCP-PRD CAP-05). Optional for the reason `rules` is.
    */
   cardImages?: CardImagesDeps;
+  /** CAP-06. Optional for the reason `rules` is: a bundle without it answers with a failure. */
+  collection?: CollectionImportDeps;
 }
 
 // (MCP-PRD OQ-01) Deep Scryfall-syntax teaching ships in the plugin's skill, not here —
@@ -244,6 +248,27 @@ const CARD_IMAGES_INPUT_SCHEMA = {
 } as const;
 
 export const CARD_IMAGES_TOOL_NAME = "card_images";
+
+const COLLECTION_IMPORT_DESCRIPTION =
+  "Import or refresh the user's own Magic: The Gathering card collection from a CSV exported by the " +
+  "ManaBox app. Each export replaces the stored collection: cards added or removed in ManaBox are " +
+  "picked up by exporting again. Pass `path` (the full path) the first time; after that, call with " +
+  "no arguments to refresh: the newest export beside the last one is found, numbered copies " +
+  "included. Saves immediately and returns counts and a short list of what was added, removed and " +
+  "changed, never the collection itself. Do not read the CSV yourself. If `saved` is false, the " +
+  "export would remove over 10% of the collection and nothing was saved: ask the user, and only if " +
+  "they agree call again with the returned `confirm_large_removal` value. `unresolved` cards are " +
+  "owned but unknown to Scryfall; `skipped_rows` could not be read.";
+
+const COLLECTION_IMPORT_INPUT_SCHEMA = {
+  type: "object",
+  properties: {
+    path: { type: "string", description: "Full path to the ManaBox CSV export. Omit to refresh from where the last one was." },
+    confirm_large_removal: { type: "string", description: "Only after the user agreed to a large removal: the value the stopped call returned." },
+  },
+} as const;
+
+export const COLLECTION_IMPORT_TOOL_NAME = "collection_import";
 export const COMBO_SEARCH_TOOL_NAME = "combo_search";
 export const COMBO_FIND_DECK_TOOL_NAME = "combo_find_deck";
 
@@ -280,6 +305,11 @@ export const toolDefinitions: Array<{ name: string; description: string; inputSc
     name: CARD_IMAGES_TOOL_NAME,
     description: CARD_IMAGES_DESCRIPTION,
     inputSchema: CARD_IMAGES_INPUT_SCHEMA,
+  },
+  {
+    name: COLLECTION_IMPORT_TOOL_NAME,
+    description: COLLECTION_IMPORT_DESCRIPTION,
+    inputSchema: COLLECTION_IMPORT_INPUT_SCHEMA,
   },
 ];
 
@@ -337,6 +367,7 @@ export async function dispatchToolCall(
   if (name === CARD_RULINGS_TOOL_NAME) return dispatchCardRulings(clients.scryfall, args);
   if (name === RULES_LOOKUP_TOOL_NAME) return dispatchRulesLookup(clients.rules, args);
   if (name === CARD_IMAGES_TOOL_NAME) return dispatchCardImages(clients.cardImages, args);
+  if (name === COLLECTION_IMPORT_TOOL_NAME) return dispatchCollectionImport(clients.collection, args);
   throw new Error(`Unknown tool: ${name}`);
 }
 
@@ -494,6 +525,25 @@ async function dispatchCardRulings(client: HttpClient, args: unknown): Promise<T
  * `card_images` reaches Scryfall's API (names) and its image host, through its own dependencies.
  * A non-array `names` arrives as an empty list, where the one message describing a valid call lives.
  */
+async function dispatchCollectionImport(
+  deps: CollectionImportDeps | undefined,
+  args: unknown,
+): Promise<ToolCallResult> {
+  if (deps === undefined) {
+    return errorResult({
+      error: { code: "unexpected", message: "collection_import is not configured in this server build." },
+    });
+  }
+  const raw =
+    typeof args === "object" && args !== null && !Array.isArray(args)
+      ? (args as Record<string, unknown>)
+      : {};
+  return toolResult(await collectionImport(deps, {
+    ...(typeof raw.path === "string" ? { path: raw.path } : {}),
+    ...(typeof raw.confirm_large_removal === "string" ? { confirm_large_removal: raw.confirm_large_removal } : {}),
+  }));
+}
+
 async function dispatchCardImages(deps: CardImagesDeps | undefined, args: unknown): Promise<ToolCallResult> {
   if (deps === undefined) {
     return errorResult({

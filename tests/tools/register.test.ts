@@ -14,6 +14,7 @@ import type { Clients } from "../../src/tools/register.ts";
 import { createRulesStore } from "../../src/rules/store.ts";
 import type { RulesStore } from "../../src/rules/store.ts";
 import type { CardImagesDeps } from "../../src/tools/card-images.ts";
+import type { CollectionImportDeps } from "../../src/tools/collection-import.ts";
 import { syntheticCr } from "../rules/synthetic-cr.ts";
 
 // Same pattern as card-search.test.ts: loaded at runtime, so no `resolveJsonModule` and
@@ -171,11 +172,11 @@ describe("toolDefinitions", () => {
     assert.equal(tool.description, EXPECTED_DESCRIPTION);
   });
 
-  test("[CAP-03, CAP-04, CAP-05] tools/list reports exactly SIX tools, card_images last", () => {
-    assert.equal(toolDefinitions.length, 6);
+  test("[CAP-03 to CAP-06] tools/list reports exactly SEVEN tools, collection_import last", () => {
+    assert.equal(toolDefinitions.length, 7);
     assert.deepEqual(
       toolDefinitions.map((t) => t.name),
-      ["card_search", "combo_search", "combo_find_deck", "card_rulings", "rules_lookup", "card_images"],
+      ["card_search", "combo_search", "combo_find_deck", "card_rulings", "rules_lookup", "card_images", "collection_import"],
     );
   });
 
@@ -903,6 +904,50 @@ describe("dispatchToolCall — card_images", () => {
   });
 });
 
+describe("dispatchToolCall — collection_import", () => {
+  test("passes the path and the confirmation through, and returns the summary", async () => {
+    const files = new Map([["/dl/IRL.csv", "Name,Foil,Quantity,Scryfall ID\nSol Ring,normal,1,00000000-0000-4000-8000-000000000001\n"]]);
+    const collection: CollectionImportDeps = {
+      scryfall: {
+        get: () => Promise.reject(new Error("no GET")),
+        post: () => Promise.resolve({ ok: true, value: { object: "list", data: [], not_found: [] } }),
+      },
+      fs: {
+        stat: async (p) => (files.has(p) ? { size: 1, modifiedMs: 0 } : undefined),
+        list: async () => [],
+        readText: async (p) => files.get(p),
+        writeText: async () => undefined,
+      },
+      now: () => 0,
+      pause: async () => undefined,
+      cacheDir: "/cache",
+    };
+    const result = await dispatchToolCall(
+      { ...makeClients().clients, collection }, "collection_import", { path: "/dl/IRL.csv", confirm_large_removal: 7 },
+    );
+    assert.equal(result.isError, undefined);
+    assert.equal(JSON.parse(result.content[0]!.text).after.copies, 1);
+  });
+
+  test("called with no arguments and nothing imported, it asks for a path", async () => {
+    const collection: CollectionImportDeps = {
+      scryfall: makeClients().clients.scryfall,
+      fs: { stat: async () => undefined, list: async () => [], readText: async () => undefined, writeText: async () => undefined },
+      now: () => 0,
+      pause: async () => undefined,
+      cacheDir: "/cache",
+    };
+    const result = await dispatchToolCall({ ...makeClients().clients, collection }, "collection_import", undefined);
+    assert.equal(result.isError, true);
+    assert.equal(JSON.parse(result.content[0]!.text).error.code, "bad_request");
+  });
+
+  test("a build without its dependencies is a structured failure, never a throw", async () => {
+    const result = await dispatchToolCall(makeClients().clients, "collection_import", {});
+    assert.equal(JSON.parse(result.content[0]!.text).error.code, "unexpected");
+  });
+});
+
 describe("registerTools — per-surface registration (code review)", () => {
   /** A stand-in for the SDK server that records the two handlers registerTools installs. */
   function fakeServer() {
@@ -928,7 +973,7 @@ describe("registerTools — per-surface registration (code review)", () => {
   test("the MCPB surface lists every tool except card_images", async () => {
     const fake = fakeServer();
     registerTools(fake.server, makeClients().clients, "mcpb");
-    assert.deepEqual(await fake.list(), ["card_search", "combo_search", "combo_find_deck", "card_rulings", "rules_lookup"]);
+    assert.deepEqual(await fake.list(), ["card_search", "combo_search", "combo_find_deck", "card_rulings", "rules_lookup", "collection_import"]);
     assert.deepEqual(toolDefinitionsFor("mcpb").map((t) => t.name), await fake.list());
   });
 

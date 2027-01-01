@@ -6603,8 +6603,8 @@ var require_formats = __commonJS({
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.formatNames = exports.fastFormats = exports.fullFormats = void 0;
-    function fmtDef(validate, compare) {
-      return { validate, compare };
+    function fmtDef(validate, compare2) {
+      return { validate, compare: compare2 };
     }
     exports.fullFormats = {
       // date: http://tools.ietf.org/html/rfc3339#section-5.6
@@ -15518,6 +15518,43 @@ function resolveCacheDir(env, platform) {
   return `${homedir()}/.cache/manabase`;
 }
 
+// src/collection/store.ts
+import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+function collectionPaths(cacheDir) {
+  const dir = join(cacheDir, "collection");
+  return { collection: join(dir, "collection.json"), details: join(dir, "details.json") };
+}
+function createNodeCollectionFs(instanceTag) {
+  let writes = 0;
+  return {
+    stat: (path) => stat(path).then(
+      (s) => s.isFile() ? { size: s.size, modifiedMs: s.mtimeMs } : void 0,
+      () => void 0
+    ),
+    list: (dir) => readdir(dir).catch(() => []),
+    readText: async (path) => {
+      try {
+        return await readFile(path, "utf8");
+      } catch (err) {
+        if (err.code === "ENOENT") return void 0;
+        throw err;
+      }
+    },
+    writeText: async (path, text) => {
+      await mkdir(dirname(path), { recursive: true });
+      const temp = `${path}.${instanceTag}.${writes++}.tmp`;
+      try {
+        await writeFile(temp, text, "utf8");
+        await rename(temp, path);
+      } catch (err) {
+        await rm(temp, { force: true }).catch(() => void 0);
+        throw err;
+      }
+    }
+  };
+}
+
 // src/http/client.ts
 function describe2(err) {
   return err instanceof Error ? err.message : String(err);
@@ -15538,10 +15575,11 @@ function fail(code, message, status, details) {
   if (details !== void 0) error2.details = details;
   return { ok: false, error: error2 };
 }
-function rateLimitedFailure(sourceName, details) {
+function rateLimitedFailure(sourceName, lockoutMs, details) {
+  const seconds = Math.round(lockoutMs / 1e3);
   return fail(
     "rate_limited",
-    `${sourceName} rate limit persisted after a 30 second backoff; wait at least 30 seconds before retrying.`,
+    `${sourceName} rate limit persisted after a ${seconds} second backoff; wait at least ${seconds} seconds before retrying.`,
     429,
     details
   );
@@ -15572,6 +15610,7 @@ async function mapResponse(spec2, response) {
 function createHttpClient(spec2, deps) {
   const fetchImpl = deps?.fetchImpl ?? globalThis.fetch;
   const now = deps?.now ?? Date.now;
+  const lockoutMs = spec2.lockoutMs ?? 3e4;
   const sleep = deps?.sleep ?? ((ms) => new Promise((r) => {
     setTimeout(r, ms);
   }));
@@ -15626,13 +15665,13 @@ function createHttpClient(spec2, deps) {
       lane.nextAllowedAt = now() + spacingMs;
       let attempt = await attemptOnce(url, init);
       if (attempt.throttled) {
-        await sleep(3e4);
+        await sleep(lockoutMs);
         lane.nextAllowedAt = now() + spacingMs;
         attempt = await attemptOnce(url, init);
         if (attempt.throttled) {
-          lane.nextAllowedAt = now() + 3e4;
+          lane.nextAllowedAt = now() + lockoutMs;
           const text = await attempt.response.text().catch(() => "");
-          return rateLimitedFailure(spec2.sourceName, spec2.detailsFrom(text));
+          return rateLimitedFailure(spec2.sourceName, lockoutMs, spec2.detailsFrom(text));
         }
       }
       return attempt.result;
@@ -15686,14 +15725,16 @@ function createScryfallClient(config3, deps) {
       other: { spacingMs: 100 }
     },
     defaultLane: "other",
+    // Scryfall's own 429 body said "try again after 60 seconds" (MCP-PRD §4.1.2, 2026-12-31).
+    lockoutMs: 61e3,
     detailsFrom
   };
   return createHttpClient(spec2, deps);
 }
 
 // src/scryfall/images.ts
-import { mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { mkdir as mkdir2, rename as rename2, rm as rm2, stat as stat2, writeFile as writeFile2 } from "node:fs/promises";
+import { dirname as dirname2 } from "node:path";
 var IMAGE_LANE_MS = 100;
 function detailsFrom2(_text) {
   return void 0;
@@ -15716,18 +15757,18 @@ function createScryfallImageClient(config3, deps) {
 function createNodeImageFs(instanceTag) {
   let writes = 0;
   return {
-    exists: (path) => stat(path).then(
+    exists: (path) => stat2(path).then(
       (s) => s.isFile() && s.size > 0,
       () => false
     ),
     writeBytes: async (path, bytes) => {
-      await mkdir(dirname(path), { recursive: true });
+      await mkdir2(dirname2(path), { recursive: true });
       const temp = `${path}.${instanceTag}.${writes++}.tmp`;
       try {
-        await writeFile(temp, bytes);
-        await rename(temp, path);
+        await writeFile2(temp, bytes);
+        await rename2(temp, path);
       } catch (err) {
-        await rm(temp, { force: true }).catch(() => void 0);
+        await rm2(temp, { force: true }).catch(() => void 0);
         throw err;
       }
     }
@@ -16667,7 +16708,7 @@ function byKeyword(deps, loaded, query) {
 }
 
 // src/tools/card-images.ts
-import { join } from "node:path";
+import { join as join2 } from "node:path";
 var MAX_IMAGE_CARDS = 200;
 var NOTE_RESERVE = 600;
 var SCRYFALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -16754,7 +16795,7 @@ async function fetchFace(deps, state, file, name, uri) {
   if (url.origin !== new URL(deps.imagesBaseUrl).origin) {
     return { name, error: `Scryfall served the image on ${url.origin}, not ${deps.imagesBaseUrl}; it was not fetched.` };
   }
-  const path = join(deps.cacheDir, "images", file);
+  const path = join2(deps.cacheDir, "images", file);
   if (await deps.fs.exists(path).catch(() => false)) return { name, file, uri };
   if (state.stopped !== void 0) return { name, uri, error: `Not requested: ${state.stopped}` };
   const result = await deps.images.get(`${url.pathname}${url.search}`);
@@ -16840,7 +16881,7 @@ async function fetchImages(deps, params) {
       `Scryfall did not report ${unpaired.join(", ")} missing, but which listed card answers each could not be told apart by name, so no card carries them as \`requested\`; they are among \`cards\` under Scryfall's spelling.`
     );
   }
-  const image_dir = join(deps.cacheDir, "images");
+  const image_dir = join2(deps.cacheDir, "images");
   const nextKey = (entry) => entry.requested ?? entry.name;
   let bytes = JSON.stringify({ image_dir, cards: [], unresolved_cards: unresolved, unhandled, next_names: [], note: listingNotes.join(" ") }).length + NOTE_RESERVE;
   let restNames = built.reduce((sum, entry) => sum + arrayCost(nextKey(entry)), 0);
@@ -16876,6 +16917,340 @@ async function fetchImages(deps, params) {
   notes.push(...listingNotes);
   if (notes.length > 0) data.note = notes.join(" ");
   return { ok: true, value: data };
+}
+
+// src/tools/collection-import.ts
+import { createHash } from "node:crypto";
+import { basename, dirname as dirname3, isAbsolute, join as join3 } from "node:path";
+
+// src/collection/details.ts
+var BATCH_SIZE2 = 75;
+var PAUSE_MS = 1e3;
+var MAX_AGE_MS = 30 * 864e5;
+var FACE_FIELDS = ["name", "mana_cost", "type_line", "oracle_text", "colors", "power", "toughness", "loyalty"];
+function pickFace(source) {
+  return Object.fromEntries(FACE_FIELDS.filter((f) => source[f] !== void 0).map((f) => [f, source[f]]));
+}
+function toStored(card, fetched_at) {
+  const oracle_id = card.oracle_id ?? card.card_faces?.[0]?.oracle_id;
+  return {
+    fetched_at,
+    ...pickFace(card),
+    ...oracle_id !== void 0 ? { oracle_id } : {},
+    mana_value: card.cmc,
+    color_identity: card.color_identity,
+    ...card.keywords !== void 0 ? { keywords: card.keywords } : {},
+    rarity: card.rarity,
+    set: card.set,
+    ...card.collector_number !== void 0 ? { collector_number: card.collector_number } : {},
+    ...card.legalities?.["commander"] !== void 0 ? { commander: card.legalities["commander"] } : {},
+    ...card.card_faces !== void 0 ? { faces: card.card_faces.map(pickFace) } : {}
+  };
+}
+async function fetchDetails(client, ids, cards, now, pause) {
+  const fetchedAt = new Date(now).toISOString();
+  const wanted = ids.filter((id) => {
+    const known = cards[id];
+    return known === void 0 || !(now - Date.parse(known.fetched_at) <= MAX_AGE_MS);
+  });
+  let requests = 0;
+  for (let start = 0; start < wanted.length; start += BATCH_SIZE2) {
+    const batch = wanted.slice(start, start + BATCH_SIZE2);
+    if (requests > 0) await pause(PAUSE_MS);
+    requests++;
+    const result = await client.post("/cards/collection", { identifiers: batch.map((id) => ({ id })) });
+    if (!result.ok) return { requests, failure: result };
+    const data = result.value?.data;
+    if (!Array.isArray(data)) {
+      return {
+        requests,
+        failure: { ok: false, error: { code: "unexpected", message: "Scryfall returned a body that is not a card collection." } }
+      };
+    }
+    const found = new Map(data.map((card) => [card.id, card]));
+    for (const id of batch) {
+      const card = found.get(id);
+      if (card !== void 0) cards[id] = toStored(card, fetchedAt);
+      else cards[id] = { ...cards[id] ?? { not_found: true }, fetched_at: fetchedAt };
+    }
+  }
+  return { requests };
+}
+
+// src/collection/export.ts
+var REQUIRED = ["Name", "Foil", "Quantity", "Scryfall ID"];
+var UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+var QUANTITY = /^[1-9]\d{0,5}$/;
+var MAX_NAME = 300;
+function entryKey(entry) {
+  return `${entry.scryfall_id}|${entry.finish}`;
+}
+function readCsv(text) {
+  const rows = [];
+  let fields = [];
+  let field = "";
+  let quoted = false;
+  let line = 1;
+  let start = 1;
+  const endRow = () => {
+    fields.push(field);
+    if (fields.length > 1 || fields[0] !== "") rows.push({ line: start, fields });
+    fields = [];
+    field = "";
+  };
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === "\n") line++;
+    if (quoted) {
+      if (c !== '"') field += c;
+      else if (text[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else quoted = false;
+    } else if (c === '"' && field === "") quoted = true;
+    else if (c === ",") {
+      fields.push(field);
+      field = "";
+    } else if (c === "\n") {
+      endRow();
+      start = line;
+    } else if (c !== "\r") field += c;
+  }
+  if (quoted) return { rows, unclosedAt: start };
+  endRow();
+  return { rows };
+}
+function parseExport(text) {
+  const { rows, unclosedAt } = readCsv(text.replace(/^\uFEFF/, ""));
+  if (unclosedAt !== void 0) {
+    return {
+      ok: false,
+      message: `The row starting on line ${unclosedAt} opens a quote that never closes, so the rows after it cannot be read. Export the file from ManaBox again.`
+    };
+  }
+  const header = (rows[0]?.fields ?? []).map((h) => h.trim());
+  const missing = REQUIRED.filter((column) => !header.includes(column));
+  if (missing.length > 0) {
+    return {
+      ok: false,
+      message: `This is not a ManaBox CSV export: it has no ${missing.join(", ")} column. Export the collection from ManaBox as CSV.`
+    };
+  }
+  const at = (row, column) => (row.fields[header.indexOf(column)] ?? "").trim();
+  const entries = /* @__PURE__ */ new Map();
+  const badRows = [];
+  for (const row of rows.slice(1)) {
+    const scryfall_id = at(row, "Scryfall ID").toLowerCase();
+    const quantity = at(row, "Quantity");
+    const name = at(row, "Name");
+    const finish = at(row, "Foil");
+    const reason = !UUID.test(scryfall_id) ? "no valid Scryfall ID" : !QUANTITY.test(quantity) ? "quantity is not a positive whole number" : name === "" || name.length > MAX_NAME ? "no usable name" : finish === "" ? "no Foil value" : void 0;
+    if (reason !== void 0) {
+      badRows.push({ line: row.line, reason });
+      continue;
+    }
+    const key = entryKey({ scryfall_id, finish });
+    const existing = entries.get(key);
+    if (existing !== void 0) {
+      existing.quantity += Number(quantity);
+      continue;
+    }
+    const set = header.includes("Set code") ? at(row, "Set code") : "";
+    entries.set(key, { scryfall_id, finish, name, quantity: Number(quantity), ...set !== "" ? { set } : {} });
+  }
+  if (entries.size === 0) {
+    return { ok: false, message: "The file has the right columns but no readable card rows, so nothing was imported." };
+  }
+  return { ok: true, entries: [...entries.values()], badRows };
+}
+
+// src/tools/collection-import.ts
+var MAX_FILE_BYTES = 20 * 1024 * 1024;
+var MAX_LISTED = 20;
+var MAX_SHOWN_NAME = 60;
+var LARGE_REMOVAL = 0.1;
+function badRequest3(message) {
+  return { ok: false, error: { code: "bad_request", message } };
+}
+var sha = (text) => createHash("sha256").update(text).digest("hex");
+var shorten = (text, max) => text.length > max ? `${text.slice(0, max - 1)}\u2026` : text;
+function listed(items) {
+  return { count: items.length, entries: items.slice(0, MAX_LISTED) };
+}
+function parseStored(text, looksRight) {
+  if (text === void 0) return void 0;
+  try {
+    const value = JSON.parse(text);
+    return looksRight(value) ? value : void 0;
+  } catch {
+    return void 0;
+  }
+}
+function stem(file) {
+  return /^(.*?)(?: \(\d+\))?\.csv$/i.exec(file)?.[1]?.toLowerCase();
+}
+async function newestExport(fs, remembered) {
+  const dir = dirname3(remembered);
+  const wanted = stem(basename(remembered));
+  let newest;
+  for (const name of await fs.list(dir)) {
+    if (stem(name) !== wanted) continue;
+    const path = join3(dir, name);
+    const info = await fs.stat(path);
+    if (info !== void 0 && (newest === void 0 || info.modifiedMs > newest.at)) {
+      newest = { path, at: info.modifiedMs };
+    }
+  }
+  return newest?.path;
+}
+function totals(entries, cards) {
+  return {
+    copies: entries.reduce((sum, e) => sum + e.quantity, 0),
+    printings: new Set(entries.map((e) => e.scryfall_id)).size,
+    ...cards !== void 0 ? { cards: new Set(entries.map((e) => cards[e.scryfall_id]?.oracle_id ?? `name:${e.name}`)).size } : {}
+  };
+}
+function compare(before, after) {
+  const was = new Map(before.map((e) => [entryKey(e), e]));
+  const is = new Map(after.map((e) => [entryKey(e), e]));
+  const change = (e, from, to) => ({
+    name: shorten(e.name, MAX_SHOWN_NAME),
+    ...e.set !== void 0 ? { set: shorten(e.set, 8) } : {},
+    finish: shorten(e.finish, 12),
+    from,
+    to
+  });
+  const added = [];
+  const removed = [];
+  const changed = [];
+  for (const [key, e] of is) {
+    const from = was.get(key)?.quantity ?? 0;
+    if (from === 0) added.push(change(e, 0, e.quantity));
+    else if (from !== e.quantity) changed.push(change(e, from, e.quantity));
+  }
+  for (const [key, e] of was) if (!is.has(key)) removed.push(change(e, e.quantity, 0));
+  const copiesLost = [...removed, ...changed].reduce((sum, c) => sum + Math.max(0, c.from - c.to), 0);
+  return { added, removed, changed, copiesLost };
+}
+async function collectionImport(deps, params) {
+  try {
+    return await importExport(deps, params);
+  } catch (err) {
+    return {
+      ok: false,
+      error: {
+        code: "unexpected",
+        message: `Could not finish importing the collection: ${err instanceof Error ? err.message : String(err)}`
+      }
+    };
+  }
+}
+async function importExport(deps, params) {
+  const { fs } = deps;
+  const paths = collectionPaths(deps.cacheDir);
+  const storedText = await fs.readText(paths.collection);
+  const stored = parseStored(
+    storedText,
+    (v) => typeof v?.path === "string" && Array.isArray(v.entries)
+  );
+  const asked = params.path?.trim();
+  let path;
+  if (asked !== void 0 && asked !== "") {
+    if (!isAbsolute(asked)) return badRequest3("`path` must be the full path to the ManaBox CSV export, starting from the drive or root.");
+    path = asked;
+  } else {
+    if (stored === void 0) {
+      return badRequest3("No collection has been imported yet. Pass `path`: the full path to a CSV exported from ManaBox.");
+    }
+    const newest = await newestExport(fs, stored.path);
+    if (newest === void 0) {
+      return badRequest3(`No export was found where the last one was (${stored.path}). Pass \`path\` with the new export's full path.`);
+    }
+    path = newest;
+  }
+  if (!/\.csv$/i.test(path)) return badRequest3("`path` must point to a .csv file exported from ManaBox.");
+  const info = await fs.stat(path);
+  if (info === void 0) return badRequest3(`There is no file at ${path}.`);
+  if (info.size > MAX_FILE_BYTES) return badRequest3("That file is over 20 MB, which is too large to be a ManaBox export.");
+  const text = await fs.readText(path);
+  if (text === void 0) return badRequest3(`There is no file at ${path}.`);
+  const parsed = parseExport(text);
+  if (!parsed.ok) return badRequest3(parsed.message);
+  const previous = stored?.entries ?? [];
+  const diff = compare(previous, parsed.entries);
+  const hash = sha(text);
+  const before = totals(previous);
+  const summary = {
+    first_import: stored === void 0,
+    file: path,
+    file_modified: new Date(info.modifiedMs).toISOString(),
+    // A first import is all additions; listing some of them would say nothing.
+    added: stored === void 0 ? { count: diff.added.length, entries: [] } : listed(diff.added),
+    removed: listed(diff.removed),
+    changed: listed(diff.changed),
+    skipped_rows: listed(parsed.badRows)
+  };
+  if (diff.copiesLost > before.copies * LARGE_REMOVAL) {
+    const token = sha(`${hash}:${sha(storedText ?? "")}`).slice(0, 16);
+    if (params.confirm_large_removal !== token) {
+      return {
+        ok: true,
+        value: {
+          saved: false,
+          ...summary,
+          before,
+          after: totals(parsed.entries),
+          unresolved: { count: 0, entries: [] },
+          confirm_large_removal: token,
+          note: `NOT SAVED: this export would remove ${diff.copiesLost} of ${before.copies} copies. It may cover only part of the collection, such as one binder. Ask the user. Only if they say the removal is right, call again with the same \`path\` and this \`confirm_large_removal\` value.`
+        }
+      };
+    }
+  }
+  const now = deps.now();
+  const known = parseStored(
+    await fs.readText(paths.details),
+    (v) => typeof v?.cards === "object" && v.cards !== null
+  )?.cards;
+  const cards = { ...known };
+  const beforeWithCards = totals(previous, cards);
+  const ids = [...new Set(parsed.entries.map((e) => e.scryfall_id))];
+  const { requests, failure } = await fetchDetails(deps.scryfall, ids, cards, now, deps.pause);
+  if (failure !== void 0) {
+    await fs.writeText(paths.details, JSON.stringify({ cards }));
+    return {
+      ok: false,
+      error: {
+        ...failure.error,
+        message: `${failure.error.message} The stored collection was not changed. Card details fetched so far are kept, so trying again continues from there.`
+      }
+    };
+  }
+  if (requests > 0 || diff.removed.length > 0) {
+    const kept = Object.fromEntries(ids.map((id) => [id, cards[id]]));
+    await fs.writeText(paths.details, JSON.stringify({ cards: kept }));
+  }
+  const next = { path, hash, imported_at: new Date(now).toISOString(), entries: parsed.entries };
+  await fs.writeText(paths.collection, JSON.stringify(next));
+  const unresolved = new Set(parsed.entries.filter((e) => cards[e.scryfall_id]?.not_found).map((e) => e.name));
+  const notes = [];
+  if (storedText !== void 0 && stored === void 0) {
+    notes.push("The previously stored collection could not be read, so this import replaced it.");
+  }
+  if (stored?.hash === hash) {
+    notes.push("This export was already imported and nothing changed. If cards were edited in ManaBox, export again.");
+  }
+  return {
+    ok: true,
+    value: {
+      saved: true,
+      ...summary,
+      before: beforeWithCards,
+      after: totals(parsed.entries, cards),
+      unresolved: listed([...unresolved].map((name) => shorten(name, MAX_SHOWN_NAME))),
+      ...notes.length > 0 ? { note: notes.join(" ") } : {}
+    }
+  };
 }
 
 // src/tools/register.ts
@@ -16971,6 +17346,15 @@ var CARD_IMAGES_INPUT_SCHEMA = {
   required: ["names"]
 };
 var CARD_IMAGES_TOOL_NAME = "card_images";
+var COLLECTION_IMPORT_DESCRIPTION = "Import or refresh the user's own Magic: The Gathering card collection from a CSV exported by the ManaBox app. Each export replaces the stored collection: cards added or removed in ManaBox are picked up by exporting again. Pass `path` (the full path) the first time; after that, call with no arguments to refresh: the newest export beside the last one is found, numbered copies included. Saves immediately and returns counts and a short list of what was added, removed and changed, never the collection itself. Do not read the CSV yourself. If `saved` is false, the export would remove over 10% of the collection and nothing was saved: ask the user, and only if they agree call again with the returned `confirm_large_removal` value. `unresolved` cards are owned but unknown to Scryfall; `skipped_rows` could not be read.";
+var COLLECTION_IMPORT_INPUT_SCHEMA = {
+  type: "object",
+  properties: {
+    path: { type: "string", description: "Full path to the ManaBox CSV export. Omit to refresh from where the last one was." },
+    confirm_large_removal: { type: "string", description: "Only after the user agreed to a large removal: the value the stopped call returned." }
+  }
+};
+var COLLECTION_IMPORT_TOOL_NAME = "collection_import";
 var COMBO_SEARCH_TOOL_NAME = "combo_search";
 var COMBO_FIND_DECK_TOOL_NAME = "combo_find_deck";
 var toolDefinitions = [
@@ -17003,6 +17387,11 @@ var toolDefinitions = [
     name: CARD_IMAGES_TOOL_NAME,
     description: CARD_IMAGES_DESCRIPTION,
     inputSchema: CARD_IMAGES_INPUT_SCHEMA
+  },
+  {
+    name: COLLECTION_IMPORT_TOOL_NAME,
+    description: COLLECTION_IMPORT_DESCRIPTION,
+    inputSchema: COLLECTION_IMPORT_INPUT_SCHEMA
   }
 ];
 var UNIQUE_VALUES = ["cards", "prints", "art"];
@@ -17026,6 +17415,7 @@ async function dispatchToolCall(clients2, name, args) {
   if (name === CARD_RULINGS_TOOL_NAME) return dispatchCardRulings(clients2.scryfall, args);
   if (name === RULES_LOOKUP_TOOL_NAME) return dispatchRulesLookup(clients2.rules, args);
   if (name === CARD_IMAGES_TOOL_NAME) return dispatchCardImages(clients2.cardImages, args);
+  if (name === COLLECTION_IMPORT_TOOL_NAME) return dispatchCollectionImport(clients2.collection, args);
   throw new Error(`Unknown tool: ${name}`);
 }
 async function dispatchRulesLookup(deps, args) {
@@ -17125,6 +17515,18 @@ async function dispatchCardRulings(client, args) {
   const raw = typeof args === "object" && args !== null && !Array.isArray(args) ? args : {};
   return toolResult(await cardRulings(client, { cards: asNames(raw.cards) ?? [] }));
 }
+async function dispatchCollectionImport(deps, args) {
+  if (deps === void 0) {
+    return errorResult({
+      error: { code: "unexpected", message: "collection_import is not configured in this server build." }
+    });
+  }
+  const raw = typeof args === "object" && args !== null && !Array.isArray(args) ? args : {};
+  return toolResult(await collectionImport(deps, {
+    ...typeof raw.path === "string" ? { path: raw.path } : {},
+    ...typeof raw.confirm_large_removal === "string" ? { confirm_large_removal: raw.confirm_large_removal } : {}
+  }));
+}
 async function dispatchCardImages(deps, args) {
   if (deps === void 0) {
     return errorResult({
@@ -17175,8 +17577,8 @@ function createWizardsClients(config3, deps) {
 }
 
 // src/rules/store.ts
-import { mkdir as mkdir2, readFile, rename as rename2, rm as rm2, writeFile as writeFile2 } from "node:fs/promises";
-import { dirname as dirname2, join as join2 } from "node:path";
+import { mkdir as mkdir3, readFile as readFile2, rename as rename3, rm as rm3, writeFile as writeFile3 } from "node:fs/promises";
+import { dirname as dirname4, join as join4 } from "node:path";
 
 // src/rules/parser.ts
 var MONTHS = [
@@ -17304,28 +17706,28 @@ var LANDING_PATH = "/en/rules";
 function createNodeRulesFs(instanceTag) {
   let writes = 0;
   return {
-    readText: (path) => readFile(path, "utf8").catch(() => void 0),
+    readText: (path) => readFile2(path, "utf8").catch(() => void 0),
     writeText: async (path, text) => {
-      await mkdir2(dirname2(path), { recursive: true });
+      await mkdir3(dirname4(path), { recursive: true });
       const temp = `${path}.${instanceTag}.${writes++}.tmp`;
       try {
-        await writeFile2(temp, text, "utf8");
-        await rename2(temp, path);
+        await writeFile3(temp, text, "utf8");
+        await rename3(temp, path);
       } catch (err) {
-        await rm2(temp, { force: true }).catch(() => void 0);
+        await rm3(temp, { force: true }).catch(() => void 0);
         throw err;
       }
     },
-    remove: (path) => rm2(path, { force: true })
+    remove: (path) => rm3(path, { force: true })
   };
 }
 var LEGACY_TXT = "cr.txt";
 var TXT_FILE = /^cr(-\d{8})?\.txt$/;
 function rulesDir(cacheDir) {
-  return join2(cacheDir, "rules");
+  return join4(cacheDir, "rules");
 }
 function metaPath(cacheDir) {
-  return join2(rulesDir(cacheDir), "meta.json");
+  return join4(rulesDir(cacheDir), "meta.json");
 }
 function txtFileFor(dateStamp) {
   return `cr-${dateStamp}.txt`;
@@ -17345,7 +17747,7 @@ function readMeta(text) {
 async function fromCache(deps) {
   const cachedMeta = readMeta(await deps.fs.readText(metaPath(deps.cacheDir)));
   if (cachedMeta === void 0) return void 0;
-  const text = await deps.fs.readText(join2(rulesDir(deps.cacheDir), cachedMeta.txtFile ?? LEGACY_TXT));
+  const text = await deps.fs.readText(join4(rulesDir(deps.cacheDir), cachedMeta.txtFile ?? LEGACY_TXT));
   if (text === void 0) return void 0;
   const parsed = parseRules(text);
   if (!parsed.ok) return void 0;
@@ -17417,14 +17819,14 @@ async function fetchFile(deps, source, previous) {
   const dir = rulesDir(deps.cacheDir);
   let switched = false;
   try {
-    await deps.fs.writeText(join2(dir, txtFile), file.value);
+    await deps.fs.writeText(join4(dir, txtFile), file.value);
     await deps.fs.writeText(metaPath(deps.cacheDir), JSON.stringify(meta2));
     switched = true;
   } catch {
   }
   const replaced = previous?.txtFile ?? (previous !== void 0 ? LEGACY_TXT : void 0);
   if (switched && replaced !== void 0 && replaced !== txtFile) {
-    await deps.fs.remove(join2(dir, replaced)).catch(() => void 0);
+    await deps.fs.remove(join4(dir, replaced)).catch(() => void 0);
   }
   return {
     ok: true,
@@ -17512,6 +17914,17 @@ var clients = {
       cacheDir: config2.cacheDir
     }
   } : {},
+  // The user's own collection, read from a ManaBox export and kept under <cacheDir>/collection/
+  // (MCP-PRD CAP-06). Nothing is read at startup.
+  collection: {
+    scryfall,
+    fs: createNodeCollectionFs(String(process.pid)),
+    now: Date.now,
+    pause: (ms) => new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    }),
+    cacheDir: config2.cacheDir
+  },
   spellbook: createSpellbookClient(config2),
   rules: createRulesStore({
     site: wizards.site,

@@ -451,7 +451,7 @@ copyright must be identifiable somewhere in the same interface.
 ### 3.4 Rate limits are hard constraints, not guidance
 
 Scryfall's limits are enforced, and it is explicitly **not acceptable to ignore HTTP 429**.
-A 429 locks access for 30 seconds; sustained overage risks a temporary or permanent ban of
+A 429 locks access for 60 seconds; sustained overage risks a temporary or permanent ban of
 the application. Because this ships to 5–20 people running independent local copies, each
 copy must be well-behaved on its own — there is no central throttle to fix it later.
 
@@ -740,6 +740,17 @@ handler is decklist parsing, and the names still go upstream as submitted so not
 it threatens is the honesty of the report — a caller reading "unresolved" as "typo" claims more
 than the response establishes ([§3.6](#36-error-surface)) — so the remedy is to tell the model to
 submit one face name, which `combo_find_deck`'s tool description now does.
+
+**Addendum — a long run at the card lane's exact ceiling draws a 429, and the lockout is now stated
+as 60 seconds. [verified 2026-12-31]** An import sending `/cards/collection` requests back to back at
+500 ms spacing was refused after 32 of 37, shortly after a live acceptance run from the same machine.
+The body read "You are being rate-limited, try again after 60 seconds" and warned of a network block.
+The client's retry after 30 seconds fell inside that window and was refused too. The same 37 requests
+with a further second between them finished in 48 seconds with no refusal. Two changes followed: the
+Scryfall client waits **61 seconds** after a 429, and [CAP-06](#cap-06--collection-import) rests one
+second between batches. Whether a second, longer-window limit exists is **not known**.
+[§3.4](#34-rate-limits-are-hard-constraints-not-guidance) said "30 seconds" until this evidence; the
+author approved amending that locked section to 60 on 2026-12-31.
 
 #### 4.1.3 Price fields — three verified traps
 
@@ -1693,6 +1704,36 @@ will not circumvent, which means a posture change upstream is a hard stop rather
 job. Writes are not at risk because they are not reachable ([D-15](#d-15--moxfield-writes-are-blocked-upstream-not-merely-last)). Mitigation for reads is the
 same as everywhere else here: identify honestly, throttle conservatively, keep the payload
 handling tolerant of unknown fields, and treat a block as an answer.
+
+### 4.9 ManaBox collection export
+
+ManaBox is a collection app. This project reads one thing from it: the CSV file a user exports to
+their own disk. There is no network call to ManaBox, no account and no credential.
+
+**The file, from one real export. [verified 2026-12-31]** UTF-8 CSV with a header row and quoted
+fields where a name contains a comma. The columns, in order: `Name`, `Set code`, `Set name`,
+`Collector number`, `Foil`, `Rarity`, `Quantity`, `ManaBox ID`, `Scryfall ID`, `Purchase price`,
+`Misprint`, `Altered`, `Signed`, `Condition`, `Language`, `Proxy`, `Purchase price currency`,
+`Added`.
+
+- **`Scryfall ID` was present and well formed on every one of 2,784 rows**, so no name matching is
+  needed.
+- **`Foil` read `normal` or `foil`.** A printing owned in both finishes is two rows with one
+  `Scryfall ID`, so that ID alone is not a row key. An etched value was not seen.
+- **Double-faced cards use the combined `Front // Back` name**, which
+  [§4.1.2](#412-batch-resolution)'s `name` identifier rejects and its `id` identifier avoids.
+- **Basic lands are not reliably logged.** The export held one. Their absence says nothing about
+  whether the user has them.
+
+**Scryfall's `id` identifier. [verified 2026-12-31]** Two spaced calls: a single-faced and a
+transform card submitted by `id` both returned the same printings, and an invented UUID came back in
+`not_found` as `{"id": "..."}`. The transform card carried `oracle_id`, `cmc`, `color_identity`,
+`keywords` and `legalities` at the top level, but `oracle_text`, `colors` and `mana_cost` only on its
+faces.
+
+**Not seen, so not assumed:** exports carrying binder or list columns
+([OQ-16](#oq-16--does-a-manabox-export-ever-contain-rows-for-cards-the-user-does-not-own)), and any
+promise from ManaBox that this format is stable.
 
 ---
 
@@ -2652,6 +2693,121 @@ updating [§6](#6-phases), [§7](#7-open-questions), and [§9](#9-revision-log) 
 
 ---
 
+### CAP-06 — Collection import
+
+- **Status:** delivered (2026-12-31)
+- **Phase:** unassigned
+- **User need:** I keep my physical cards in ManaBox. When I add or remove cards there and export
+  again, I want to say "refresh my collection" and have Manabase catch up, without typing out any
+  change and without spending tokens on a file of thousands of rows.
+- **Behavior:**
+  - **ManaBox is the only place the collection is edited.** This capability reads an export
+    ([§4.9](#49-manabox-collection-export)). It has no add or remove operation and never writes to
+    the CSV or to ManaBox.
+  - **Each export replaces the stored collection.** A row that is gone is a card that is gone.
+  - **A refresh saves at once** (the author's decision, 2026-12-31) and reports what changed. There is
+    no preview and no second call, except for a large removal.
+  - **Finding the file.** The first import needs `path`. The path is then remembered, and later
+    calls may omit it: the tool looks in the same folder for the same file name or a browser copy of
+    it (`IRL.csv`, `IRL (1).csv`) and takes the **most recently modified**. The result always
+    names the file used and its modified time, and says so when that export was already imported. An
+    explicit `path` wins and becomes the remembered one once saved.
+  - **Reading.** Columns are found by header name, never by position. `Scryfall ID`, `Name`, `Foil`
+    and `Quantity` are required; a file without them is a `bad_request` naming the missing columns
+    and saying to export from ManaBox. Unknown columns are ignored. The file must end in `.csv` and
+    be at most 20 MB. **No error ever quotes the file's content**, since a wrong path could point at
+    anything.
+  - **Bad rows are reported, not dropped silently.** A row with a malformed ID or a quantity that is
+    not a positive whole number is left out of the import and listed with its line number.
+  - **Counting.** A row's key is `Scryfall ID` plus `Foil`, and repeated keys add up. The value of
+    `Foil` is kept verbatim. Printings of one card are grouped by Scryfall's `oracle_id`, read from
+    the first face when the top level has none, so a card's total spans printings and finishes.
+  - **A large removal stops.** When a refresh would remove more than 10% of the stored copies, counting
+    lowered quantities, nothing is saved or requested. The result has `saved: false`, says the export
+    may cover only part of the collection, and carries a `confirm_large_removal` token. Calling again
+    with that token saves. The token is a hash of this file's content and of the stored collection, so
+    it cannot be given in advance or used for a different file.
+  - **Card details are fetched before saving**, by `id` through [§4.1.2](#412-batch-resolution) at 75 per
+    request on the existing card lane, **resting one second between requests** so a long import stays
+    at about half the limit. Only printings with no stored details, or details older than
+    30 days, are requested, because legality and rules text change. The size measured in
+    [§4.9](#49-manabox-collection-export) is 37 requests, 48 seconds measured; a typical refresh is
+    one.
+  - **Stored per printing:** name, `oracle_id`, mana cost, mana value, type line, rules text, colors,
+    color identity, keywords, power, toughness, loyalty, rarity, set, collector number, Commander
+    legality, and the date fetched. Fields that live on faces are kept per face. **Prices are not
+    stored**: Scryfall calls them stale after 24 hours ([D-07](#d-07--three-way-cache-split)). The
+    export's purchase price, condition, language and date added are not stored either.
+  - **All or nothing.** If a request fails partway, the previous collection stays as it was and the
+    failure is returned. Details already fetched are kept, so a retry continues instead of starting
+    over.
+  - **An ID Scryfall does not know** stays in the collection with its CSV name and quantity, without
+    details, and is listed in `unresolved`.
+  - **Where it lives:** `<cacheDir>/collection/`, written to a temp file and renamed into place. A
+    plugin update does not remove it. Losing it costs one re-import. The plugin and the MCPB bundle
+    have different cache directories, so **each keeps its own copy and is refreshed separately**.
+    Like [CAP-04](#cap-04--comprehensive-rules-lookup)'s and [CAP-05](#cap-05--card-images)'s stores
+    this belongs to the capability and is not a new `D-`.
+  - **Small output.** Total copies, distinct cards and distinct printings before and after, then
+    added, removed and changed entries as name, finish and old and new quantity. Each list shows at
+    most 20 entries beside its full count. A first import returns counts only. **The collection
+    itself is never returned.**
+  - File access and the clock are injected
+    ([D-03](#d-03--testability-handlers-callable-as-plain-functions)); the handler never throws
+    ([D-10](#d-10--tool-handlers-never-throw)).
+  - **Not in this capability:** searching the collection, checking a decklist against it, teaching
+    any skill about it, and any source other than ManaBox. Search is
+    [OQ-17](#oq-17--how-does-claude-query-the-stored-collection).
+- **Depends on:** the ManaBox export ([§4.9](#49-manabox-collection-export)), Scryfall
+  `POST /cards/collection` ([§4.1.2](#412-batch-resolution)), and local disk. No other capability.
+- **Serves via:** `collection_import`, on both the plugin and the MCPB bundle.
+- **Acceptance criteria:**
+  1. `collection_import` is registered, appears in `tools/list`, and is declared in the MCPB manifest.
+  2. A first import returns counts and no card entries.
+  3. A refresh makes the stored collection equal to the export in one call: new rows added, missing
+     rows removed, quantities updated, and each change reported.
+  4. A confirmation token that is invented, or was issued for a different file or an earlier stored
+     collection, saves nothing.
+  5. With no `path`, the newest of `X.csv` and its `X (n).csv` copies in the remembered folder is
+     used and named. With nothing remembered, or nothing found, the result is a structured
+     `bad_request` that says what to supply.
+  6. A file missing a required column, over 20 MB, or not ending in `.csv` is a structured
+     `bad_request` that quotes none of its content.
+  7. Quoted names with commas, a byte-order mark, both line endings, reordered columns and extra
+     columns all parse correctly.
+  8. Foil and non-foil rows of one printing stay separate; several printings of one card share one
+     total.
+  9. Malformed rows are left out and listed by line number, and the valid rows still import.
+  10. A refresh removing more than 10% of copies saves nothing and requests nothing until it is
+      called with the token it returned.
+  11. Details are requested by `id`, at most 75 per request, and only for new printings or details
+      older than 30 days. A refresh that only removes cards or changes quantities, with details under
+      30 days old, makes no request.
+  12. A failed batch leaves the previous collection unchanged and is returned as a structured
+      failure; a retry does not request the details already fetched.
+  13. An unknown ID is kept with its name and quantity and listed in `unresolved`.
+  14. A two-faced card's rules text, mana cost and colors are stored for both faces.
+  15. No response lists more than 20 entries per category, and every response to a 5,000-row export
+      is under 10,000 characters.
+  16. A spaced live check in `npm run acceptance` imports a small invented export holding a
+      single-faced card, a two-faced card and an unknown ID, with no 429.
+  17. The author's real export imports in a live session, and a second export with known changes
+      reports exactly those changes.
+- **Open questions:**
+  [OQ-16](#oq-16--does-a-manabox-export-ever-contain-rows-for-cards-the-user-does-not-own),
+  [OQ-17](#oq-17--how-does-claude-query-the-stored-collection).
+- **Delivery note (2026-12-31).** Built test-first on branch `feat/collection-import`. Criteria 1–15 are
+  verified by unit tests with fakes and one real-folder test of the file adapter; 16 by check 16 of
+  `npm run acceptance`; 17 by running the built server on the author's real export in a throwaway
+  folder: 2,784 rows, 4,086 copies, 2,577 cards, none unresolved, then a refresh that reported exactly
+  two planted changes and a partial export that stopped. **17 used the built server directly, not an
+  installed plugin in a Claude session.** That acceptance run was 15 of 16: check 9 failed because
+  Scryfall currently serves no price for its Gaea's Cradle printing, which this change does not touch.
+  The first real import drew a 429, recorded in [§4.1.2](#412-batch-resolution), and resumed without
+  repeating a request. **Delivered is not released.**
+
+---
+
 ## 6. Phases
 
 **Phase 1 — Card search.** [CAP-01](#cap-01--card-search) alone. **Delivered 2026-08-03.**
@@ -2787,6 +2943,12 @@ which leaves scheduling to the session that schedules the work. It is the **seco
 hold local state**, after [CAP-04](#cap-04--comprehensive-rules-lookup) — an image cache under the
 same cache directory — and is plugin-only. [CAP-01](#cap-01--card-search)'s unscheduled
 criterion 15 is untouched. **This reorders nothing**, and the table above is unchanged.
+
+**Added 2026-12-31: [CAP-06](#cap-06--collection-import), collection import, is specified and
+delivered on a branch, with no phase assigned.** It came from a direct request rather than the table above. It needs
+no credential and waits on no other capability. Searching the stored collection is deliberately not
+part of it and has no capability yet
+([OQ-17](#oq-17--how-does-claude-query-the-stored-collection)). **This reorders nothing.**
 
 ---
 
@@ -3467,6 +3629,32 @@ limit, or an explicit clear operation — and whether Scryfall updating a printi
 `lowres` scan replaced by a `highres_scan`) should invalidate a cached file, which the current
 cache never notices.
 
+### OQ-16 — Does a ManaBox export ever contain rows for cards the user does not own?
+
+Opened 2026-12-31 by [CAP-06](#cap-06--collection-import). ManaBox also manages lists such as
+wishlists. The one export examined ([§4.9](#49-manabox-collection-export)) has no column saying which
+binder or list a row came from, so whether another export route mixes them in is unknown.
+
+**It does not block the build.** The risk is a wishlist card counted as owned. Until it is answered,
+unknown columns are ignored as specified.
+
+**What would resolve it:** a look at the headers of an export made from ManaBox's other export
+options, or of another user's file.
+
+### OQ-17 — How does Claude query the stored collection?
+
+Opened 2026-12-31 by [CAP-06](#cap-06--collection-import), which stores the collection and returns
+none of it. Answering "what do I own that fits this deck?" needs a second capability.
+
+**The boundary it has to respect:** [§8](#8-out-of-scope) rejects reimplementing Scryfall's search
+engine, and [D-07](#d-07--three-way-cache-split) sends query evaluation to Scryfall. A few fixed
+filters over the user's own cards (color identity, type, mana value, text contains) may be a
+different thing from a query language, and that argument has to be made when it is specified, not
+assumed.
+
+**What would resolve it:** specifying that capability, including an owned-or-not check for a list of
+names and the treatment of basic lands as always available.
+
 ---
 
 ## 8. Out of scope
@@ -3623,6 +3811,7 @@ means this project will use." [OQ-10](#oq-10--will-moxfield-grant-this-applicati
 | 2026-11-15 | **[CAP-05](#cap-05--card-images) amended — `colors` and `color_identity`** (card gallery plan [ticket 09](./plans/2026-11-15-card-gallery-design/slices/09-color-mix.md), branch `ticket/09-color-mix`; unmerged, no PR). Each card gains `colors` and, only when it differs, `color_identity`, each a WUBRG-ordered letter string (`""` colorless, `colors` `null` when unserved), from the objects the batch lookup already returns. Measured with fakes: +3,125 characters at 200 cards and +1,571 at 100 on a Commander color mix, +7,000 and +3,500 at worst. A dated amendment bullet in the block records the encoding and the sizes. | The card gallery's deck page shows a color mix, which needs each card's colors; Scryfall already sends them, so this adds no request. A string and an omitted repeat keep the growth to ~5% of a response already over the 50,000 figure, an overage left to its own review item. No criterion changed status, no `D-` minted, no open question moved, and [§2](#2-locked-decisions) and [§3](#3-constraints) untouched. |
 | 2026-11-15 | **[CAP-05](#cap-05--card-images) amended after code review** (branch `fix/card-gallery-review` off `feat/card-gallery`; unmerged, no PR). Each face gains `uri`, Scryfall's `display` URI verbatim and only on the configured host; the response is filled to `BYTE_BUDGET` with an always-present `next_names` for the rest, every card still downloaded; `unresolved_cards` keeps the caller's spelling; a misspelled match is paired only when unambiguous; and the server registers `card_images` only on the plugin surface, the MCPB manifest setting `MANABASE_SURFACE=mcpb`. Worst case measured with fakes: 49,185 characters at the 200-name cap. A dated amendment bullet in the block records all four. | The author chose, 2026-11-15, a real image URI over a link built from the card id for the gallery's drag-and-drop (Q22(a)), and filling to the budget with a follow-up list over an unbounded response (Q23(a)) — the response measured ~62,800 at the cap, past the 50,000 figure. Gating in the server makes the plugin-only rule true of the running bundle rather than of its manifest alone. No criterion changed status, no `D-` minted, no open question moved, and [§2](#2-locked-decisions) and [§3](#3-constraints) untouched. |
 | 2026-11-16 | **Card gallery plan closeout ([ticket 08](./plans/2026-11-15-card-gallery-design/slices/08-live-check-and-closeout.md), branch `feat/card-gallery`; unmerged, no PR).** [CAP-05](#cap-05--card-images) gains a dated live-use note — its tool fed every page of the live run through the real MCP server, and `next_names` paged 177 cards in two calls, the first 49,364 characters — and stays `delivered` with no criterion moved, because all eleven were already verified. [CAP-01](#cap-01--card-search) criterion 15 and [OQ-13](#oq-13--should-a-card-search-result-carry-image-uris-and-at-what-cost) each gain a dated "consumer superseded" note: [`docs/PLUGIN-PRD.md` PC-04](./PLUGIN-PRD.md#pc-04--card-viewer) is superseded by the [`docs/PLUGIN-PRD.md` PC-07](./PLUGIN-PRD.md#pc-07--card-gallery) route, decided with the author 2026-11-15. Why only notes: criterion 15 and [OQ-13](#oq-13--should-a-card-search-result-carry-image-uris-and-at-what-cost)'s answer are still sound on their own terms, and whether criterion 15 is worth building without its consumer is a later call. [OQ-15](#oq-15--how-is-the-card-image-cache-bounded) stays open; no `D-` minted, no open question moved, [§2](#2-locked-decisions) and [§3](#3-constraints) untouched. |
+| 2026-12-31 | **[CAP-06](#cap-06--collection-import) — collection import — appended, specified and delivered on branch `feat/collection-import`; unmerged, no PR.** `collection_import` reads a ManaBox CSV export, which replaces the stored collection each time. The author chose re-export as the only way to add or remove cards, so there is no edit tool. New research record [§4.9](#49-manabox-collection-export), including a two-call live check that [§4.1.2](#412-batch-resolution) accepts `id` identifiers. [OQ-16](#oq-16--does-a-manabox-export-ever-contain-rows-for-cards-the-user-does-not-own) and [OQ-17](#oq-17--how-does-claude-query-the-stored-collection) opened. A real import drew a 429, so the Scryfall client now waits 61 seconds and the import rests between batches ([§4.1.2](#412-batch-resolution)); the author approved changing [§3.4](#34-rate-limits-are-hard-constraints-not-guidance)'s lockout from 30 seconds to 60. No `D-` was minted and no other capability changed. |
 
 ---
 
