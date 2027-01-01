@@ -1,7 +1,7 @@
 ---
 name: commander-deck-ratios
-description: "Budget a Commander/EDH deck across its 99 slots — lands, ramp, card draw, removal, win conditions, synergy — then recommend, cut, or replace cards against that budget, checking every card against the card search tool instead of from memory."
-when_to_use: "Use when someone wants deckbuilding judgment rather than a card list: what to add, what to cut, what to swap, whether a deck runs enough lands or ramp or draw, how many win conditions it needs, or help starting a Commander deck from a commander or a theme. Also use when someone pastes a decklist and asks about it. For a plain card lookup with no deck behind it, use scryfall-query-craft instead."
+description: "Budget a Commander/EDH deck across its 99 slots — lands, ramp, card draw, removal, win conditions, synergy — then fill the short slots against that budget, checking every card against the card search tool instead of from memory."
+when_to_use: "Use when someone asks how a Commander deck should be proportioned: whether it runs enough lands or ramp or draw, how many win conditions it needs, how many of anything to play, or help starting a Commander deck from a commander or a theme. To improve, critique, cut or swap cards in a deck they already have, use commander-deck-tuning instead. For a plain card lookup with no deck behind it, use scryfall-query-craft instead."
 ---
 
 # Budgeting a Commander deck
@@ -18,6 +18,10 @@ and they are a reasonable thing for the *user* to consult. You do not fetch them
 curve and the slot counts from the deck in front of you, and say the numbers are that deck's own.
 A benchmark retrieved from a page you cannot verify is the same failure as naming a card from
 memory — it looks like an answer and nothing checked it.
+
+**Changing a deck someone already has is the `commander-deck-tuning` skill's job**: improving or
+critiquing it, or choosing cuts and swaps. It uses the counts and bands below. This skill answers
+how a deck should be proportioned and helps start one.
 
 ## The baseline ratio
 

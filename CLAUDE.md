@@ -42,7 +42,7 @@ holds the planning prompts that generated the PRDs.
 npm run build       # esbuild bundle -> dist/index.js (self-contained, no runtime deps)
 npm run typecheck   # tsc --noEmit
 npm run lint:docs   # scripts/check-doc-links.mjs — every link and anchor in docs/ + README.md
-npm test            # node --experimental-strip-types --test  (588 tests, 139 suites)
+npm test            # node --experimental-strip-types --test  (597 tests, 140 suites)
 npm run acceptance  # scripts/cap01-live.mjs — 15 LIVE checks against real Scryfall
 npm run acceptance:rules # scripts/cr-live.mjs — 18 LIVE checks, 2 Wizards requests, no Scryfall
 npm run pack:mcpb   # stage + stamp + pack build/manabase.mcpb (PC-03)
@@ -100,6 +100,7 @@ src/tools/card-images.ts cardImages() (CAP-05) — ≤200 names via resolveNames
                         WebP cached under <cacheDir>/images/, budget-filled with next_names.
                         Plugin surface only: index.ts reads MANABASE_SURFACE (mcpb skips it)
 skills/card-gallery/    PC-07 — SKILL.md, viewer.html (copied unchanged), data-schema.md
+skills/commander-deck-tuning/ PC-08 — judging and swapping cards in an existing deck
 src/tools/register.ts     tool definitions + dispatchToolCall(clients, name, args) + registerTools
 tests/                  handlers called as plain functions; fixtures under tests/fixtures/
 dist/index.js           committed build output — NOT gitignored
@@ -986,6 +987,12 @@ reads the page's `data.json` back, not sha256. `PC-04` is **superseded** by this
 2026-11-15); `CAP-01` criterion 15, `OQ-13` and `PQ-13` carry only a "consumer superseded" note.
 `OQ-15` (cache eviction) open; no other question moved, no `D-`/`P-`, version not bumped.
 Commands block now 588/139.
+
+**`PC-08` (`skills/commander-deck-tuning/`) was written 2026-12-29, `specified`, not a slice.** It owns
+improving, critiquing and swapping cards in an existing deck; `PC-05` keeps slot counts and new
+decks, and **the slot bands live only in `PC-05`'s skill**. A swap list is the gallery's one unasked
+run (`PC-07` amended), on a separate proposed swaps page. Not verified: the fresh-reader no-facts
+review, and a real published page with Export. `PQ-07` is answered for pasted lists only.
 
 Pre-triage feature ideas live in `IDEAS.md` at the repo root — non-binding, `IDEA-0N` IDs, captured
 by `/idea`. It is upstream of triage: an idea there has no `CAP`, `PC`, or slice yet. Questions

@@ -158,6 +158,15 @@ dialog::backdrop { background: rgb(8 10 14 / .72); }
 .btn { border: 1px solid var(--line); background: var(--bg); border-radius: 6px; padding: 6px 14px; cursor: pointer; }
 .btn:hover { border-color: var(--accent); }
 
+/* Export panel: the decklist as plain text, to copy or save */
+#export { width: min(480px, calc(100vw - 32px)); }
+.export { display: grid; gap: 12px; }
+.export h2 { margin: 0; font: 600 18px/1.3 var(--font-display); }
+.export textarea { width: 100%; height: min(420px, 50dvh); resize: vertical; padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: 6px; background: var(--bg); color: var(--fg); font: 500 16px/1.5 var(--font-mono); }
+.export-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.export-status { margin: 0; min-height: 1.5em; font-size: 13px; color: var(--muted); }
+
 /* Edits tab: one section per pass, newest first. Cut cards carry the warn colour, added cards the
    ok colour, so OUT and IN read at a glance without relying on the arrow alone. */
 .passes { display: grid; gap: 22px; }
@@ -278,6 +287,7 @@ footer p { margin: 0; }
       <div class="tabs" role="tablist" id="tabs" hidden></div>
       <fieldset class="group-by" id="group-by"><legend>Group by</legend></fieldset>
       <div class="count" id="count" role="status"></div>
+      <button class="btn" id="export-open" type="button" hidden>Export</button>
     </div>
   </header>
   <section class="missing" id="missing" hidden aria-labelledby="missing-h">
@@ -300,6 +310,18 @@ footer p { margin: 0; }
       <button class="btn" id="sheet-flip" type="button" hidden>Show back face</button>
       <button class="btn" id="sheet-close" type="button">Close</button>
     </div>
+  </div>
+</dialog>
+<dialog id="export" aria-labelledby="export-h">
+  <div class="export">
+    <h2 id="export-h">Export decklist</h2>
+    <textarea id="export-text" readonly spellcheck="false" aria-label="Decklist"></textarea>
+    <div class="export-actions">
+      <button class="btn" id="export-copy" type="button">Copy</button>
+      <button class="btn" id="export-save" type="button" hidden>Download .txt</button>
+      <button class="btn" id="export-close" type="button">Close</button>
+    </div>
+    <p class="export-status" id="export-status" role="status"></p>
   </div>
 </dialog>
 
@@ -375,6 +397,7 @@ footer p { margin: 0; }
     if (data.kind === "compare") views.push({ id: "compare", label: "Compare", render: () => renderCompare(data) });
     if (data.kind === "combo") views.push({ id: "combo", label: "Combo", render: () => renderCombo(data) });
     if (views.length === 0) return fail("Pages of kind \"" + data.kind + "\" are not supported by this viewer yet.");
+    if (data.kind === "deck") setUpExport((data.decks || [])[0]);
     renderMissing(data.not_found || []);
     $("bar").hidden = false;
     if (views.length > 1) {
@@ -398,6 +421,61 @@ footer p { margin: 0; }
     $("missing").hidden = false;
     $("missing-h").textContent = names.length === 1 ? "1 card not found on Scryfall" : names.length + " cards not found on Scryfall";
     $("missing-list").replaceChildren(...names.map((n) => el("li", "", n)));
+  }
+
+  // ---- export math: pure, no DOM. tests/card-gallery.test.ts cuts out the text from this marker
+  // to the end marker and evaluates it alone.
+  // One "<quantity> <name>" line per card, commanders first, then the deck's own order. Repeated
+  // lines of one card add up. A card not found on Scryfall is still part of the deck.
+  function exportText(deck) {
+    const totals = new Map();
+    const lines = deck.cards.filter((e) => e.commander).concat(deck.cards.filter((e) => !e.commander));
+    for (const e of lines) totals.set(e.name, (totals.get(e.name) || 0) + (Number.isInteger(e.quantity) ? e.quantity : 1));
+    return [...totals].map(([name, n]) => n + " " + name).join("\n");
+  }
+  function exportFileName(name) {
+    const safe = String(name || "").replace(/[^\p{L}\p{N} ._-]+/gu, " ").replace(/\s+/g, " ").replace(/^[ .]+|[ .]+$/g, "");
+    return (safe || "decklist") + ".txt";
+  }
+  // ---- end export math
+
+  function setUpExport(deck) {
+    if (!deck || !Array.isArray(deck.cards) || !deck.cards.length) return;
+    const dialog = $("export"), box = $("export-text"), status = $("export-status"), open = $("export-open");
+    const text = exportText(deck);
+    box.value = text;
+    open.hidden = false;
+    open.addEventListener("click", () => {
+      status.textContent = "";
+      if (typeof dialog.showModal === "function") dialog.showModal(); else dialog.setAttribute("open", "");
+    });
+    $("export-close").addEventListener("click", () => dialog.close ? dialog.close() : dialog.removeAttribute("open"));
+    dialog.addEventListener("click", (ev) => { if (ev.target === dialog && dialog.close) dialog.close(); });
+    $("export-copy").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = "Copied.";
+      } catch {
+        // Clipboard blocked: leave the list selected so one keystroke finishes the job.
+        box.focus();
+        box.select();
+        status.textContent = "This browser blocked copying. The list is selected: press Ctrl+C or Cmd+C.";
+      }
+    });
+    // Saving needs the page's downloads capability; where it is missing the button never shows.
+    Promise.resolve(window.claude?.use?.("downloads")).then((downloads) => {
+      if (!downloads) return;
+      const save = $("export-save");
+      save.hidden = false;
+      save.addEventListener("click", async () => {
+        try {
+          await downloads.save({ filename: exportFileName(deck.name), data: text });
+          status.textContent = "Saved.";
+        } catch {
+          status.textContent = "The file was not saved. You can still copy the list.";
+        }
+      });
+    }).catch(() => { /* no downloads here: copying still works */ });
   }
 
   function renderDeck(data) {

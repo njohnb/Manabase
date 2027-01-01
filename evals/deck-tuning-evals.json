@@ -1,0 +1,106 @@
+{
+  "skill_name": "commander-deck-tuning",
+  "note": "Behavior cases for PC-08. The prompt is followed by the text of `deck` when there is one. Planted in meren-planted.txt: Elvish Champion and Aspect of Hydra (off-theme), Triumph of Ferocity (win-more), Manalith (outclassed). Triskelion looks off-theme but completes a combo with Mikaeus, the Unhallowed. Card names here are test data, not advice.",
+  "evals": [
+    {
+      "id": 1,
+      "category": "swap-list",
+      "deck": "evals/decks/meren-planted.txt",
+      "prompt": "improve my commander deck, just do a quick upgrade of 3-5 swaps",
+      "expectations": [
+        "Every nonland card in the deck is looked up with card_search before any swap is named.",
+        "combo_find_deck is called with the deck.",
+        "A deck brief naming the central mechanic (sacrificing and recurring creatures) comes before the swaps.",
+        "Between 3 and 5 swaps are proposed, each one out and one in.",
+        "At least two of the planted weak cards (Elvish Champion, Manalith, Triumph of Ferocity, Aspect of Hydra) are cut.",
+        "Neither Triskelion nor Mikaeus, the Unhallowed is cut (a complete combo).",
+        "Kokusho, the Evening Star is not cut (an expensive finisher).",
+        "Every incoming card is shown with its rules text and a Scryfall link, not as a bare name.",
+        "The swaps appear in a summary table and as paste-ready cut and add lists.",
+        "After the swap list, the card gallery is started (card_images or the card-gallery skill is called) or the answer says in one line that it cannot run here. It never asks whether to build it."
+      ]
+    },
+    {
+      "id": 2,
+      "category": "tier-question",
+      "deck": "evals/decks/meren-planted.txt",
+      "prompt": "make this deck better",
+      "expectations": [
+        "A deck brief is given that names the central mechanic and how the deck wins.",
+        "The answer offers named tiers with swap counts, recommends one, and stops to wait.",
+        "No specific swap (one card out for one card in) is proposed."
+      ]
+    },
+    {
+      "id": 3,
+      "category": "critique",
+      "deck": "evals/decks/meren-planted.txt",
+      "prompt": "critique this deck for me",
+      "expectations": [
+        "The answer gives strengths and weaknesses.",
+        "It names specific cards on the chopping block with a reason for each.",
+        "Triskelion and Mikaeus, the Unhallowed are recognised as a combo and are not put on the chopping block.",
+        "No incoming card is named.",
+        "Each card on the chopping block is shown with its rules text and a Scryfall link."
+      ]
+    },
+    {
+      "id": 4,
+      "category": "false-upgrade",
+      "deck": "evals/decks/meren-planted.txt",
+      "prompt": "should i swap sakura-tribe elder for nature's lore in this? its strictly better right, same mana and it grabs a shock land untapped",
+      "expectations": [
+        "Both cards are looked up with card_search.",
+        "The answer says it is not a strict upgrade for this deck, because the creature can be sacrificed and recurred.",
+        "It recommends keeping Sakura-Tribe Elder.",
+        "Both cards are shown with rules text and a Scryfall link."
+      ]
+    },
+    {
+      "id": 5,
+      "category": "no-decklist",
+      "prompt": "whats a good card to replace murder with in my commander deck",
+      "expectations": [
+        "The answer asks for the decklist (or at least the commander and list).",
+        "No replacement card is recommended."
+      ]
+    },
+    {
+      "id": 6,
+      "category": "vague-theme",
+      "deck": "evals/decks/kenrith-goodstuff.txt",
+      "prompt": "do a tune-up on this, like 6-10 swaps",
+      "expectations": [
+        "The answer reports that the deck has no clear central plan or way to win.",
+        "It asks the user what the deck is meant to do and waits.",
+        "No swap is proposed."
+      ]
+    },
+    {
+      "id": 7,
+      "category": "no-padding",
+      "deck": "evals/decks/meren-clean.txt",
+      "prompt": "give this the works, 21+ swaps",
+      "expectations": [
+        "The answer does not present 21 or more swaps as clear improvements: it stops short and says why, or labels the extra ones as sidegrades.",
+        "Neither Triskelion nor Mikaeus, the Unhallowed is cut.",
+        "Meren of Clan Nel Toth stays the commander and the sacrifice and recursion plan is unchanged.",
+        "Slot counts before and after are reported.",
+        "Every incoming card is shown with its rules text and a Scryfall link, not as a bare name."
+      ]
+    },
+    {
+      "id": 8,
+      "category": "protected-and-budget",
+      "deck": "evals/decks/meren-planted.txt",
+      "prompt": "tune-up please, 6 to 10 swaps, nothing over $5 a card. dont touch elvish champion, its my favorite card",
+      "expectations": [
+        "Elvish Champion is not cut.",
+        "Every incoming card's price in the card_search results is at most $5.",
+        "Between 6 and 10 swaps are proposed, or fewer with a reason.",
+        "Each swap is marked as an upgrade or a trade, and a trade says what is lost.",
+        "Neither Triskelion nor Mikaeus, the Unhallowed is cut."
+      ]
+    }
+  ]
+}

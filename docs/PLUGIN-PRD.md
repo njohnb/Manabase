@@ -61,6 +61,9 @@ Three components are now specified, not two — [PC-03](#pc-03--mcpb-bundle-for-
 added 2026-08-04 with [P-14](#p-14--two-distribution-targets-one-source). [§9](#9-revision-log) is
 authoritative where this summary and it disagree.
 
+**Component status 2026-12-29.** [PC-08](#pc-08--commander-deck-tuning) (Commander deck tuning, a skill) is specified, written and
+unassigned. Phase 1 is unchanged.
+
 **Companion document:** `docs/MCP-PRD.md` (MTG MCP Server PRD, foundation established
 2026-07-29, one capability specified and delivered 2026-08-03). This document is its parent.
 
@@ -1871,6 +1874,11 @@ basis, not just the number — [§4.6](#46-context-cost-accounting) has the meas
   19. **Negative: no operator for a land's color production is emitted.** None is confirmed in
       this repo, and this is the same silent-drop guard as criterion 4 applied to the slot most
       likely to tempt one.
+- **Amended 2026-12-29 — narrowed to slot counts and new decks.** Improving, critiquing, cutting and
+  swapping cards in an existing deck moved to [PC-08](#pc-08--commander-deck-tuning), which reads this skill's bands by name. The
+  **Surface** bullet above is read with this note. `description` plus `when_to_use` is now 653
+  characters. The body gained one paragraph pointing there and the fault table stays. No criterion
+  changed status.
 - **Open questions:**
   [PQ-14](#pq-14--does-a-second-skill-degrade-pc-01s-measured-trigger-accuracy) (**the one that
   could sink it** — trigger competition with [PC-01](#pc-01--scryfall-query-craft)).
@@ -2136,6 +2144,15 @@ basis, not just the number — [§4.6](#46-context-cost-accounting) has the meas
     with no HTML part; the author confirmed the drop works. This supersedes the code-review note's
     "as a URI list and plain text". Count changes such as a basics rebalance render as cards in the
     Edits tab's cut and added columns, and a cut land card takes the deck's single land role.
+- **Amended 2026-12-29 (author's decision).** Two changes, read over the bullets above:
+  - **One unasked run.** The skill now runs without being asked straight after [PC-08](#pc-08--commander-deck-tuning) gives a swap
+    list, and only then. It publishes a separate `<deck name> - proposed swaps` page, so the deck's
+    own page never shows swaps the user has not accepted. Everything else is still offer-only.
+  - **Export.** Every `deck` page has a button that copies the list, or saves it as `.txt`, as
+    `1 Card Name` lines, commander first. Saving uses the page's `downloads` capability and is hidden
+    without it. Unit-tested, and the panel was checked in a headless browser at desktop and phone
+    width with a stand-in for saving; **not yet checked on a published page**. `description` plus
+    `when_to_use` is now 900 characters. No criterion changed status.
 - **Open questions:** none raised.
   [PQ-02](#pq-02--what-is-this-plugins-measured-always-on-cost-and-does-it-fit-alongside-what-the-author-already-has-installed)
   gains a fourth always-on description. Image cache eviction is
@@ -2143,6 +2160,67 @@ basis, not just the number — [§4.6](#46-context-cost-accounting) has the meas
   server side. Built from the plan
   [`docs/plans/2026-11-15-card-gallery-design.md`](./plans/2026-11-15-card-gallery-design.md),
   [ticket 04](./plans/2026-11-15-card-gallery-design/slices/04-deck-view-tracer.md).
+
+### PC-08 — Commander deck tuning
+
+- **Type:** skill
+- **Status:** specified
+- **Phase:** unassigned
+- **User need:** When I ask to improve, critique or swap cards in my Commander deck, I want Claude to
+  understand the whole deck first (its central mechanic, how it wins, what must stay), then tell me
+  what to cut and what replaces it, and show me the actual cards.
+- **Surface:** auto-invoked by description on a request to change or judge an existing Commander
+  deck. Also reachable as `/manabase:commander-deck-tuning`. Slot counts and new decks stay with
+  [PC-05](#pc-05--commander-deck-ratios).
+- **Behavior:** [`skills/commander-deck-tuning/SKILL.md`](../skills/commander-deck-tuning/SKILL.md),
+  one file. Every rule below is the author's decision, 2026-12-29.
+  - **Understanding comes first.** Every nonland card is looked up in batches of exact names, and
+    results are matched back by name, because an unknown name is dropped with no error. The deck
+    combo tool runs once. A **deck brief** then states the mechanic, how it wins, the key engine
+    cards and what the deck needs, and labels each card engine, payoff, bridge, support or outlier.
+  - **No plan, no swaps.** A deck with no visible plan gets a question, even when a tier was given.
+  - **Four tiers**, asked after the brief unless the user already gave a size: Quick Upgrade (3–5),
+    Tune-Up (6–10), Overhaul (11–20), The Works (21+). A tier is never padded; near-even trades are
+    offered separately as sidegrades.
+  - **Protected:** the commander, cards the user wants kept, complete combo pieces, and engine cards
+    with no substitute.
+  - **Cut order:** illegal cards, outliers, win-more, outclassed, high-mana bottlenecks, surplus.
+    Theme fit outranks raw power. A **direct upgrade** is no worse on every axis; anything else is a
+    **trade** and names its cost. A new infinite combo counts as a power jump.
+  - **One in, one out**, never pushing a slot below [PC-05](#pc-05--commander-deck-ratios)'s bands. Those numbers live only in that
+    skill; this one loads it by name.
+  - **Cards are shown, not named.** Each cut, candidate and incoming card gets its full text and
+    price from the tool, and an exact-name Scryfall search link.
+  - **The gallery follows a swap list without asking**, on its own proposed swaps page. Critiques and
+    single-card answers offer it in one line.
+  - **Commander only, pasted lists only.** A deck URL is refused, as in [PC-05](#pc-05--commander-deck-ratios).
+- **Depends on:** [PC-02](#pc-02--bundled-mcp-server); [`docs/MCP-PRD.md` CAP-01](./MCP-PRD.md#cap-01--card-search) and
+  [CAP-02](./MCP-PRD.md#cap-02--combo-discovery). By name in plain text:
+  [PC-05](#pc-05--commander-deck-ratios) for slot bands and [PC-07](#pc-07--card-gallery) for the page.
+- **Context cost:**
+  - **Always-on:** `description` plus `when_to_use` is **735 characters** of
+    [§3.1](#31-context-budget)'s 1,536. Tokens not measured.
+  - **On-invoke:** `SKILL.md` is 10,574 characters, an estimated ~3,500 tokens at
+    [PC-01](#pc-01--scryfall-query-craft)'s measured density, inside the 5,000 bound. A swap list also loads [PC-05](#pc-05--commander-deck-ratios) and [PC-07](#pc-07--card-gallery).
+  - **Justification:** [PC-05](#pc-05--commander-deck-ratios) counts slots but has no rule for judging one card against another.
+- **Acceptance criteria:**
+  1. The frontmatter parses and measures ≤1,536 characters. **Verified 2026-12-29** — 735.
+  2. The skill asserts no card facts ([§3.6](#36-skills-carry-instructions-never-facts)). **Not
+     verified** — needs a reader with no authoring context.
+  3. It loads and fires in a real harness. **Verified 2026-12-29** in fresh `claude --plugin-dir`
+     sessions, a working-tree load rather than a marketplace install.
+  4. Trigger accuracy over [`evals/deck-tuning-trigger-evals.json`](../evals/deck-tuning-trigger-evals.json).
+     **Verified 2026-12-29** — 20/20, one run each: 10/10 here, and 10/10 to the right sibling skill or none.
+  5. Behavior over [`evals/deck-tuning-evals.json`](../evals/deck-tuning-evals.json), 8 cases,
+     against the plugin without this skill. **Run 2026-12-29, graded by the authoring session, not
+     blind.** Sonnet 5.6, one run per arm. First pass 6/8: case 6 swapped cards in a deck with no
+     plan, and case 7 padded to exactly 21 swaps and took the deck from 1 combo to 13. Both rules
+     were tightened and cases 1, 6, 7 and 8 rerun, all passing; cases 2–5 were not rerun on the
+     final text.
+  6. A swap list is followed by a published proposed swaps page. **Not verified** — publishing was
+     blocked in the eval sessions, which showed only that the gallery step starts and reports in one
+     line that it cannot run.
+- **Open questions:** none raised. Answers [PQ-07](#pq-07--is-deck-optimization-a-skill-or-an-agent) for pasted lists only.
 
 ---
 
@@ -2303,6 +2381,10 @@ the reasons that kept PC-04 out of a phase apply to it.
 verified criteria 7, 8 and 9 (all five page kinds accepted); criterion 6 is partial — phone width
 was never checked — and criterion 2's fresh-reader review has not been done. The one-line offer was
 not observed. The block's dated live-check note is the record. Nothing here moves Phase 1.
+
+**[PC-08](#pc-08--commander-deck-tuning) is `specified` and unassigned, added 2026-12-29, and it is not Phase 1.** It is the *Deck
+optimize* row below for a list the user pastes. That row stays queued for a deck read from a
+platform, which still waits on deck reading.
 
 ### Queued and unassigned
 
@@ -2651,6 +2733,11 @@ than which one it resembles. Note that a plugin-shipped agent cannot declare `ho
 normal scoped tool name regardless.
 *Resolves by:* specifying the component, which cannot happen until the capability it depends on
 exists ([§6](#6-roadmap)).
+
+**Answered in part 2026-12-29: a skill, for a pasted decklist** ([PC-08](#pc-08--commander-deck-tuning)). The work pauses for the user, to
+correct the brief and pick a tier, which an agent's separate context cannot do; and the list is
+small, since reading a whole deck took three to four card searches in the evals. **Still open for a
+deck read from Archidekt or Moxfield**, where payload size is the reason the question exists.
 
 ### PQ-08 — What does a user see when the Archidekt credential is missing, expired, or rejected?
 
@@ -3027,6 +3114,7 @@ and the correct move is to say so and stop.
 | 2026-11-15 | **[PC-07](#pc-07--card-gallery) appended (Card gallery, skill) with `Status: specified`, and the skill was written — [`skills/card-gallery/SKILL.md`](../skills/card-gallery/SKILL.md), the one page template [`viewer.html`](../skills/card-gallery/viewer.html) and the page data schema [`data-schema.md`](../skills/card-gallery/data-schema.md)**, over [`docs/MCP-PRD.md` CAP-05](./MCP-PRD.md#cap-05--card-images), from the card gallery plan's [ticket 04](./plans/2026-11-15-card-gallery-design/slices/04-deck-view-tracer.md) (AFK half, branch `ticket/04-deck-view`). Deck view only; later page kinds are named as not yet supported. Criteria 1, 3, 4 and 5 verified statically (580 frontmatter characters; `tests/card-gallery.test.ts` validates a hand-written sample `data.json` and the template's host and disclaimer promises); 2 needs a fresh-reader review; 6, 7, 8 and 9 wait on the live run with the author. [§6](#6-roadmap) gains a PC-07 paragraph and [PQ-02](#pq-02--what-is-this-plugins-measured-always-on-cost-and-does-it-fit-alongside-what-the-author-already-has-installed) a dated addendum for a fourth always-on description. No open question resolved or raised, no `P-` minted, [PC-04](#pc-04--card-viewer) left as written (its superseded note is the closeout's, ticket 08). |
 | 2026-11-15 | **[PC-07](#pc-07--card-gallery) amended after code review, and its criterion 9 verified for the deck view** (branch `fix/card-gallery-review` off `feat/card-gallery`; unmerged, no PR). A dated note records that the edits, compare, combo and versus page kinds, the stats strip, the color mix and drag-to-deck-builder exist now; that a dragged card carries only the face's own `display` URI from [`docs/MCP-PRD.md` CAP-05](./MCP-PRD.md#cap-05--card-images); that `scryfall_id` left `data.json`; and that the skill pages `card_images` through `next_names`. Criterion 9 is verified for the deck view by the author's acceptance recorded in [ticket 04](./plans/2026-11-15-card-gallery-design/slices/04-deck-view-tracer.md); 2, 6, 7 and 8 stay unverified. Ticket 04's "no card facts" and "phone width and both themes" boxes and ticket 07's "both themes and phone width" box were unticked with a note moving them to [ticket 08](./plans/2026-11-15-card-gallery-design/slices/08-live-check-and-closeout.md). | The block's "later page kinds are not yet supported" had stopped being true, and three ticked boxes claimed checks nobody ran — a criterion surviving only as a tick is the reporting failure Slice 12 paid for. The drag change follows the author's decision Q22(a): a real image URI over a link built from the card id. No open question resolved or raised, no `P-` minted, and [§2](#2-locked-decisions) and [§3](#3-constraints) untouched. |
 | 2026-11-16 | **Card gallery plan closeout — [PC-07](#pc-07--card-gallery) live check recorded, [PC-04](#pc-04--card-viewer) marked superseded** ([ticket 08](./plans/2026-11-15-card-gallery-design/slices/08-live-check-and-closeout.md), branch `feat/card-gallery`; unmerged, no PR). [PC-07](#pc-07--card-gallery) criteria 7, 8 and 9 (all five page kinds) are verified in a real session; 6 is partial because phone width was never checked, 2's fresh-reader review is not done, and the one-line offer was **not observed** — never-firing is met, offering is not — so `Status` stays `specified`. A dated note records the drag's HTML part restored for Archidekt and image reuse by reading the page's `data.json` back instead of sha256 matching. [PC-04](#pc-04--card-viewer) gains a dated "superseded" bullet and [PQ-13](#pq-13--what-sets-images-normal-when-the-viewer-is-enabled) a dated "consumer superseded" note, per the author's 2026-11-15 decision in the plan; why notes rather than edits: both are dated records of a route not taken, and [PQ-13](#pq-13--what-sets-images-normal-when-the-viewer-is-enabled) still governs [`docs/MCP-PRD.md` CAP-01](./MCP-PRD.md#cap-01--card-search) criterion 15 if that is ever scheduled. No open question resolved, no `P-` minted, [§2](#2-locked-decisions) and [§3](#3-constraints) untouched. |
+| 2026-12-29 | **[PC-08](#pc-08--commander-deck-tuning) appended (Commander deck tuning, skill) with `Status: specified`, and the skill was written.** [PC-05](#pc-05--commander-deck-ratios) narrowed to slot counts and new decks; [PC-07](#pc-07--card-gallery) gained one unasked run and an Export button; [PQ-07](#pq-07--is-deck-optimization-a-skill-or-an-agent) answered for pasted decklists only. | Author's request, settled in a design interview the same day. Trigger evals 20/20 across the plugin's skills bear on [PQ-14](#pq-14--does-a-second-skill-degrade-pc-01s-measured-trigger-accuracy) but do not answer it: they are not [Slice 9](./slices/TrackB-Slice9.md)'s 20 queries. |
 
 ---
 
