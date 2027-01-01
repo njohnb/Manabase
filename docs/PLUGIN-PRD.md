@@ -2252,6 +2252,9 @@ basis, not just the number — [§4.6](#46-context-cost-accounting) has the meas
     copies owned, either way round, inside groups or across the whole list. Each printing shows the price
     ManaBox recorded, with a total for the cards in view, a count of copies without one, and a grouping by
     price. The page says these are not market prices. **Anyone who can open the page sees them.**
+  - **Amended 2027-01-01 at the author's request.** Choosing a sort drops the grouping, so it runs through the
+    whole list with colors mixed; a grouping can be picked again after. The color filter shows only the colors
+    picked: colorless cards need their own button, where before they came along with any color.
 - **Depends on:** [PC-02](#pc-02--bundled-mcp-server); [`docs/MCP-PRD.md` CAP-06](./MCP-PRD.md#cap-06--collection-import)
   and [CAP-07](./MCP-PRD.md#cap-07--inventory-page-files); the artifact tool.
 - **Context cost:**
@@ -3169,6 +3172,7 @@ and the correct move is to say so and stop.
 | 2026-12-29 | **[PC-08](#pc-08--commander-deck-tuning) appended (Commander deck tuning, skill) with `Status: specified`, and the skill was written.** [PC-05](#pc-05--commander-deck-ratios) narrowed to slot counts and new decks; [PC-07](#pc-07--card-gallery) gained one unasked run and an Export button; [PQ-07](#pq-07--is-deck-optimization-a-skill-or-an-agent) answered for pasted decklists only. | Author's request, settled in a design interview the same day. Trigger evals 20/20 across the plugin's skills bear on [PQ-14](#pq-14--does-a-second-skill-degrade-pc-01s-measured-trigger-accuracy) but do not answer it: they are not [Slice 9](./slices/TrackB-Slice9.md)'s 20 queries. |
 | 2026-12-31 | **[PC-09](#pc-09--update-inventory) appended (Update inventory, a command) with `Status: specified`, and the skill and its page were written.** [PC-07](#pc-07--card-gallery) amended: piles stay still under the pointer. | Both are the author's requests; the second came with a screen recording of cards being skipped. No open question moved. |
 | 2027-01-01 | **[PC-09](#pc-09--update-inventory)'s page gained sorting and ManaBox's recorded prices.** | The author asked for both. No criterion changed status. |
+| 2027-01-01 | **[PC-09](#pc-09--update-inventory)'s page mixes colors when a sort is chosen, and its color filter shows only the colors picked.** | The author asked for both. No criterion changed status. |
 
 ---
 
