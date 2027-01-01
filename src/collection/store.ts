@@ -46,9 +46,12 @@ export interface StoredCard extends StoredFace {
   keywords?: string[];
   rarity?: string;
   set?: string;
+  set_name?: string;
   collector_number?: string;
   /** Scryfall's Commander legality, verbatim. */
   commander?: string;
+  /** Each face's `grid` picture address, exactly as Scryfall served it; `[]` when it served none. */
+  images?: string[];
   faces?: StoredFace[];
 }
 

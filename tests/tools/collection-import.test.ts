@@ -253,7 +253,7 @@ describe("collectionImport — card details", () => {
       fetched_at: new Date(START).toISOString(), name: "Scryfall name", oracle_id: `oracle-${id(1)}`,
       mana_cost: "{1}{G}", mana_value: 2, type_line: "Creature", oracle_text: "Text", colors: ["G"],
       color_identity: ["G"], keywords: ["Reach"], power: "2", toughness: "3", rarity: "common", set: "tst",
-      collector_number: "7", commander: "legal",
+      collector_number: "7", commander: "legal", images: [],
     });
   });
 
@@ -345,5 +345,32 @@ describe("collectionImport — limits and safety", () => {
     const error = refused(await h.run({ path: "/dl/IRL.csv" }));
     assert.equal(error.code, "unexpected");
     assert.match(error.message, /disk full/);
+  });
+});
+
+describe("collectionImport — pictures for the inventory page", () => {
+  const withImages = (i: string) => ({ ...card(i), set_name: "Test Set", image_uris: { grid: `https://img.test/${i}.webp?1`, display: "no" } });
+
+  test("keeps the set name and the picture addresses as served", async () => {
+    const h = harness((i) => i === id(2)
+      ? { ...card(i), card_faces: [{ name: "A", image_uris: { grid: "https://img.test/a?1" } }, { name: "B", image_uris: { grid: "https://img.test/b?1" } }] }
+      : withImages(i));
+    h.put("/dl/IRL.csv", csv(row(1), row(2)));
+    ok(await h.run({ path: "/dl/IRL.csv" }));
+    const { cards } = h.stored("details.json");
+    assert.deepEqual([cards[id(1)].set_name, cards[id(1)].images], ["Test Set", [`https://img.test/${id(1)}.webp?1`]]);
+    assert.deepEqual(cards[id(2)].images, ["https://img.test/a?1", "https://img.test/b?1"]);
+  });
+
+  test("details saved before pictures were kept are fetched again, once", async () => {
+    const h = harness(withImages);
+    h.put("/dl/IRL.csv", csv(row(1)));
+    ok(await h.run({ path: "/dl/IRL.csv" }));
+    const details = h.stored("details.json");
+    delete details.cards[id(1)].images;
+    h.put("/cache/collection/details.json", JSON.stringify(details));
+    ok(await h.run());
+    ok(await h.run());
+    assert.equal(h.batches.length, 2);
   });
 });

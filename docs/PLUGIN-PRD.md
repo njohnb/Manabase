@@ -64,6 +64,9 @@ authoritative where this summary and it disagree.
 **Component status 2026-12-29.** [PC-08](#pc-08--commander-deck-tuning) (Commander deck tuning, a skill) is specified, written and
 unassigned. Phase 1 is unchanged.
 
+**Component status 2026-12-31.** [PC-09](#pc-09--update-inventory) (Update inventory, a command) is specified, written and
+unassigned. Phase 1 is unchanged.
+
 **Companion document:** `docs/MCP-PRD.md` (MTG MCP Server PRD, foundation established
 2026-07-29, one capability specified and delivered 2026-08-03). This document is its parent.
 
@@ -2153,6 +2156,10 @@ basis, not just the number — [§4.6](#46-context-cost-accounting) has the meas
     without it. Unit-tested, and the panel was checked in a headless browser at desktop and phone
     width with a stand-in for saving; **not yet checked on a published page**. `description` plus
     `when_to_use` is now 900 characters. No criterion changed status.
+- **Amended 2026-12-31 (author's report).** Piles no longer open under the pointer. A card that opened in place
+  snapped shut when the pointer left it, so the pile jumped and cards were skipped. The card pointed at is now
+  marked in place and shown whole beside the pile, which reads "shown whole on hover, focus or tap" above as
+  the preview rather than the pile. Pages already published keep the old behavior until updated.
 - **Open questions:** none raised.
   [PQ-02](#pq-02--what-is-this-plugins-measured-always-on-cost-and-does-it-fit-alongside-what-the-author-already-has-installed)
   gains a fourth always-on description. Image cache eviction is
@@ -2221,6 +2228,44 @@ basis, not just the number — [§4.6](#46-context-cost-accounting) has the meas
      blocked in the eval sessions, which showed only that the gallery step starts and reports in one
      line that it cannot run.
 - **Open questions:** none raised. Answers [PQ-07](#pq-07--is-deck-optimization-a-skill-or-an-agent) for pasted lists only.
+
+### PC-09 — Update inventory
+
+- **Type:** skill, used as a command
+- **Status:** specified
+- **Phase:** unassigned
+- **User need:** After exporting my collection from ManaBox I want to type `/update-inventory` and the file's
+  path, and have my shareable inventory page catch up.
+- **Surface:** `/manabase:update-inventory <path to CSV>`, or a request in plain words. With no path it uses
+  the newest export beside the last one.
+- **Behavior:** [`skills/update-inventory/SKILL.md`](../skills/update-inventory/SKILL.md) and one fixed page,
+  [`page.html`](../skills/update-inventory/page.html).
+  - Imports, builds, uploads only what changed, records the upload and reports what changed. Typing the
+    command is the go-ahead; it stops to ask only before a large removal.
+  - It updates the recorded page, else the user's own artifact titled `Card inventory`, else creates a
+    private one. It never changes who can see the page.
+  - The CSV, `data.json` and the pictures are never read into the conversation.
+  - The page follows [PC-07](#pc-07--card-gallery)'s look: piles of card images, grouped by color, type, mana
+    value, rarity or name, with search, filters, a copyable list, a flip control, and a large view listing
+    the printings owned. Pictures load as they come near the screen.
+- **Depends on:** [PC-02](#pc-02--bundled-mcp-server); [`docs/MCP-PRD.md` CAP-06](./MCP-PRD.md#cap-06--collection-import)
+  and [CAP-07](./MCP-PRD.md#cap-07--inventory-page-files); the artifact tool.
+- **Context cost:**
+  - **Always-on:** `description` plus `when_to_use` is **478 characters** of
+    [§3.1](#31-context-budget)'s 1,536. Tokens not measured.
+  - **On-invoke:** `SKILL.md` is 3,802 characters. A first upload also names every file.
+  - **Justification:** the page has to survive the session that made it, and no other component publishes
+    a whole collection.
+- **Acceptance criteria:**
+  1. The frontmatter parses and measures ≤1,536 characters. **Verified 2026-12-31** — 478.
+  2. `page.html` reads the sheets in the layout the tool packs, and its search is tested. **Verified
+     2026-12-31.**
+  3. The command loads in a real harness and hands the typed path to the import. **Verified
+     2026-12-31** in a fresh `claude --plugin-dir` session given a missing file: the import refused it, the
+     command reported why, and nothing changed. A working-tree load, not a marketplace install.
+  4. A whole run creates or updates a real page. **Not verified.**
+  5. A second run after a small change uploads only the changed files. **Not verified** on a published page.
+- **Open questions:** none raised.
 
 ---
 
@@ -3115,6 +3160,7 @@ and the correct move is to say so and stop.
 | 2026-11-15 | **[PC-07](#pc-07--card-gallery) amended after code review, and its criterion 9 verified for the deck view** (branch `fix/card-gallery-review` off `feat/card-gallery`; unmerged, no PR). A dated note records that the edits, compare, combo and versus page kinds, the stats strip, the color mix and drag-to-deck-builder exist now; that a dragged card carries only the face's own `display` URI from [`docs/MCP-PRD.md` CAP-05](./MCP-PRD.md#cap-05--card-images); that `scryfall_id` left `data.json`; and that the skill pages `card_images` through `next_names`. Criterion 9 is verified for the deck view by the author's acceptance recorded in [ticket 04](./plans/2026-11-15-card-gallery-design/slices/04-deck-view-tracer.md); 2, 6, 7 and 8 stay unverified. Ticket 04's "no card facts" and "phone width and both themes" boxes and ticket 07's "both themes and phone width" box were unticked with a note moving them to [ticket 08](./plans/2026-11-15-card-gallery-design/slices/08-live-check-and-closeout.md). | The block's "later page kinds are not yet supported" had stopped being true, and three ticked boxes claimed checks nobody ran — a criterion surviving only as a tick is the reporting failure Slice 12 paid for. The drag change follows the author's decision Q22(a): a real image URI over a link built from the card id. No open question resolved or raised, no `P-` minted, and [§2](#2-locked-decisions) and [§3](#3-constraints) untouched. |
 | 2026-11-16 | **Card gallery plan closeout — [PC-07](#pc-07--card-gallery) live check recorded, [PC-04](#pc-04--card-viewer) marked superseded** ([ticket 08](./plans/2026-11-15-card-gallery-design/slices/08-live-check-and-closeout.md), branch `feat/card-gallery`; unmerged, no PR). [PC-07](#pc-07--card-gallery) criteria 7, 8 and 9 (all five page kinds) are verified in a real session; 6 is partial because phone width was never checked, 2's fresh-reader review is not done, and the one-line offer was **not observed** — never-firing is met, offering is not — so `Status` stays `specified`. A dated note records the drag's HTML part restored for Archidekt and image reuse by reading the page's `data.json` back instead of sha256 matching. [PC-04](#pc-04--card-viewer) gains a dated "superseded" bullet and [PQ-13](#pq-13--what-sets-images-normal-when-the-viewer-is-enabled) a dated "consumer superseded" note, per the author's 2026-11-15 decision in the plan; why notes rather than edits: both are dated records of a route not taken, and [PQ-13](#pq-13--what-sets-images-normal-when-the-viewer-is-enabled) still governs [`docs/MCP-PRD.md` CAP-01](./MCP-PRD.md#cap-01--card-search) criterion 15 if that is ever scheduled. No open question resolved, no `P-` minted, [§2](#2-locked-decisions) and [§3](#3-constraints) untouched. |
 | 2026-12-29 | **[PC-08](#pc-08--commander-deck-tuning) appended (Commander deck tuning, skill) with `Status: specified`, and the skill was written.** [PC-05](#pc-05--commander-deck-ratios) narrowed to slot counts and new decks; [PC-07](#pc-07--card-gallery) gained one unasked run and an Export button; [PQ-07](#pq-07--is-deck-optimization-a-skill-or-an-agent) answered for pasted decklists only. | Author's request, settled in a design interview the same day. Trigger evals 20/20 across the plugin's skills bear on [PQ-14](#pq-14--does-a-second-skill-degrade-pc-01s-measured-trigger-accuracy) but do not answer it: they are not [Slice 9](./slices/TrackB-Slice9.md)'s 20 queries. |
+| 2026-12-31 | **[PC-09](#pc-09--update-inventory) appended (Update inventory, a command) with `Status: specified`, and the skill and its page were written.** [PC-07](#pc-07--card-gallery) amended: piles stay still under the pointer. | Both are the author's requests; the second came with a screen recording of cards being skipped. No open question moved. |
 
 ---
 

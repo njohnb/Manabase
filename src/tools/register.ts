@@ -15,6 +15,8 @@ import { MAX_IMAGE_CARDS, cardImages } from "./card-images.ts";
 import type { CardImagesDeps } from "./card-images.ts";
 import { collectionImport } from "./collection-import.ts";
 import type { CollectionImportDeps } from "./collection-import.ts";
+import { inventoryPage } from "./inventory-page.ts";
+import type { InventoryPageDeps } from "./inventory-page.ts";
 
 /**
  * The tool result shape this slice emits: text-JSON only, no `structuredContent`.
@@ -52,6 +54,8 @@ export interface Clients {
   cardImages?: CardImagesDeps;
   /** CAP-06. Optional for the reason `rules` is: a bundle without it answers with a failure. */
   collection?: CollectionImportDeps;
+  /** CAP-07. Optional for the reason `rules` is. */
+  inventory?: InventoryPageDeps;
 }
 
 // (MCP-PRD OQ-01) Deep Scryfall-syntax teaching ships in the plugin's skill, not here —
@@ -269,6 +273,26 @@ const COLLECTION_IMPORT_INPUT_SCHEMA = {
 } as const;
 
 export const COLLECTION_IMPORT_TOOL_NAME = "collection_import";
+
+const INVENTORY_PAGE_DESCRIPTION =
+  "Build or refresh the files of the user's card inventory page, a searchable gallery of their imported " +
+  "collection, for the update-inventory skill to put online. Needs an imported collection. Returns file " +
+  "names, never cards. While `done` is false, call again with no arguments: a first build of thousands of " +
+  "cards takes several calls, a refresh usually one. When `done`, `upload` lists, in groups, only the files " +
+  "under `folder` that the page does not have yet. After uploading them, call once more with that " +
+  "`published_build` and `page_url`, so the next refresh sends only what changed. `page_url` in the " +
+  "answer is where the page is. Pass `all_files` when that page is gone.";
+
+const INVENTORY_PAGE_INPUT_SCHEMA = {
+  type: "object",
+  properties: {
+    published_build: { type: "string", description: "After every file was uploaded: the `build` value of the answer that listed them." },
+    page_url: { type: "string", description: "With `published_build`: the page's https address." },
+    all_files: { type: "boolean", description: "List every file again and forget the recorded page. Only when the page is gone." },
+  },
+} as const;
+
+export const INVENTORY_PAGE_TOOL_NAME = "inventory_page";
 export const COMBO_SEARCH_TOOL_NAME = "combo_search";
 export const COMBO_FIND_DECK_TOOL_NAME = "combo_find_deck";
 
@@ -310,6 +334,11 @@ export const toolDefinitions: Array<{ name: string; description: string; inputSc
     name: COLLECTION_IMPORT_TOOL_NAME,
     description: COLLECTION_IMPORT_DESCRIPTION,
     inputSchema: COLLECTION_IMPORT_INPUT_SCHEMA,
+  },
+  {
+    name: INVENTORY_PAGE_TOOL_NAME,
+    description: INVENTORY_PAGE_DESCRIPTION,
+    inputSchema: INVENTORY_PAGE_INPUT_SCHEMA,
   },
 ];
 
@@ -368,6 +397,7 @@ export async function dispatchToolCall(
   if (name === RULES_LOOKUP_TOOL_NAME) return dispatchRulesLookup(clients.rules, args);
   if (name === CARD_IMAGES_TOOL_NAME) return dispatchCardImages(clients.cardImages, args);
   if (name === COLLECTION_IMPORT_TOOL_NAME) return dispatchCollectionImport(clients.collection, args);
+  if (name === INVENTORY_PAGE_TOOL_NAME) return dispatchInventoryPage(clients.inventory, args);
   throw new Error(`Unknown tool: ${name}`);
 }
 
@@ -544,6 +574,23 @@ async function dispatchCollectionImport(
   }));
 }
 
+async function dispatchInventoryPage(deps: InventoryPageDeps | undefined, args: unknown): Promise<ToolCallResult> {
+  if (deps === undefined) {
+    return errorResult({
+      error: { code: "unexpected", message: "inventory_page is not configured in this server build." },
+    });
+  }
+  const raw =
+    typeof args === "object" && args !== null && !Array.isArray(args)
+      ? (args as Record<string, unknown>)
+      : {};
+  return toolResult(await inventoryPage(deps, {
+    ...(typeof raw.published_build === "string" ? { published_build: raw.published_build } : {}),
+    ...(typeof raw.page_url === "string" ? { page_url: raw.page_url } : {}),
+    ...(raw.all_files === true ? { all_files: true } : {}),
+  }));
+}
+
 async function dispatchCardImages(deps: CardImagesDeps | undefined, args: unknown): Promise<ToolCallResult> {
   if (deps === undefined) {
     return errorResult({
@@ -568,8 +615,9 @@ export type Surface = "plugin" | "mcpb";
  * Tools the MCPB surface does not register. `card_images` (MCP-PRD CAP-05) answers with local
  * file paths for the card-gallery skill to publish; the Chat tab has neither a shell nor the
  * Artifact tool to use them, so there it would only download images nobody can show.
+ * `inventory_page` (CAP-07) is the same: it answers with files to publish.
  */
-export const PLUGIN_ONLY_TOOL_NAMES: ReadonlySet<string> = new Set([CARD_IMAGES_TOOL_NAME]);
+export const PLUGIN_ONLY_TOOL_NAMES: ReadonlySet<string> = new Set([CARD_IMAGES_TOOL_NAME, INVENTORY_PAGE_TOOL_NAME]);
 
 /** The tools `surface` registers, in `toolDefinitions` order. */
 export function toolDefinitionsFor(surface: Surface): typeof toolDefinitions {

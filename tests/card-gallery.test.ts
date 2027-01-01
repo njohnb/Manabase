@@ -427,6 +427,13 @@ describe("card gallery — SKILL.md (PLUGIN-PRD PC-07)", () => {
 });
 
 describe("card gallery — viewer.html (PLUGIN-PRD PC-07)", () => {
+  // A card that opened in place snapped shut when the pointer left it, so the pile jumped and the
+  // pointer landed several cards further down (author's recording, 2026-12-31).
+  test("piles never move under the pointer", () => {
+    assert.doesNotMatch(VIEWER, /\.card:(hover|focus-within)[^{]*\+ \.card/);
+    assert.match(VIEWER, /\.stack > \.card:hover::after/);
+  });
+
   const ALLOWED_HOSTS = new Set(["fonts.googleapis.com", "fonts.gstatic.com"]);
 
   test("loads nothing from any host but Google Fonts", () => {

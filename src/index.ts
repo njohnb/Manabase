@@ -4,6 +4,9 @@ import { APP_VERSION, resolveConfig } from "./config.ts";
 import { createNodeCollectionFs } from "./collection/store.ts";
 import { createScryfallClient } from "./scryfall/client.ts";
 import { createNodeImageFs, createScryfallImageClient } from "./scryfall/images.ts";
+import encoderWasm from "@jsquash/webp/codec/enc/webp_enc_simd.wasm";
+import decoderWasm from "@jsquash/webp/codec/dec/webp_dec.wasm";
+import { createWebpCodec } from "./inventory/codec.ts";
 import { createSpellbookClient } from "./spellbook/client.ts";
 import { registerTools } from "./tools/register.ts";
 import type { Surface } from "./tools/register.ts";
@@ -35,6 +38,9 @@ const wizards = createWizardsClients(config);
 // card call queues on, so two tools together cannot exceed 2/second (MCP-PRD §3.4).
 const scryfall = createScryfallClient(config);
 
+// One image-host client, shared by the two tools that download pictures, so they share its lane.
+const scryfallImages = createScryfallImageClient(config);
+
 const clients = {
   scryfall,
   // Images come from a second host on its own polite lane, cached under <cacheDir>/images/
@@ -43,9 +49,19 @@ const clients = {
     ? {
         cardImages: {
           scryfall,
-          images: createScryfallImageClient(config),
+          images: scryfallImages,
           imagesBaseUrl: config.scryfallImagesBaseUrl,
           fs: createNodeImageFs(String(process.pid)),
+          cacheDir: config.cacheDir,
+        },
+        // The inventory page's files, built under <cacheDir>/inventory/ (MCP-PRD CAP-07).
+        inventory: {
+          images: scryfallImages,
+          imagesBaseUrl: config.scryfallImagesBaseUrl,
+          files: createNodeCollectionFs(String(process.pid)),
+          bytes: createNodeImageFs(String(process.pid)),
+          codec: createWebpCodec(encoderWasm, decoderWasm),
+          now: Date.now,
           cacheDir: config.cacheDir,
         },
       }
