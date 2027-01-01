@@ -42,7 +42,7 @@ holds the planning prompts that generated the PRDs.
 npm run build       # esbuild bundle -> dist/index.js (self-contained, no runtime deps)
 npm run typecheck   # tsc --noEmit
 npm run lint:docs   # scripts/check-doc-links.mjs — every link and anchor in docs/ + README.md
-npm test            # node --experimental-strip-types --test  (664 tests, 154 suites)
+npm test            # node --experimental-strip-types --test  (675 tests, 157 suites)
 npm run acceptance  # scripts/cap01-live.mjs — 16 LIVE checks against real Scryfall
 npm run acceptance:rules # scripts/cr-live.mjs — 18 LIVE checks, 2 Wizards requests, no Scryfall
 npm run pack:mcpb   # stage + stamp + pack build/manabase.mcpb (PC-03)
@@ -1013,6 +1013,8 @@ acceptance was 15/16: check 9 fails because Scryfall serves no price for that pr
 on its sheet until under half the places are in use, so a refresh normally uploads only the last sheets; what the page already has is known only from `published_build`. Not verified: a whole-collection
 build and a run publishing a real page. `@jsquash/webp` is pinned at 1.5.0 on purpose: three newer versions
 appeared in one day after months of silence. Gallery and inventory piles must not move on hover.
+**2027-01-01:** the page also sorts, and shows ManaBox's purchase price, kept by `CAP-06` from the export; it
+is the user's own record, not a Scryfall price, so `D-06`/`D-07` do not govern it.
 
 Pre-triage feature ideas live in `IDEAS.md` at the repo root — non-binding, `IDEA-0N` IDs, captured
 by `/idea`. It is upstream of triage: an idea there has no `CAP`, `PC`, or slice yet. Questions

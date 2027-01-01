@@ -15,8 +15,8 @@ export interface PageCard {
   l: boolean;
   /** Power/toughness. */
   s?: string;
-  /** Set, collector number, rarity, finish, quantity. */
-  p: Array<[string, string, string, string, number]>;
+  /** Set, collector number, rarity, finish, quantity, and ManaBox's price for one copy when it has one. */
+  p: Array<[string, string, string, string, number, number?]>;
   /** Each face's place on the sheets; -1 where there is no picture. */
   i: number[];
 }
@@ -53,17 +53,27 @@ function describe(entry: ExportEntry, d: StoredCard | undefined): Group["card"] 
   };
 }
 
+/** The currency most prices are in. The page shows one, so its totals mean something. */
+function mainCurrency(entries: ExportEntry[]): string | undefined {
+  const counts = new Map<string, number>();
+  for (const { currency } of entries) if (currency !== undefined) counts.set(currency, (counts.get(currency) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
 /** Owned printings gathered by card, sorted by name. */
-function groupCards(entries: ExportEntry[], cards: StoredCards): Group[] {
+function groupCards(entries: ExportEntry[], cards: StoredCards, currency: string | undefined): Group[] {
   const groups = new Map<string, Group>();
   for (const entry of entries) {
     const d = cards[entry.scryfall_id];
     const groupKey = d?.oracle_id ?? `name:${entry.name}`;
     let group = groups.get(groupKey);
     if (group === undefined) groups.set(groupKey, (group = { card: describe(entry, d), printings: [] }));
-    group.card.p.push([d?.set ?? entry.set?.toLowerCase() ?? "", d?.collector_number ?? "", d?.rarity ?? "", entry.finish, entry.quantity]);
-    const printing = group.printings.find((p) => p.id === entry.scryfall_id);
-    if (printing !== undefined) printing.quantity += entry.quantity;
+    const printing: PageCard["p"][number] = [d?.set ?? entry.set?.toLowerCase() ?? "", d?.collector_number ?? "", d?.rarity ?? "", entry.finish, entry.quantity];
+    // Two decimals: an average over repeated rows can have many.
+    if (entry.price !== undefined && entry.currency === currency) printing.push(Math.round(entry.price * 100) / 100);
+    group.card.p.push(printing);
+    const pictured = group.printings.find((p) => p.id === entry.scryfall_id);
+    if (pictured !== undefined) pictured.quantity += entry.quantity;
     else group.printings.push({ id: entry.scryfall_id, quantity: entry.quantity, images: d?.images ?? [] });
   }
   return [...groups.values()].sort((a, b) => a.card.n.localeCompare(b.card.n, "en"));
@@ -81,8 +91,9 @@ function browseOrder(a: Group, b: Group): number {
  * picture goes after the last one, so a refresh rewrites only the last sheets. When fewer than
  * half the places are still in use, all are given out again.
  */
-export function layOut(entries: ExportEntry[], cards: StoredCards, previous: Slot[]): { slots: Slot[]; groups: Group[]; pictures: Map<Group, string[]> } {
-  const groups = groupCards(entries, cards);
+export function layOut(entries: ExportEntry[], cards: StoredCards, previous: Slot[]): { slots: Slot[]; groups: Group[]; pictures: Map<Group, string[]>; currency: string | undefined } {
+  const currency = mainCurrency(entries);
+  const groups = groupCards(entries, cards, currency);
   const placed = new Set(previous.map((s) => s.key));
   const pictures = new Map<Group, string[]>();
   const wanted = new Map<string, string>();
@@ -104,7 +115,7 @@ export function layOut(entries: ExportEntry[], cards: StoredCards, previous: Slo
   });
   const have = new Set(slots.map((s) => s.key));
   for (const [slotKey, uri] of wanted) if (!have.has(slotKey)) slots.push({ key: slotKey, uri });
-  return { slots, groups, pictures };
+  return { slots, groups, pictures, currency };
 }
 
 /** The page's `data.json`, one card per line. */
@@ -120,7 +131,7 @@ export function pageData(
     ...group.card,
     i: layout.pictures.get(group)!.map((k) => place.get(k) ?? -1),
   }));
-  const head = JSON.stringify({ schema: 1, kind: "inventory", title: "Card inventory", generated, sets });
+  const head = JSON.stringify({ schema: 1, kind: "inventory", title: "Card inventory", generated, sets, ...(layout.currency !== undefined ? { currency: layout.currency } : {}) });
   return {
     text: `${head.slice(0, -1)},"cards":[\n${list.map((c) => JSON.stringify(c)).join(",\n")}\n]}\n`,
     withoutPicture: list.filter((c) => c.i.length === 0 || c.i.includes(-1)).length,

@@ -48,6 +48,59 @@ describe("update-inventory — page.html", () => {
   });
 });
 
+describe("update-inventory — prices on the page", () => {
+  const source = PAGE.slice(PAGE.indexOf("function worth"), PAGE.indexOf("// ---- end prices"));
+  const { worth, priceBand } = new Function(`${source}; return { worth, priceBand };`)();
+  const card = (...p: unknown[][]) => ({ p });
+
+  test("a total multiplies by copies and counts the copies it leaves out", () => {
+    const cards = [card(["a", "1", "rare", "normal", 2, 1.5], ["a", "1", "rare", "foil", 1, 4]), card(["b", "1", "rare", "normal", 3])];
+    assert.deepEqual(worth(cards), { total: 7, unpriced: 3 });
+  });
+  test("cards group by their dearest printing", () => {
+    const band = (...prices: unknown[]) => priceBand(card(...prices.map((x) => ["a", "1", "rare", "normal", 1, ...(x === undefined ? [] : [x])])));
+    assert.deepEqual([band(0.99), band(0.1, 1), band(5), band(10), band(20), band(undefined)], [4, 3, 2, 1, 0, 5]);
+  });
+  test("says what the prices are", () => {
+    assert.match(PAGE, /recorded in ManaBox/);
+  });
+});
+
+describe("update-inventory — sorting", () => {
+  const part = (from: string, to: string) => PAGE.slice(PAGE.indexOf(from), PAGE.indexOf(to));
+  const sortCards = new Function(`${part("const TYPES", "const PILE")} ${part("function worth", "// ---- end prices")} ${part("const COLOR_ORDER", "// ---- end sort")}; return sortCards;`)();
+  const card = (n: string, v: number, c: string, t: string, rarity: string, qty: number, price?: number) =>
+    ({ n, key: n, v, c, t, qty, p: [["a", "1", rarity, "normal", qty, ...(price === undefined ? [] : [price])]] });
+  const cards = [
+    card("cat", 3, "W", "Creature", "common", 9, 2), card("ant", 5, "", "Artifact", "mythic", 1),
+    card("bog", 0, "B", "Land", "rare", 4, 8), card("dog", 1, "GW", "Instant", "uncommon", 2, 0.5),
+  ];
+  const order = (by: string, reverse = false) => sortCards(cards, by, reverse).map((c: any) => c.n).join(" ");
+
+  test("every choice has its natural direction", () => {
+    assert.equal(order("name"), "ant bog cat dog");
+    assert.equal(order("mv"), "bog dog cat ant");
+    assert.equal(order("price"), "bog cat dog ant");
+    assert.equal(order("color"), "cat dog ant bog");
+    assert.equal(order("type"), "cat dog ant bog");
+    assert.equal(order("rarity"), "ant bog dog cat");
+    assert.equal(order("copies"), "cat bog dog ant");
+  });
+  test("reversing flips the order, but cards without a price stay last", () => {
+    assert.equal(order("name", true), "dog cat bog ant");
+    assert.equal(order("price", true), "dog cat bog ant");
+  });
+  test("ties fall back to name in both directions, and the list given is not reordered", () => {
+    const tied = [card("b", 1, "", "Land", "rare", 1), card("a", 1, "", "Land", "rare", 1)];
+    for (const reverse of [false, true]) assert.deepEqual(sortCards(tied, "mv", reverse).map((c: any) => c.n), ["a", "b"]);
+    assert.equal(tied[0]!.n, "b");
+  });
+  test("the page offers exactly the orders it can sort by", () => {
+    const offered = [...part('<select id="sort">', '</select></label>\n      <label class="field grow">Group').matchAll(/value="(\w+)"/g)].map((m) => m[1]);
+    for (const by of ["name", "mv", "price", "color", "type", "rarity", "copies"]) assert.ok(offered.includes(by), by);
+  });
+});
+
 describe("update-inventory — SKILL.md", () => {
   const skill = read("SKILL.md");
   test("takes the path typed after the command", () => {

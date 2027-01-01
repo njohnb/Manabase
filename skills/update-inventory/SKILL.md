@@ -62,5 +62,6 @@ the page's address. Do this only once every group is up: it is how the next upda
 ## 5. Report
 
 In a few lines: the link, what changed (the import tool's added, removed and changed counts, naming a few),
-and the page's card and copy totals. Mention skipped rows, cards Scryfall does not know and
+and the page's card and copy totals. The page shows the prices recorded in ManaBox and their total: say
+so, and that anyone who can open the page sees them, when it was created or is shared. Mention skipped rows, cards Scryfall does not know and
 `without_picture` only when there are any. A new page is private; say they can share it from the page.

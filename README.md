@@ -109,7 +109,8 @@ published gallery page has not been checked with it yet.
 `/manabase:update-inventory` followed by the file's full path. Manabase imports it and creates a private,
 searchable page of every card you own, as card images in piles, which you can then share. After adding or
 removing cards in ManaBox, export again and run the command again: the same page is updated, and only what
-changed is uploaded. The first run of a collection of thousands takes several minutes. It needs Claude Code;
+changed is uploaded. The page sorts and filters your cards and shows the prices recorded in ManaBox, a rough
+guide rather than market prices; anyone you share it with sees them. The first run of a collection of thousands takes several minutes. It needs Claude Code;
 on the Chat tab the collection can be imported but the page cannot be made. The import is in
 `v0.8.0` and later; the command and its page came after it, in PR #67, and have not yet been run on a whole
 collection. Claude cannot yet search the collection when building decks
