@@ -2737,7 +2737,8 @@ updating [§6](#6-phases), [§7](#7-open-questions), and [§9](#9-revision-log) 
     color identity, keywords, power, toughness, loyalty, rarity, set, collector number, Commander
     legality, and the date fetched. Fields that live on faces are kept per face. **Prices are not
     stored**: Scryfall calls them stale after 24 hours ([D-07](#d-07--three-way-cache-split)). The
-    export's purchase price, condition, language and date added are not stored either.
+    export's condition, language and date added are not stored either. Its purchase price is, since
+    2027-01-01; see the last note below.
   - **All or nothing.** If a request fails partway, the previous collection stays as it was and the
     failure is returned. Details already fetched are kept, so a retry continues instead of starting
     over.
@@ -2811,6 +2812,13 @@ updating [§6](#6-phases), [§7](#7-open-questions), and [§9](#9-revision-log) 
 - **Amended 2026-12-31 for [CAP-07](#cap-07--inventory-page-files), not in `v0.8.0`.** The set name and each
   face's `grid` picture address are now stored too. Details saved without them are requested again once, an
   exception to criterion 11's 30 days.
+- **Amended 2027-01-01 at the author's request: ManaBox's price is kept.** `Purchase price` and
+  `Purchase price currency` are stored per printing and finish, when the export has them. This is the
+  user's own record read from their file, not a Scryfall price, so
+  [D-07](#d-07--three-way-cache-split)'s 24 hours do not apply and nothing is requested for it. Blank,
+  zero or malformed means no price, never free, and the row still imports. Repeated rows average by
+  copies. On the author's export 2,778 of 2,784 rows have one, all in USD. What ManaBox fills the column
+  with when the user types nothing was not confirmed.
 
 ### CAP-07 — Inventory page files
 
@@ -2836,8 +2844,9 @@ updating [§6](#6-phases), [§7](#7-open-questions), and [§9](#9-revision-log) 
     `page_url`. After that only changed files are listed. `all_files` starts over for a page that is gone.
   - A picture that does not exist is skipped and counted in `without_picture`; the card stays, by name.
     Any other failed download stops the call.
-  - `data.json` holds no price, purchase detail, file path or import time, only the import's date: the page
-    is meant to be shared.
+  - `data.json` holds no file path or import time, only the import's date: the page is meant to be shared.
+    Since 2027-01-01 it holds ManaBox's price for each printing, at the author's request, in the one
+    currency most prices use; a price in another currency is left off and counted as missing.
   - Downloaded pictures are not kept, only the sheets, about 60 MB for 2,600 pictures.
   - Resizing uses libwebp compiled to WebAssembly (`@jsquash/webp`, pinned at 1.5.0), inlined in the
     bundle, so the server still has no runtime dependency and no native code. It doubles `dist/index.js` to
@@ -2854,7 +2863,8 @@ updating [§6](#6-phases), [§7](#7-open-questions), and [§9](#9-revision-log) 
      `data.json`, and a removed card lists `data.json` alone. No other picture moves.
   6. An interrupted or refused build keeps its finished sheets and continues on the next call.
   7. No address on another host is fetched, and a missing picture never blocks the page.
-  8. `data.json` holds no price, path or import time.
+  8. `data.json` holds no path or import time, and its prices are only the ones in the export.
+     **Amended 2027-01-01**; it said no price before.
   9. A real export builds through the built server with no 429.
   10. A whole collection of thousands of cards builds to `done` and is published by
       [`docs/PLUGIN-PRD.md` PC-09](./PLUGIN-PRD.md#pc-09--update-inventory).
@@ -3878,6 +3888,7 @@ means this project will use." [OQ-10](#oq-10--will-moxfield-grant-this-applicati
 | 2026-12-31 | **[CAP-06](#cap-06--collection-import) — collection import — appended, specified and delivered on branch `feat/collection-import`; unmerged, no PR.** `collection_import` reads a ManaBox CSV export, which replaces the stored collection each time. | The author chose re-export as the only way to add or remove cards, so there is no edit tool. New research record [§4.9](#49-manabox-collection-export), including a two-call live check that [§4.1.2](#412-batch-resolution) accepts `id` identifiers. [OQ-16](#oq-16--does-a-manabox-export-ever-contain-rows-for-cards-the-user-does-not-own) and [OQ-17](#oq-17--how-does-claude-query-the-stored-collection) opened. A real import drew a 429, so the Scryfall client now waits 61 seconds and the import rests between batches ([§4.1.2](#412-batch-resolution)); the author approved changing [§3.4](#34-rate-limits-are-hard-constraints-not-guidance)'s lockout from 30 seconds to 60. No `D-` was minted and no other capability changed. |
 | 2026-12-31 | **[CAP-07](#cap-07--inventory-page-files) — inventory page files — appended, specified and delivered, criterion 10 not verified.** `inventory_page` makes the files of a searchable card-image page from the stored collection; [CAP-06](#cap-06--collection-import) now also keeps each face's `grid` picture address and the set name. | The author asked for a command that updates a shareable inventory page from an export. Pictures are packed into sheets because the page host limits files per upload, and into real images because a custom container could stop people outside the account from opening a shared page. No `D-` was minted and no open question moved. |
 | 2026-12-31 | **[CAP-06](#cap-06--collection-import) merged to `main` as PR #66 (`0b25c51`) and released as `v0.8.0`.** [CAP-07](#cap-07--inventory-page-files)'s `Status` now names criterion 10 as unverified. | The [CAP-06](#cap-06--collection-import) row above says "unmerged, no PR", true when written and left as it was. No criterion changed status. |
+| 2027-01-01 | **[CAP-06](#cap-06--collection-import) now keeps ManaBox's purchase price, and [CAP-07](#cap-07--inventory-page-files) puts it in `data.json`; its criterion 8 is amended to match.** | The author asked for the ManaBox price as a rough guide. It comes from the user's file, so [D-06](#d-06--pricing-from-scryfall) and [D-07](#d-07--three-way-cache-split), which govern Scryfall prices, are untouched. No `D-` was minted and no open question moved. |
 
 ---
 

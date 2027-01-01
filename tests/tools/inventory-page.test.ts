@@ -83,7 +83,7 @@ describe("inventoryPage — building", () => {
     assert.ok(h.files.has("/c/inventory/page/s/001.webp"));
   });
 
-  test("page data carries card facts, every printing, and no path, price or import time", async () => {
+  test("page data carries card facts, every printing, and no path or import time", async () => {
     const h = harness([entry(1, 2), entry(1, 1, "foil"), entry(2, 5)], { 1: { oracle_id: "same" }, 2: { oracle_id: "same" } });
     ok(await h.run());
     const d = h.data();
@@ -93,8 +93,19 @@ describe("inventoryPage — building", () => {
       p: [["tst", "1", "common", "normal", 2], ["tst", "1", "common", "foil", 1], ["tst", "2", "common", "normal", 5]], i: [0],
     });
     assert.deepEqual(d.sets, { tst: "Test Set" });
+    assert.equal("currency" in d, false, "no currency when nothing has a price");
     assert.equal(h.fetched[0], "/grid/front/2.webp?1", "the printing owned most is pictured");
     assert.doesNotMatch(JSON.stringify(d), /x\.csv|18:00/);
+  });
+
+  test("prices sit on their printings in the page's one currency; others are left off", async () => {
+    const h = harness([
+      { ...entry(1, 2), price: 0.35, currency: "USD" }, { ...entry(2), price: 9, currency: "EUR" }, entry(3),
+    ] as any);
+    ok(await h.run());
+    const d = h.data();
+    assert.equal(d.currency, "USD");
+    assert.deepEqual(d.cards.map((c: any) => c.p[0].slice(4)), [[2, 0.35], [1], [1]]);
   });
 
   test("a two-faced card has a picture and text for both faces", async () => {

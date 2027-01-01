@@ -70,3 +70,27 @@ describe("parseExport — reading a ManaBox export", () => {
     assert.ok(!parseExport("").ok);
   });
 });
+
+describe("parseExport — ManaBox's price", () => {
+  const head = "Name,Foil,Quantity,Scryfall ID,Purchase price,Purchase price currency";
+  const uuid = "00000000-0000-4000-8000-000000000001";
+  const prices = (...rows: string[]) => {
+    const r = parseExport(`${head}\n${rows.map((x) => `A,normal,${x.replace("ID", uuid)}`).join("\n")}\n`);
+    assert.ok(r.ok);
+    return r.entries.map((e) => [e.quantity, e.price, e.currency]);
+  };
+
+  test("is kept per copy with its currency", () => {
+    assert.deepEqual(prices("2,ID,0.35,USD"), [[2, 0.35, "USD"]]);
+  });
+  test("blank, zero, malformed or without a currency is no price, and the row still imports", () => {
+    for (const bad of [",USD", "0.0,USD", "abc,USD", "-1,USD", "1.5,", "1.5,dollars"]) {
+      assert.deepEqual(prices(`1,ID,${bad}`), [[1, undefined, undefined]], bad);
+    }
+  });
+  test("repeated rows average by copies; an unpriced or other-currency row changes nothing", () => {
+    assert.deepEqual(prices("1,ID,1,USD", "3,ID,2,USD"), [[4, 1.75, "USD"]]);
+    assert.deepEqual(prices("1,ID,,USD", "1,ID,2,USD"), [[2, 2, "USD"]]);
+    assert.deepEqual(prices("1,ID,1,USD", "1,ID,9,EUR"), [[2, 1, "USD"]]);
+  });
+});

@@ -19877,9 +19877,14 @@ async function fetchDetails(client, ids, cards, now, pause) {
 var REQUIRED = ["Name", "Foil", "Quantity", "Scryfall ID"];
 var UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 var QUANTITY = /^[1-9]\d{0,5}$/;
+var PRICE = /^\d{1,7}(\.\d{1,6})?$/;
+var CURRENCY = /^[A-Z]{3}$/;
 var MAX_NAME = 300;
 function entryKey(entry) {
   return `${entry.scryfall_id}|${entry.finish}`;
+}
+function readPrice(price, currency) {
+  return PRICE.test(price) && Number(price) > 0 && CURRENCY.test(currency) ? { price: Number(price), currency } : {};
 }
 function readCsv(text) {
   const rows = [];
@@ -19946,13 +19951,19 @@ function parseExport(text) {
       continue;
     }
     const key2 = entryKey({ scryfall_id, finish });
+    const price = readPrice(at(row, "Purchase price"), at(row, "Purchase price currency"));
     const existing = entries.get(key2);
     if (existing !== void 0) {
+      if (existing.price === void 0) Object.assign(existing, price);
+      else if (price.price !== void 0 && price.currency === existing.currency) {
+        const copies = Number(quantity);
+        existing.price = (existing.price * existing.quantity + price.price * copies) / (existing.quantity + copies);
+      }
       existing.quantity += Number(quantity);
       continue;
     }
     const set = header.includes("Set code") ? at(row, "Set code") : "";
-    entries.set(key2, { scryfall_id, finish, name, quantity: Number(quantity), ...set !== "" ? { set } : {} });
+    entries.set(key2, { scryfall_id, finish, name, quantity: Number(quantity), ...set !== "" ? { set } : {}, ...price });
   }
   if (entries.size === 0) {
     return { ok: false, message: "The file has the right columns but no readable card rows, so nothing was imported." };
@@ -20223,16 +20234,23 @@ function describe3(entry, d) {
     p: []
   };
 }
-function groupCards(entries, cards) {
+function mainCurrency(entries) {
+  const counts = /* @__PURE__ */ new Map();
+  for (const { currency } of entries) if (currency !== void 0) counts.set(currency, (counts.get(currency) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+function groupCards(entries, cards, currency) {
   const groups = /* @__PURE__ */ new Map();
   for (const entry of entries) {
     const d = cards[entry.scryfall_id];
     const groupKey = d?.oracle_id ?? `name:${entry.name}`;
     let group = groups.get(groupKey);
     if (group === void 0) groups.set(groupKey, group = { card: describe3(entry, d), printings: [] });
-    group.card.p.push([d?.set ?? entry.set?.toLowerCase() ?? "", d?.collector_number ?? "", d?.rarity ?? "", entry.finish, entry.quantity]);
-    const printing = group.printings.find((p) => p.id === entry.scryfall_id);
-    if (printing !== void 0) printing.quantity += entry.quantity;
+    const printing = [d?.set ?? entry.set?.toLowerCase() ?? "", d?.collector_number ?? "", d?.rarity ?? "", entry.finish, entry.quantity];
+    if (entry.price !== void 0 && entry.currency === currency) printing.push(Math.round(entry.price * 100) / 100);
+    group.card.p.push(printing);
+    const pictured = group.printings.find((p) => p.id === entry.scryfall_id);
+    if (pictured !== void 0) pictured.quantity += entry.quantity;
     else group.printings.push({ id: entry.scryfall_id, quantity: entry.quantity, images: d?.images ?? [] });
   }
   return [...groups.values()].sort((a, b) => a.card.n.localeCompare(b.card.n, "en"));
@@ -20242,7 +20260,8 @@ function browseOrder(a, b) {
   return color(a) - color(b) || a.card.v - b.card.v || a.card.n.localeCompare(b.card.n, "en");
 }
 function layOut(entries, cards, previous) {
-  const groups = groupCards(entries, cards);
+  const currency = mainCurrency(entries);
+  const groups = groupCards(entries, cards, currency);
   const placed = new Set(previous.map((s) => s.key));
   const pictures2 = /* @__PURE__ */ new Map();
   const wanted = /* @__PURE__ */ new Map();
@@ -20259,7 +20278,7 @@ function layOut(entries, cards, previous) {
   });
   const have = new Set(slots.map((s) => s.key));
   for (const [slotKey, uri] of wanted) if (!have.has(slotKey)) slots.push({ key: slotKey, uri });
-  return { slots, groups, pictures: pictures2 };
+  return { slots, groups, pictures: pictures2, currency };
 }
 function pageData(layout, cards, generated) {
   const place = new Map(layout.slots.map((slot, i) => [slot.key, slot.missing ? -1 : i]));
@@ -20269,7 +20288,7 @@ function pageData(layout, cards, generated) {
     ...group.card,
     i: layout.pictures.get(group).map((k) => place.get(k) ?? -1)
   }));
-  const head = JSON.stringify({ schema: 1, kind: "inventory", title: "Card inventory", generated, sets });
+  const head = JSON.stringify({ schema: 1, kind: "inventory", title: "Card inventory", generated, sets, ...layout.currency !== void 0 ? { currency: layout.currency } : {} });
   return {
     text: `${head.slice(0, -1)},"cards":[
 ${list.map((c) => JSON.stringify(c)).join(",\n")}

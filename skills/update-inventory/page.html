@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Card inventory</title>
-<meta name="claude:search" content="A searchable gallery of a Magic: The Gathering paper card collection, shown as card images in overlapping piles. Search by card name, type or rules text, filter by color identity, card type, rarity, mana value and foils, open a card to see it large with its text and the printings owned, and copy the matching list. Also known as a card binder, trade binder or MTG collection list.">
+<meta name="claude:search" content="A searchable gallery of a Magic: The Gathering paper card collection, shown as card images in overlapping piles. Search by card name, type or rules text, filter by color identity, card type, rarity, mana value and foils, sort by name, mana value, price, color, type, rarity or copies, open a card to see it large with its text and the printings owned, and copy the matching list. Also known as a card binder, trade binder or MTG collection list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -42,6 +42,7 @@ h1 { margin: 0; font: 700 clamp(30px, 5vw, 44px)/1.05 var(--display); letter-spa
 select, .btn { min-height: 44px; padding: 8px 12px; font-size: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
 select { max-width: 100%; }
 .btn { cursor: pointer; }
+.btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .btn:hover, select:hover { border-color: var(--accent); }
 .pips { display: flex; gap: 4px; }
 .pips label { position: relative; }
@@ -83,6 +84,8 @@ select { max-width: 100%; }
 .flip:hover { border-color: var(--accent); }
 #preview { position: fixed; z-index: 50; display: none; pointer-events: none; filter: drop-shadow(0 10px 28px rgb(0 0 0 / .45)); }
 #preview.on { display: block; }
+#preview .art { height: calc(100% - 38px); }
+#preview p { margin: 6px auto 0; width: fit-content; padding: 3px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font: 500 16px/1.4 var(--mono); font-variant-numeric: tabular-nums; }
 .jump { display: flex; flex-wrap: wrap; gap: 6px; }
 .jump button { min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); cursor: pointer; font-size: 15px; }
 .jump button:hover { border-color: var(--accent); }
@@ -101,6 +104,7 @@ dialog::backdrop { background: rgb(8 10 14 / .72); }
 .text { white-space: pre-line; max-width: 60ch; }
 .prints { list-style: none; margin: 0; padding: 0; }
 .prints a { display: inline-block; padding: 5px 0; color: inherit; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.price { margin-inline-start: 8px; font: 500 15px var(--mono); font-variant-numeric: tabular-nums; }
 .foil-note { margin-inline-start: 8px; padding: 2px 7px; border-radius: 5px; background: var(--accent-soft); font-size: 13px; font-weight: 600; }
 .empty { padding: 28px 16px; margin: 0; text-align: center; color: var(--muted); }
 footer { border-top: 1px solid var(--line); padding-top: 14px; font-size: 13px; color: var(--muted); max-width: 80ch; }
@@ -127,7 +131,9 @@ footer p { margin: 0 0 4px; }
       <label class="field grow">Type<select id="type"><option value="">Any type</option></select></label>
       <label class="field grow">Mana value<select id="mv"><option value="">Any</option></select></label>
       <label class="field grow">Rarity<select id="rarity"><option value="">Any</option><option value="common">Common</option><option value="uncommon">Uncommon</option><option value="rare">Rare</option><option value="mythic">Mythic</option></select></label>
-      <label class="field grow">Group by<select id="group"><option value="color">Color</option><option value="type">Type</option><option value="mv">Mana value</option><option value="rarity">Rarity</option><option value="name">Name</option></select></label>
+      <label class="field grow">Sort by<select id="sort"><option value="mv">Mana value</option><option value="name">Name</option><option value="price" id="sort-price" hidden disabled>Price</option><option value="color">Color</option><option value="type">Type</option><option value="rarity">Rarity</option><option value="copies">Copies owned</option></select></label>
+      <label class="field grow">Group by<select id="group"><option value="color">Color</option><option value="type">Type</option><option value="mv">Mana value</option><option value="rarity">Rarity</option><option value="name">Name</option><option value="price" id="by-price" hidden disabled>Price</option><option value="none">No groups</option></select></label>
+      <button class="btn" id="reverse" type="button" aria-pressed="false">Reverse order</button>
       <label class="check"><input id="foil" type="checkbox">Foils only</label>
     </div>
   </section>
@@ -140,6 +146,7 @@ footer p { margin: 0 0 4px; }
   <footer>
     <p>Manabase Card Inventory is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
     <p>Card images and details from Scryfall; images are shown whole at reduced size. Counts are a snapshot from the date above.</p>
+    <p id="price-note" hidden>Prices are the purchase prices recorded in ManaBox, for one copy of each printing: a rough guide, not current market prices.</p>
   </footer>
 </div>
 <div id="preview" aria-hidden="true"></div>
@@ -176,14 +183,30 @@ footer p { margin: 0 0 4px; }
       (!f.type || c.t.includes(f.type)) &&
       (f.mv === "" || (f.mv === "7" ? c.v >= 7 : Math.floor(c.v) === Number(f.mv))) &&
       // One printing must meet both, so "rare" plus "foils only" means a rare foil.
-      ((!f.rarity && !f.foil) || c.p.some((p) => (!f.rarity || p[2] === f.rarity) && (!f.foil || p[3] !== "normal"))))
-      .sort((a, b) => a.v - b.v || a.key.localeCompare(b.key));
+      ((!f.rarity && !f.foil) || c.p.some((p) => (!f.rarity || p[2] === f.rarity) && (!f.foil || p[3] !== "normal"))));
   }
   // ---- end search
+
+  // ---- prices, as ManaBox recorded them: pure, no DOM
+  function worth(cards) {
+    let total = 0, unpriced = 0;
+    for (const c of cards) for (const p of c.p) if (p[5] === undefined) unpriced += p[4]; else total += p[4] * p[5];
+    return { total, unpriced };
+  }
+  const topPrice = (c) => Math.max(0, ...c.p.map((p) => p[5] || 0));
+  function priceBand(c) { const at = [20, 10, 5, 1, 0.001].findIndex((floor) => topPrice(c) >= floor); return at < 0 ? 5 : at; }
+  // ---- end prices
+  let currency, bands = [];
+  const money = (n, whole) => new Intl.NumberFormat(undefined, { style: "currency", currency, ...(whole ? { maximumFractionDigits: 0 } : {}) }).format(n);
+  function priceText(c) {
+    const seen = [...new Set(c.p.map((p) => p[5]).filter((x) => x !== undefined))].sort((a, b) => a - b);
+    return !seen.length ? "No price" : seen.length === 1 ? money(seen[0]) : money(seen[0]) + " to " + money(seen.at(-1));
+  }
 
   const state = () => ({
     q: $("q").value, colors: [...document.querySelectorAll("#colors input:checked")].map((i) => i.value),
     type: $("type").value, mv: $("mv").value, rarity: $("rarity").value, foil: $("foil").checked, group: $("group").value,
+    sort: $("sort").value, reverse: $("reverse").getAttribute("aria-pressed") === "true",
   });
 
   function mana(cost) {
@@ -208,7 +231,22 @@ footer p { margin: 0 0 4px; }
     mv: [(c) => "Mana value " + (c.v >= 7 ? "7+" : Math.floor(c.v)), null],
     rarity: [(c) => { const r = rarest(c); return r[0].toUpperCase() + r.slice(1); }, ["Mythic", "Rare", "Uncommon", "Common", "Other"]],
     name: [(c) => { const k = c.key.replace(/[^a-z0-9]/g, "").charAt(0).toUpperCase(); return /[A-Z]/.test(k) ? k : "#"; }, null],
+    price: [(c) => bands[priceBand(c)], null],
+    none: [() => "All cards", null],
   };
+  // Each choice's place in its natural order: dearest, rarest and most owned come first.
+  const SORTS = {
+    name: () => 0, mv: (c) => c.v, price: (c) => -topPrice(c), copies: (c) => -c.qty,
+    color: (c) => COLOR_ORDER.indexOf(GROUPS.color[0](c)), type: (c) => GROUPS.type[1].indexOf(typeOf(c)),
+    rarity: (c) => [...RARITY, "other"].indexOf(rarest(c)),
+  };
+  function sortCards(cards, by, reverse) {
+    const way = reverse ? -1 : 1, place = new Map(cards.map((c) => [c, SORTS[by](c)]));
+    return [...cards].sort((a, b) =>
+      (by === "price" && !place.get(a) - !place.get(b)) || // no price: last either way
+      way * (place.get(a) - place.get(b)) || (by === "name" ? way : 1) * a.key.localeCompare(b.key));
+  }
+  // ---- end sort
 
   // ---- card pictures: 16 to a sheet file, loaded as piles come near the screen
   const loads = new Map();
@@ -280,10 +318,11 @@ footer p { margin: 0 0 4px; }
     const vw = document.documentElement.clientWidth, m = 12, box = from.getBoundingClientRect();
     // Level with the pile, so the picture stays put while the pointer moves down it.
     const top = from.closest(".stack").getBoundingClientRect().top;
-    const h = Math.min(469, innerHeight - m * 2), w = h * 63 / 88;
+    const note = currency ? 38 : 0, pic = Math.min(469, innerHeight - m * 2 - note), h = pic + note, w = pic * 63 / 88;
     const right = vw - box.right - m * 2 >= w;
     if (!right && box.left - m * 2 < w) return;
-    const a = art(c); preview.replaceChildren(a); paint(a);
+    const a = art(c); preview.replaceChildren(a, ...(currency ? [el("p", "", priceText(c))] : [])); paint(a);
+    if (!currency) a.style.height = "100%";
     Object.assign(preview.style, { width: w + "px", height: h + "px", left: (right ? box.right + m : box.left - m - w) + "px", top: Math.max(m, Math.min(top, innerHeight - h - m)) + "px" });
     preview.classList.add("on");
   }
@@ -299,14 +338,16 @@ footer p { margin: 0 0 4px; }
     $("sheet-name").textContent = c.n;
     $("sheet-flip").hidden = c.i.length < 2;
     const list = el("ul", "prints");
-    for (const [set, number, rarity, finish, qty] of c.p) {
+    for (const [set, number, rarity, finish, qty, price] of c.p) {
+      const cost = currency ? [el("span", "price", price === undefined ? "No price" : money(price) + (qty > 1 ? " each" : ""))] : [];
       const li = el("li");
-      if (!number) { li.textContent = qty + " × " + (sets[set] || set.toUpperCase() || "unknown set") + ", not found on Scryfall"; list.append(li); continue; }
+      if (!number) { li.textContent = qty + " × " + (sets[set] || set.toUpperCase() || "unknown set") + ", not found on Scryfall"; li.append(...cost); list.append(li); continue; }
       const link = el("a", "", qty + " × " + (sets[set] || set.toUpperCase()) + " #" + number + ", " + rarity);
       link.href = "https://scryfall.com/card/" + encodeURIComponent(set) + "/" + encodeURIComponent(number);
       link.target = "_blank"; link.rel = "noopener"; link.title = "See this printing on Scryfall";
       li.append(link);
       if (finish !== "normal") li.append(el("span", "foil-note", finish));
+      li.append(...cost);
       list.append(li);
     }
     $("sheet-facts").replaceChildren(el("p", "type", c.t), ...(c.m ? [mana(c.m)] : []),
@@ -320,16 +361,20 @@ footer p { margin: 0 0 4px; }
 
   function update() {
     const f = state();
-    hits = filterCards(all, f);
+    hits = sortCards(filterCards(all, f), f.sort, f.reverse);
     hidePreview(); near.disconnect();
     const copies = hits.reduce((n, c) => n + c.qty, 0);
     $("count").textContent = num(hits.length) + (hits.length === 1 ? " card, " : " cards, ") + num(copies) + (copies === 1 ? " copy" : " copies");
+    if (currency && hits.length) {
+      const { total, unpriced } = worth(hits);
+      $("count").textContent += ", about " + money(total, total >= 100) + (unpriced ? " (" + num(unpriced) + " without a price)" : "");
+    }
     $("clear").hidden = !(f.q || f.colors.length || f.type || f.mv || f.rarity || f.foil);
     $("copy").disabled = !hits.length;
     $("copy").textContent = "Copy this list";
     const [key, order] = GROUPS[f.group], groups = new Map();
     for (const c of hits) { const k = key(c); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
-    const names = order ? order.filter((k) => groups.has(k)) : [...groups.keys()].sort();
+    const names = f.group === "price" ? bands.filter((k) => groups.has(k)) : order ? order.filter((k) => groups.has(k)) : [...groups.keys()].sort();
     const sections = names.map((name) => {
       const cards = groups.get(name), s = el("section", "group"), h = el("h2", "", name), piles = el("div", "piles");
       h.append(el("span", "", num(cards.length) + (cards.length === 1 ? " card" : " cards")));
@@ -355,6 +400,13 @@ footer p { margin: 0 0 4px; }
     .then((d) => {
       if (d.schema !== 1 || d.kind !== "inventory") throw new Error("unknown page data");
       sets = d.sets;
+      currency = d.currency;
+      if (currency) {
+        const [a, b, c, e] = [20, 10, 5, 1].map((n) => money(n, true));
+        bands = [a + " or more", b + " to " + a, c + " to " + b, e + " to " + c, "Under " + e, "No price"];
+        for (const id of ["by-price", "sort-price"]) $(id).hidden = $(id).disabled = false;
+        $("price-note").hidden = false;
+      }
       all = d.cards.map((c) => ({ ...c, key: fold(c.n), hay: fold(c.n + " " + c.t + " " + c.x), qty: c.p.reduce((n, p) => n + p[4], 0) }));
       const [y, m, day] = d.generated.split("-").map(Number);
       $("sub").textContent = num(all.reduce((n, c) => n + c.qty, 0)) + " Magic cards, " + num(all.length) + " different, as of " +
@@ -368,7 +420,9 @@ footer p { margin: 0 0 4px; }
       for (const id of ["tools", "bar"]) $(id).hidden = false;
       let timer;
       $("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(update, 120); });
-      $("tools").addEventListener("change", (e) => { if (e.target.id !== "q") update(); });
+      const turn = (on) => $("reverse").setAttribute("aria-pressed", String(on));
+      $("tools").addEventListener("change", (e) => { if (e.target.id === "sort") turn(false); if (e.target.id !== "q") update(); });
+      $("reverse").addEventListener("click", () => { turn(!state().reverse); update(); });
       $("clear").addEventListener("click", () => {
         for (const i of document.querySelectorAll("#tools input")) { if (i.type === "checkbox") i.checked = false; else i.value = ""; }
         for (const id of ["type", "mv", "rarity"]) $(id).value = "";
@@ -383,8 +437,8 @@ footer p { margin: 0 0 4px; }
       hot?.snapshot?.(state);
       const s = hot?.data;
       if (s && typeof s.q === "string") {
-        for (const id of ["q", "type", "mv", "rarity", "group"]) $(id).value = s[id] ?? $(id).value;
-        $("foil").checked = Boolean(s.foil);
+        for (const id of ["q", "type", "mv", "rarity", "group", "sort"]) $(id).value = s[id] ?? $(id).value;
+        $("foil").checked = Boolean(s.foil); turn(Boolean(s.reverse));
         for (const k of s.colors || []) if ($("color-" + k)) $("color-" + k).checked = true;
       }
       update();

@@ -2248,12 +2248,16 @@ basis, not just the number — [§4.6](#46-context-cost-accounting) has the meas
   - The page follows [PC-07](#pc-07--card-gallery)'s look: piles of card images, grouped by color, type, mana
     value, rarity or name, with search, filters, a copyable list, a flip control, and a large view listing
     the printings owned. Pictures load as they come near the screen.
+  - **Added 2027-01-01 at the author's request.** Cards sort by name, mana value, price, color, type, rarity or
+    copies owned, either way round, inside groups or across the whole list. Each printing shows the price
+    ManaBox recorded, with a total for the cards in view, a count of copies without one, and a grouping by
+    price. The page says these are not market prices. **Anyone who can open the page sees them.**
 - **Depends on:** [PC-02](#pc-02--bundled-mcp-server); [`docs/MCP-PRD.md` CAP-06](./MCP-PRD.md#cap-06--collection-import)
   and [CAP-07](./MCP-PRD.md#cap-07--inventory-page-files); the artifact tool.
 - **Context cost:**
   - **Always-on:** `description` plus `when_to_use` is **478 characters** of
     [§3.1](#31-context-budget)'s 1,536. Tokens not measured.
-  - **On-invoke:** `SKILL.md` is 3,802 characters. A first upload also names every file.
+  - **On-invoke:** `SKILL.md` is 3,956 characters. A first upload also names every file.
   - **Justification:** the page has to survive the session that made it, and no other component publishes
     a whole collection.
 - **Acceptance criteria:**
@@ -3164,6 +3168,7 @@ and the correct move is to say so and stop.
 | 2026-11-16 | **Card gallery plan closeout — [PC-07](#pc-07--card-gallery) live check recorded, [PC-04](#pc-04--card-viewer) marked superseded** ([ticket 08](./plans/2026-11-15-card-gallery-design/slices/08-live-check-and-closeout.md), branch `feat/card-gallery`; unmerged, no PR). [PC-07](#pc-07--card-gallery) criteria 7, 8 and 9 (all five page kinds) are verified in a real session; 6 is partial because phone width was never checked, 2's fresh-reader review is not done, and the one-line offer was **not observed** — never-firing is met, offering is not — so `Status` stays `specified`. A dated note records the drag's HTML part restored for Archidekt and image reuse by reading the page's `data.json` back instead of sha256 matching. [PC-04](#pc-04--card-viewer) gains a dated "superseded" bullet and [PQ-13](#pq-13--what-sets-images-normal-when-the-viewer-is-enabled) a dated "consumer superseded" note, per the author's 2026-11-15 decision in the plan; why notes rather than edits: both are dated records of a route not taken, and [PQ-13](#pq-13--what-sets-images-normal-when-the-viewer-is-enabled) still governs [`docs/MCP-PRD.md` CAP-01](./MCP-PRD.md#cap-01--card-search) criterion 15 if that is ever scheduled. No open question resolved, no `P-` minted, [§2](#2-locked-decisions) and [§3](#3-constraints) untouched. |
 | 2026-12-29 | **[PC-08](#pc-08--commander-deck-tuning) appended (Commander deck tuning, skill) with `Status: specified`, and the skill was written.** [PC-05](#pc-05--commander-deck-ratios) narrowed to slot counts and new decks; [PC-07](#pc-07--card-gallery) gained one unasked run and an Export button; [PQ-07](#pq-07--is-deck-optimization-a-skill-or-an-agent) answered for pasted decklists only. | Author's request, settled in a design interview the same day. Trigger evals 20/20 across the plugin's skills bear on [PQ-14](#pq-14--does-a-second-skill-degrade-pc-01s-measured-trigger-accuracy) but do not answer it: they are not [Slice 9](./slices/TrackB-Slice9.md)'s 20 queries. |
 | 2026-12-31 | **[PC-09](#pc-09--update-inventory) appended (Update inventory, a command) with `Status: specified`, and the skill and its page were written.** [PC-07](#pc-07--card-gallery) amended: piles stay still under the pointer. | Both are the author's requests; the second came with a screen recording of cards being skipped. No open question moved. |
+| 2027-01-01 | **[PC-09](#pc-09--update-inventory)'s page gained sorting and ManaBox's recorded prices.** | The author asked for both. No criterion changed status. |
 
 ---
 

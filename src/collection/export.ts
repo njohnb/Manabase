@@ -9,6 +9,9 @@ export interface ExportEntry {
   quantity: number;
   /** The export's `Set code`, when it has that column. Only for telling printings apart in a report. */
   set?: string;
+  /** ManaBox's `Purchase price` for one copy, averaged over repeated rows. Present with `currency` or not at all. */
+  price?: number;
+  currency?: string;
 }
 
 /** A row left out of the import. Never carries the row's content (MCP-PRD CAP-06). */
@@ -25,12 +28,19 @@ export type ParsedExport =
 const REQUIRED = ["Name", "Foil", "Quantity", "Scryfall ID"] as const;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const QUANTITY = /^[1-9]\d{0,5}$/;
+const PRICE = /^\d{1,7}(\.\d{1,6})?$/;
+const CURRENCY = /^[A-Z]{3}$/;
 /** Far past any real card name; a longer field means this is not a card row. */
 const MAX_NAME = 300;
 
 /** Identity of an entry across two exports. */
 export function entryKey(entry: Pick<ExportEntry, "scryfall_id" | "finish">): string {
   return `${entry.scryfall_id}|${entry.finish}`;
+}
+
+/** A blank or zero price means ManaBox had none; it is never read as free. */
+function readPrice(price: string, currency: string): { price?: number; currency?: string } {
+  return PRICE.test(price) && Number(price) > 0 && CURRENCY.test(currency) ? { price: Number(price), currency } : {};
 }
 
 interface CsvRow {
@@ -125,13 +135,19 @@ export function parseExport(text: string): ParsedExport {
       continue;
     }
     const key = entryKey({ scryfall_id, finish });
+    const price = readPrice(at(row, "Purchase price"), at(row, "Purchase price currency"));
     const existing = entries.get(key);
     if (existing !== undefined) {
+      if (existing.price === undefined) Object.assign(existing, price);
+      else if (price.price !== undefined && price.currency === existing.currency) {
+        const copies = Number(quantity);
+        existing.price = (existing.price * existing.quantity + price.price * copies) / (existing.quantity + copies);
+      }
       existing.quantity += Number(quantity);
       continue;
     }
     const set = header.includes("Set code") ? at(row, "Set code") : "";
-    entries.set(key, { scryfall_id, finish, name, quantity: Number(quantity), ...(set !== "" ? { set } : {}) });
+    entries.set(key, { scryfall_id, finish, name, quantity: Number(quantity), ...(set !== "" ? { set } : {}), ...price });
   }
 
   if (entries.size === 0) {
