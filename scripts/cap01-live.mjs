@@ -16,7 +16,8 @@
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SERVER_ENTRY = join(REPO_ROOT, "dist", "index.js");
@@ -34,9 +35,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // JSON-RPC over stdio
 // ---------------------------------------------------------------------------
 
-function createClient() {
+function createClient(env = process.env) {
   const child = spawn(process.execPath, [SERVER_ENTRY], {
     cwd: REPO_ROOT,
+    env,
     stdio: ["pipe", "pipe", "inherit"],
   });
 
@@ -569,6 +571,47 @@ const checks = [
       return data.cards
         .map((c) => `${c.name}: ${c.faces.length} face(s), mv=${c.mana_value}, colors=${JSON.stringify(c.colors)}, status=${c.image_status}`)
         .join("; ") + ` unresolved=${JSON.stringify(data.unresolved_cards)}`;
+    },
+  },
+  {
+    n: 16,
+    label: "collection_import — an invented export with a two-faced card and an unknown id",
+    criterion: "CAP-06 (lookup by id, faces stored, unresolved, refresh with no request)",
+    baseline: "an unknown id comes back in not_found (§4.9)",
+    async run() {
+      // Its OWN server on a throwaway data folder: this must never touch the developer's collection.
+      const dir = mkdtempSync(join(tmpdir(), "manabase-collection-live-"));
+      const own = createClient({ ...process.env, CLAUDE_PLUGIN_DATA: dir });
+      try {
+        await own.request("initialize", {
+          protocolVersion: PROTOCOL_VERSION,
+          capabilities: {},
+          clientInfo: { name: "cap06-live-harness", version: "1.0.0" },
+        });
+        own.notify("notifications/initialized", {});
+        const ring = "8ee443cc-e17a-493b-9c93-1f9e141a30e4";
+        const delver = "6904ea20-e504-47da-95a0-08739fdde260";
+        const unknown = "00000000-0000-4000-8000-000000000000";
+        const path = join(dir, "Live.csv");
+        const rows = [`Sol Ring,normal,20,${ring}`, `Delver of Secrets // Insectile Aberration,foil,1,${delver}`, `Invented,normal,1,${unknown}`];
+        const write = (lines) => writeFileSync(path, ["Name,Foil,Quantity,Scryfall ID", ...lines, ""].join("\r\n"));
+        write(rows);
+        const first = await callTool(own, "collection_import", { path });
+        assert(!first.isError && first.data.saved === true, `import failed: ${JSON.stringify(first.data)}`);
+        assert(JSON.stringify(first.data.after) === JSON.stringify({ copies: 22, printings: 3, cards: 3 }), JSON.stringify(first.data.after));
+        assert(JSON.stringify(first.data.unresolved.entries) === '["Invented"]', JSON.stringify(first.data.unresolved));
+        const { cards } = JSON.parse(readFileSync(join(dir, "collection", "details.json"), "utf8"));
+        assert(cards[ring].name === "Sol Ring" && cards[ring].commander === "legal", JSON.stringify(cards[ring]));
+        assert(cards[delver].faces?.length === 2 && cards[delver].faces.every((f) => f.oracle_text), JSON.stringify(cards[delver]));
+        write(rows.slice(0, 2));
+        const second = await callTool(own, "collection_import", {});
+        assert(second.data.saved === true && second.data.removed.count === 1, JSON.stringify(second.data));
+        return `22 copies imported, two faces stored, unknown id reported, one removal refreshed`;
+      } finally {
+        own.close();
+        await sleep(200);
+        rmSync(dir, { recursive: true, force: true });
+      }
     },
   },
 ];

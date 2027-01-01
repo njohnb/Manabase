@@ -20,6 +20,8 @@ export interface ScryfallPrices {
 
 export interface ScryfallCardFace {
   name: string;
+  /** On the faces only in a few layouts; otherwise top-level (MCP-PRD §4.9). */
+  oracle_id?: string;
   mana_cost?: string;
   type_line?: string;
   oracle_text?: string;
@@ -45,6 +47,10 @@ export interface ScryfallCard {
    * §4.1.5), but `card_search` reads neither and its fixtures predate them, so readers guard.
    */
   id?: string;
+  /** Shared by every printing of one card. Read by CAP-06 only, as are the next two. */
+  oracle_id?: string;
+  keywords?: string[];
+  collector_number?: string;
   /** The card's Scryfall web page, `?utm_source=api` included as served. */
   scryfall_uri?: string;
   name: string;

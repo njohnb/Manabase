@@ -25,6 +25,12 @@ export interface SourceSpec {
   lanes: Readonly<Record<string, LaneSpec>>;
   /** Must be a key of `lanes`. Serves every path no lane claims. */
   defaultLane: string;
+  /**
+   * How long a 429 locks the caller out: the wait before the one retry, and before anything queued
+   * after a second 429. Default 30 000 (MCP-PRD §3.4). Too short means the retry lands inside the
+   * lockout and counts as ignoring it.
+   */
+  lockoutMs?: number;
   /** Reads a source's own error text out of a non-2xx body. Must never throw. */
   detailsFrom: (text: string) => string | undefined;
   /** Sent as `Accept`. Default `application/json`. */
@@ -73,10 +79,11 @@ function fail(code: FailureCode, message: string, status?: number, details?: str
   return { ok: false, error };
 }
 
-function rateLimitedFailure(sourceName: string, details?: string): Failure {
+function rateLimitedFailure(sourceName: string, lockoutMs: number, details?: string): Failure {
+  const seconds = Math.round(lockoutMs / 1000);
   return fail(
     "rate_limited",
-    `${sourceName} rate limit persisted after a 30 second backoff; wait at least 30 seconds before retrying.`,
+    `${sourceName} rate limit persisted after a ${seconds} second backoff; wait at least ${seconds} seconds before retrying.`,
     429,
     details,
   );
@@ -114,6 +121,7 @@ async function mapResponse(spec: SourceSpec, response: Response): Promise<Result
 export function createHttpClient(spec: SourceSpec, deps?: ClientDeps): HttpClient {
   const fetchImpl = deps?.fetchImpl ?? globalThis.fetch;
   const now = deps?.now ?? Date.now;
+  const lockoutMs = spec.lockoutMs ?? 30_000;
   const sleep = deps?.sleep ?? ((ms: number) => new Promise<void>((r) => { setTimeout(r, ms); }));
 
   // One state object per declared lane, held in this closure: two clients over two hosts cannot
@@ -182,15 +190,15 @@ export function createHttpClient(spec: SourceSpec, deps?: ClientDeps): HttpClien
       lane.nextAllowedAt = now() + spacingMs;      // stamp BEFORE fetch (limit is on request starts)
       let attempt = await attemptOnce(url, init);
       if (attempt.throttled) {
-        await sleep(30_000);                      // (MCP-PRD §3.4)
+        await sleep(lockoutMs);                   // (MCP-PRD §3.4)
         lane.nextAllowedAt = now() + spacingMs;    // RESTAMP: spacing relative to the retry
         attempt = await attemptOnce(url, init);
         if (attempt.throttled) {
-          // A persisted 429 locks the caller out ~30 s — write that into lane state so a
+          // A persisted 429 locks the caller out again — write that into lane state so a
           // queued request doesn't fire into the lockout window. (MCP-PRD §3.4)
-          lane.nextAllowedAt = now() + 30_000;
+          lane.nextAllowedAt = now() + lockoutMs;
           const text = await attempt.response.text().catch(() => "");
-          return rateLimitedFailure(spec.sourceName, spec.detailsFrom(text));
+          return rateLimitedFailure(spec.sourceName, lockoutMs, spec.detailsFrom(text));
         }
       }
       return attempt.result;

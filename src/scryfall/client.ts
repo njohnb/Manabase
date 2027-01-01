@@ -38,6 +38,8 @@ export function createScryfallClient(config: Config, deps?: ClientDeps): Scryfal
       other: { spacingMs: 100 },
     },
     defaultLane: "other",
+    // Scryfall's own 429 body said "try again after 60 seconds" (MCP-PRD §4.1.2, 2026-12-31).
+    lockoutMs: 61_000,
     detailsFrom,
   };
   return createHttpClient(spec, deps);

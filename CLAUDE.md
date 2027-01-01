@@ -42,8 +42,8 @@ holds the planning prompts that generated the PRDs.
 npm run build       # esbuild bundle -> dist/index.js (self-contained, no runtime deps)
 npm run typecheck   # tsc --noEmit
 npm run lint:docs   # scripts/check-doc-links.mjs — every link and anchor in docs/ + README.md
-npm test            # node --experimental-strip-types --test  (597 tests, 140 suites)
-npm run acceptance  # scripts/cap01-live.mjs — 15 LIVE checks against real Scryfall
+npm test            # node --experimental-strip-types --test  (634 tests, 148 suites)
+npm run acceptance  # scripts/cap01-live.mjs — 16 LIVE checks against real Scryfall
 npm run acceptance:rules # scripts/cr-live.mjs — 18 LIVE checks, 2 Wizards requests, no Scryfall
 npm run pack:mcpb   # stage + stamp + pack build/manabase.mcpb (PC-03)
 ```
@@ -99,6 +99,9 @@ src/tools/rules-lookup.ts rulesLookup() — CAP-04 over the cached CR: exactly o
 src/tools/card-images.ts cardImages() (CAP-05) — ≤200 names via resolveNames, each face's display
                         WebP cached under <cacheDir>/images/, budget-filled with next_names.
                         Plugin surface only: index.ts reads MANABASE_SURFACE (mcpb skips it)
+src/tools/collection-import.ts collectionImport() (CAP-06) — a ManaBox CSV replaces the stored
+                        collection under <cacheDir>/collection/; src/collection/ parses the export,
+                        fetches details by id and holds the injected fs. Both surfaces
 skills/card-gallery/    PC-07 — SKILL.md, viewer.html (copied unchanged), data-schema.md
 skills/commander-deck-tuning/ PC-08 — judging and swapping cards in an existing deck
 src/tools/register.ts     tool definitions + dispatchToolCall(clients, name, args) + registerTools
@@ -118,9 +121,9 @@ testable by passing a fake.
 ## Rules that are easy to violate by accident
 
 **Never deliberately provoke an HTTP 429 against Scryfall.** (MCP-PRD §3.4.) A 429 locks access
-for 30 seconds and sustained overage risks banning the application for every user of it. Card
+for 60 seconds and sustained overage risks banning the application for every user of it. Card
 endpoints (`/cards/search|named|random|collection`) are capped at 2/sec, everything else at
-10/sec; the client enforces this with two lanes and a 30-second backoff-then-one-retry. The
+10/sec; the client enforces this with two lanes and a 61-second backoff-then-one-retry. The
 CAP-01 criterion covering 429 handling therefore rests on a mock permanently — that is correct,
 not a gap.
 
@@ -993,6 +996,13 @@ improving, critiquing and swapping cards in an existing deck; `PC-05` keeps slot
 decks, and **the slot bands live only in `PC-05`'s skill**. A swap list is the gallery's one unasked
 run (`PC-07` amended), on a separate proposed swaps page. Not verified: the fresh-reader no-facts
 review, and a real published page with Export. `PQ-07` is answered for pasted lists only.
+
+**`CAP-06` (`collection_import`, seventh tool) is `delivered` on `feat/collection-import`, 2026-12-31 —
+unmerged, not a slice.** A refresh saves at once; losing over 10% of copies stops until called with the
+returned token. Nothing searches the collection yet (`OQ-17`). **A real Scryfall 429 was hit:** 32 of 37
+back-to-back requests at 500 ms, and Scryfall's own text says 60 seconds, so the Scryfall client waits
+61 s and a long run must rest between batches. The author approved changing `MCP-PRD.md` §3.4 from 30 to 60. Live
+acceptance was 15/16: check 9 fails because Scryfall serves no price for that printing.
 
 Pre-triage feature ideas live in `IDEAS.md` at the repo root — non-binding, `IDEA-0N` IDs, captured
 by `/idea`. It is upstream of triage: an idea there has no `CAP`, `PC`, or slice yet. Questions

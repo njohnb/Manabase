@@ -158,16 +158,16 @@ describe("scryfall client — rate limiting", () => {
 });
 
 describe("scryfall client — 429 backoff", () => {
-  test("429 then 200 succeeds after a 30s backoff, no immediate retry", async () => {
+  test("429 then 200 succeeds after a 61s backoff, no immediate retry", async () => {
     const { deps, sleeps, calls } = makeHarness([jsonResponse(429, {}), jsonResponse(200, { ok: true })]);
     const client = createScryfallClient(config, deps);
 
     const r = await client.get("/cards/named", { exact: "Lightning Bolt" });
 
     assert.ok(r.ok);
-    assert.deepEqual(sleeps, [30000]);
+    assert.deepEqual(sleeps, [61000]);
     assert.equal(calls.length, 2);
-    assert.equal(calls[1]!.at - calls[0]!.at, 30000);
+    assert.equal(calls[1]!.at - calls[0]!.at, 61000);
     assert.equal(calls[1]!.url, calls[0]!.url);
     assert.equal(calls[1]!.headers["User-Agent"], config.userAgent);
     assert.equal(calls[1]!.headers["Accept"], "application/json");
@@ -186,7 +186,7 @@ describe("scryfall client — 429 backoff", () => {
       client.get("/cards/named", { exact: "b" }),
     ]);
 
-    assert.deepEqual(sleeps, [30000, 500]);
+    assert.deepEqual(sleeps, [61000, 500]);
     assert.equal(calls[2]!.at - calls[1]!.at, 500);
   });
 
@@ -201,7 +201,7 @@ describe("scryfall client — 429 backoff", () => {
     assert.match(r.error.message, /wait/i);
     assert.equal(r.error.status, 429);
     assert.ok(!("details" in r.error));
-    assert.deepEqual(sleeps, [30000]);
+    assert.deepEqual(sleeps, [61000]);
     assert.equal(calls.length, 2);
   });
 
@@ -224,7 +224,7 @@ describe("scryfall client — 429 backoff", () => {
     assert.equal(r.error.details, "You have been rate limited. Please wait.");
   });
 
-  test("persisted 429 locks the lane for 30s — a queued request waits out the lockout", async () => {
+  test("persisted 429 locks the lane for 61s — a queued request waits out the lockout", async () => {
     const { deps, sleeps, calls } = makeHarness([
       jsonResponse(429, {}),
       jsonResponse(429, {}),
@@ -240,8 +240,8 @@ describe("scryfall client — 429 backoff", () => {
     assert.ok(r1.ok === false);
     assert.equal(r1.error.code, "rate_limited");
     assert.ok(r2.ok);
-    assert.deepEqual(sleeps, [30000, 30000]);
-    assert.equal(calls[2]!.at - calls[1]!.at, 30000);
+    assert.deepEqual(sleeps, [61000, 61000]);
+    assert.equal(calls[2]!.at - calls[1]!.at, 61000);
   });
 });
 

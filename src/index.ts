@@ -1,6 +1,7 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { APP_VERSION, resolveConfig } from "./config.ts";
+import { createNodeCollectionFs } from "./collection/store.ts";
 import { createScryfallClient } from "./scryfall/client.ts";
 import { createNodeImageFs, createScryfallImageClient } from "./scryfall/images.ts";
 import { createSpellbookClient } from "./spellbook/client.ts";
@@ -49,6 +50,15 @@ const clients = {
         },
       }
     : {}),
+  // The user's own collection, read from a ManaBox export and kept under <cacheDir>/collection/
+  // (MCP-PRD CAP-06). Nothing is read at startup.
+  collection: {
+    scryfall,
+    fs: createNodeCollectionFs(String(process.pid)),
+    now: Date.now,
+    pause: (ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); }),
+    cacheDir: config.cacheDir,
+  },
   spellbook: createSpellbookClient(config),
   rules: createRulesStore({
     site: wizards.site,

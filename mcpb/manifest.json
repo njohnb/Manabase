@@ -53,6 +53,10 @@
     {
       "name": "rules_lookup",
       "description": "Look up the Magic: The Gathering Comprehensive Rules. Pass exactly one of `rule` or `query`. `rule` takes a number — a section (\"7\"), rule (\"702\", \"702.19\") or subrule (\"702.19a\") — and returns its text and every rule under it. `query` takes a rules term or phrase (\"trample\", \"mana value\") and returns matching glossary definitions first, then every rule whose text contains it, each with its rule number. Every response carries `cr_effective_date` (the rules version), `cache_age_days`, and `citation_url`, Wizards' official dated document: cite the rule number and that version. The rules are downloaded from Wizards on first use, cached, and checked for a newer version weekly; `stale: true` means that check failed and the cached version was served, so say which version you cite. Subrule letters skip l and o; an unknown number is reported, not guessed, and a query with no match is an empty result. Results are cut at a size budget and `truncated` says so: for a rule, `next_rule` names the first one omitted; for a query, the totals count every match — narrow it, or look up a number from the results."
+    },
+    {
+      "name": "collection_import",
+      "description": "Import or refresh the user's own Magic: The Gathering card collection from a CSV exported by the ManaBox app. Each export replaces the stored collection: cards added or removed in ManaBox are picked up by exporting again. Pass `path` (the full path) the first time; after that, call with no arguments to refresh: the newest export beside the last one is found, numbered copies included. Saves immediately and returns counts and a short list of what was added, removed and changed, never the collection itself. Do not read the CSV yourself. If `saved` is false, the export would remove over 10% of the collection and nothing was saved: ask the user, and only if they agree call again with the returned `confirm_large_removal` value. `unresolved` cards are owned but unknown to Scryfall; `skipped_rows` could not be read."
     }
   ],
   "compatibility": {
