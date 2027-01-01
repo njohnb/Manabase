@@ -2431,6 +2431,9 @@ not observed. The block's dated live-check note is the record. Nothing here move
 optimize* row below for a list the user pastes. That row stays queued for a deck read from a
 platform, which still waits on deck reading.
 
+**[PC-09](#pc-09--update-inventory) is `specified` and unassigned, added 2026-12-31, and it is not Phase 1.**
+Its criteria 4 and 5 wait on a run that publishes a real page.
+
 ### Queued and unassigned
 
 | Component | Type (expected) | Blocked on |

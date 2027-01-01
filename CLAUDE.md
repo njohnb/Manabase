@@ -1001,16 +1001,16 @@ decks, and **the slot bands live only in `PC-05`'s skill**. A swap list is the g
 run (`PC-07` amended), on a separate proposed swaps page. Not verified: the fresh-reader no-facts
 review, and a real published page with Export. `PQ-07` is answered for pasted lists only.
 
-**`CAP-06` (`collection_import`, seventh tool) is `delivered` on `feat/collection-import`, 2026-12-31 —
-unmerged, not a slice.** A refresh saves at once; losing over 10% of copies stops until called with the
+**`CAP-06` (`collection_import`, seventh tool) is `delivered`, 2026-12-31 — merged as PR #66,
+released as `v0.8.0`, not a slice.** A refresh saves at once; losing over 10% of copies stops until called with the
 returned token. Nothing searches the collection yet (`OQ-17`). **A real Scryfall 429 was hit:** 32 of 37
 back-to-back requests at 500 ms, and Scryfall's own text says 60 seconds, so the Scryfall client waits
 61 s and a long run must rest between batches. The author approved changing `MCP-PRD.md` §3.4 from 30 to 60. Live
 acceptance was 15/16: check 9 fails because Scryfall serves no price for that printing.
 
 **`CAP-07` (`inventory_page`, eighth tool, plugin only) and `PC-09` (`/update-inventory <csv>`) were built
-2026-12-31, not a slice.** A picture's place on its sheet is permanent, so a refresh uploads only the last
-sheets; what the page already has is known only from `published_build`. Not verified: a whole-collection
+2026-12-31 in PR #67, not a slice.** A picture keeps its place
+on its sheet until under half the places are in use, so a refresh normally uploads only the last sheets; what the page already has is known only from `published_build`. Not verified: a whole-collection
 build and a run publishing a real page. `@jsquash/webp` is pinned at 1.5.0 on purpose: three newer versions
 appeared in one day after months of silence. Gallery and inventory piles must not move on hover.
 

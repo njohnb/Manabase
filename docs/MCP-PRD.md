@@ -2805,10 +2805,16 @@ updating [§6](#6-phases), [§7](#7-open-questions), and [§9](#9-revision-log) 
   Scryfall currently serves no price for its Gaea's Cradle printing, which this change does not touch.
   The first real import drew a 429, recorded in [§4.1.2](#412-batch-resolution), and resumed without
   repeating a request. **Delivered is not released.**
+- **Merged and released (2026-12-31).** PR #66 merged to `main` (`0b25c51`) and was released as `v0.8.0`,
+  which supersedes the last sentence above. `npm run acceptance` was rerun with the 61-second wait: 15 of
+  16 again, check 16 passing and check 9 failing for the same missing price.
+- **Amended 2026-12-31 for [CAP-07](#cap-07--inventory-page-files), not in `v0.8.0`.** The set name and each
+  face's `grid` picture address are now stored too. Details saved without them are requested again once, an
+  exception to criterion 11's 30 days.
 
 ### CAP-07 — Inventory page files
 
-- **Status:** delivered (2026-12-31)
+- **Status:** delivered against criteria 1–9 (2026-12-31); 10 not verified
 - **Phase:** unassigned
 - **User need:** I want a page of my own cards that I can search and share, shown as card images, and
   refreshing it after a new export should be quick.
@@ -2835,7 +2841,7 @@ updating [§6](#6-phases), [§7](#7-open-questions), and [§9](#9-revision-log) 
   - Downloaded pictures are not kept, only the sheets, about 60 MB for 2,600 pictures.
   - Resizing uses libwebp compiled to WebAssembly (`@jsquash/webp`, pinned at 1.5.0), inlined in the
     bundle, so the server still has no runtime dependency and no native code. It doubles `dist/index.js` to
-    1.3 MB.
+    1.4 MB.
 - **Depends on:** [CAP-06](#cap-06--collection-import); the image host ([§4.1.4](#414-card-image-uris)).
 - **Serves via:** `inventory_page`, on the **plugin surface only**, for [CAP-05](#cap-05--card-images)'s
   reason: its answer is files to publish.
@@ -2856,7 +2862,8 @@ updating [§6](#6-phases), [§7](#7-open-questions), and [§9](#9-revision-log) 
 - **Delivery note (2026-12-31).** Criteria 1–8 are verified by unit tests. 9 was verified on the author's
   export through the built server: one 40-second call made 17 of 164 sheets, and a 28-card part of it built
   to `done`, where adding one card took 2.3 seconds and listed two files. **Criterion 10 is not verified**;
-  at that pace a first build of the whole collection takes about 7 minutes over 10 calls.
+  at that pace a first build of the whole collection takes about 7 minutes over 10 calls. Built in PR #67
+  (`48c343f`).
 
 ---
 
@@ -3000,7 +3007,8 @@ criterion 15 is untouched. **This reorders nothing**, and the table above is unc
 delivered on a branch, with no phase assigned.** It came from a direct request rather than the table above. It needs
 no credential and waits on no other capability. Searching the stored collection is deliberately not
 part of it and has no capability yet
-([OQ-17](#oq-17--how-does-claude-query-the-stored-collection)). **This reorders nothing.**
+([OQ-17](#oq-17--how-does-claude-query-the-stored-collection)). **This reorders nothing.** It was merged
+the same day as PR #66 and released as `v0.8.0`.
 
 **Added 2026-12-31: [CAP-07](#cap-07--inventory-page-files), inventory page files, is specified and
 delivered with no phase assigned**, also from a direct request. It reads what
@@ -3867,8 +3875,9 @@ means this project will use." [OQ-10](#oq-10--will-moxfield-grant-this-applicati
 | 2026-11-15 | **[CAP-05](#cap-05--card-images) amended — `colors` and `color_identity`** (card gallery plan [ticket 09](./plans/2026-11-15-card-gallery-design/slices/09-color-mix.md), branch `ticket/09-color-mix`; unmerged, no PR). Each card gains `colors` and, only when it differs, `color_identity`, each a WUBRG-ordered letter string (`""` colorless, `colors` `null` when unserved), from the objects the batch lookup already returns. Measured with fakes: +3,125 characters at 200 cards and +1,571 at 100 on a Commander color mix, +7,000 and +3,500 at worst. A dated amendment bullet in the block records the encoding and the sizes. | The card gallery's deck page shows a color mix, which needs each card's colors; Scryfall already sends them, so this adds no request. A string and an omitted repeat keep the growth to ~5% of a response already over the 50,000 figure, an overage left to its own review item. No criterion changed status, no `D-` minted, no open question moved, and [§2](#2-locked-decisions) and [§3](#3-constraints) untouched. |
 | 2026-11-15 | **[CAP-05](#cap-05--card-images) amended after code review** (branch `fix/card-gallery-review` off `feat/card-gallery`; unmerged, no PR). Each face gains `uri`, Scryfall's `display` URI verbatim and only on the configured host; the response is filled to `BYTE_BUDGET` with an always-present `next_names` for the rest, every card still downloaded; `unresolved_cards` keeps the caller's spelling; a misspelled match is paired only when unambiguous; and the server registers `card_images` only on the plugin surface, the MCPB manifest setting `MANABASE_SURFACE=mcpb`. Worst case measured with fakes: 49,185 characters at the 200-name cap. A dated amendment bullet in the block records all four. | The author chose, 2026-11-15, a real image URI over a link built from the card id for the gallery's drag-and-drop (Q22(a)), and filling to the budget with a follow-up list over an unbounded response (Q23(a)) — the response measured ~62,800 at the cap, past the 50,000 figure. Gating in the server makes the plugin-only rule true of the running bundle rather than of its manifest alone. No criterion changed status, no `D-` minted, no open question moved, and [§2](#2-locked-decisions) and [§3](#3-constraints) untouched. |
 | 2026-11-16 | **Card gallery plan closeout ([ticket 08](./plans/2026-11-15-card-gallery-design/slices/08-live-check-and-closeout.md), branch `feat/card-gallery`; unmerged, no PR).** [CAP-05](#cap-05--card-images) gains a dated live-use note — its tool fed every page of the live run through the real MCP server, and `next_names` paged 177 cards in two calls, the first 49,364 characters — and stays `delivered` with no criterion moved, because all eleven were already verified. [CAP-01](#cap-01--card-search) criterion 15 and [OQ-13](#oq-13--should-a-card-search-result-carry-image-uris-and-at-what-cost) each gain a dated "consumer superseded" note: [`docs/PLUGIN-PRD.md` PC-04](./PLUGIN-PRD.md#pc-04--card-viewer) is superseded by the [`docs/PLUGIN-PRD.md` PC-07](./PLUGIN-PRD.md#pc-07--card-gallery) route, decided with the author 2026-11-15. Why only notes: criterion 15 and [OQ-13](#oq-13--should-a-card-search-result-carry-image-uris-and-at-what-cost)'s answer are still sound on their own terms, and whether criterion 15 is worth building without its consumer is a later call. [OQ-15](#oq-15--how-is-the-card-image-cache-bounded) stays open; no `D-` minted, no open question moved, [§2](#2-locked-decisions) and [§3](#3-constraints) untouched. |
-| 2026-12-31 | **[CAP-06](#cap-06--collection-import) — collection import — appended, specified and delivered on branch `feat/collection-import`; unmerged, no PR.** `collection_import` reads a ManaBox CSV export, which replaces the stored collection each time. The author chose re-export as the only way to add or remove cards, so there is no edit tool. New research record [§4.9](#49-manabox-collection-export), including a two-call live check that [§4.1.2](#412-batch-resolution) accepts `id` identifiers. [OQ-16](#oq-16--does-a-manabox-export-ever-contain-rows-for-cards-the-user-does-not-own) and [OQ-17](#oq-17--how-does-claude-query-the-stored-collection) opened. A real import drew a 429, so the Scryfall client now waits 61 seconds and the import rests between batches ([§4.1.2](#412-batch-resolution)); the author approved changing [§3.4](#34-rate-limits-are-hard-constraints-not-guidance)'s lockout from 30 seconds to 60. No `D-` was minted and no other capability changed. |
+| 2026-12-31 | **[CAP-06](#cap-06--collection-import) — collection import — appended, specified and delivered on branch `feat/collection-import`; unmerged, no PR.** `collection_import` reads a ManaBox CSV export, which replaces the stored collection each time. | The author chose re-export as the only way to add or remove cards, so there is no edit tool. New research record [§4.9](#49-manabox-collection-export), including a two-call live check that [§4.1.2](#412-batch-resolution) accepts `id` identifiers. [OQ-16](#oq-16--does-a-manabox-export-ever-contain-rows-for-cards-the-user-does-not-own) and [OQ-17](#oq-17--how-does-claude-query-the-stored-collection) opened. A real import drew a 429, so the Scryfall client now waits 61 seconds and the import rests between batches ([§4.1.2](#412-batch-resolution)); the author approved changing [§3.4](#34-rate-limits-are-hard-constraints-not-guidance)'s lockout from 30 seconds to 60. No `D-` was minted and no other capability changed. |
 | 2026-12-31 | **[CAP-07](#cap-07--inventory-page-files) — inventory page files — appended, specified and delivered, criterion 10 not verified.** `inventory_page` makes the files of a searchable card-image page from the stored collection; [CAP-06](#cap-06--collection-import) now also keeps each face's `grid` picture address and the set name. | The author asked for a command that updates a shareable inventory page from an export. Pictures are packed into sheets because the page host limits files per upload, and into real images because a custom container could stop people outside the account from opening a shared page. No `D-` was minted and no open question moved. |
+| 2026-12-31 | **[CAP-06](#cap-06--collection-import) merged to `main` as PR #66 (`0b25c51`) and released as `v0.8.0`.** [CAP-07](#cap-07--inventory-page-files)'s `Status` now names criterion 10 as unverified. | The [CAP-06](#cap-06--collection-import) row above says "unmerged, no PR", true when written and left as it was. No criterion changed status. |
 
 ---
 

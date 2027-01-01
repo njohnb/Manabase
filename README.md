@@ -110,8 +110,9 @@ published gallery page has not been checked with it yet.
 searchable page of every card you own, as card images in piles, which you can then share. After adding or
 removing cards in ManaBox, export again and run the command again: the same page is updated, and only what
 changed is uploaded. The first run of a collection of thousands takes several minutes. It needs Claude Code;
-on the Chat tab the collection can be imported but the page cannot be made. Claude cannot yet search the
-collection when building decks
+on the Chat tab the collection can be imported but the page cannot be made. The import is in
+`v0.8.0` and later; the command and its page came after it, in PR #67, and have not yet been run on a whole
+collection. Claude cannot yet search the collection when building decks
 ([`docs/PLUGIN-PRD.md` PC-09](./docs/PLUGIN-PRD.md#pc-09--update-inventory),
 [`docs/MCP-PRD.md` CAP-06](./docs/MCP-PRD.md#cap-06--collection-import) and
 [CAP-07](./docs/MCP-PRD.md#cap-07--inventory-page-files)).

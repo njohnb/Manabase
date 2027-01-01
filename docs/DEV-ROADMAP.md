@@ -626,6 +626,21 @@ eviction) stays open; no other open question moved, no `D-` or `P-` was minted, 
 version is not bumped — the CI bump job writes it on the PR to `main`. The table below carries
 pre-plan figures.
 
+**Unscheduled work, 2026-12-31 — the user's own collection, in two parts.** **Not slices in this
+document** and given no slice numbers; every `Phase` stays unassigned.
+[`MCP-PRD.md` CAP-06](./MCP-PRD.md#cap-06--collection-import), importing a ManaBox export, is
+**`delivered`**, merged as PR #66 (`0b25c51`) and released as `v0.8.0`.
+[`MCP-PRD.md` CAP-07](./MCP-PRD.md#cap-07--inventory-page-files) and
+[`PLUGIN-PRD.md` PC-09](./PLUGIN-PRD.md#pc-09--update-inventory), the `/update-inventory` command and
+its page, are built in PR #67 (`48c343f`). Still unverified:
+building and publishing a whole collection, and a second run on a published page. The same commit stops
+[PC-07](./PLUGIN-PRD.md#pc-07--card-gallery)'s piles moving under the pointer. Evidence: `npm test`
+**664 tests, 154 suites**, and the blocks' dated notes; `npm run acceptance` was 15/16 for the import,
+check 9 failing because Scryfall serves no price for its Gaea's Cradle printing. No open question was resolved, and
+[OQ-15](./MCP-PRD.md#oq-15--how-is-the-card-image-cache-bounded),
+[OQ-16](./MCP-PRD.md#oq-16--does-a-manabox-export-ever-contain-rows-for-cards-the-user-does-not-own) and
+[OQ-17](./MCP-PRD.md#oq-17--how-does-claude-query-the-stored-collection) stay open.
+
 | Area | State |
 |---|---|
 | Repo layout | `src/`, `tests/`, `dist/`, `skills/scryfall-query-craft/reference/` exist — per [P-02](./PLUGIN-PRD.md#p-02--one-repo-manifest-at-the-root). The skill directory now holds `SKILL.md` plus `reference/operators.md` and `reference/recipes.md`, both `.gitkeep` placeholders deleted ([Slice 8](./slices/TrackB-Slice8.md)) |
