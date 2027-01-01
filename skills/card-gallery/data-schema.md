@@ -25,6 +25,9 @@ memory.
 | `cards` | array | yes | One entry per line of the deck: `{ name, quantity, role?, commander? }`. |
 | `edits` | array | no | The deck's edit passes, oldest first (see "Edit passes" below). |
 
+The page's **Export** button writes these entries out as `<quantity> <name>` lines, commanders first,
+then the order given here. On a proposed swaps page, `cards` is the deck with the swaps applied.
+
 Each entry:
 
 - `name` — the tool's canonical `name` for a resolved card (it is the key into `cards`); the name

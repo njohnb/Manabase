@@ -1,0 +1,102 @@
+[
+  {
+    "query": "heres my 99, what should i cut",
+    "skill": "commander-deck-tuning",
+    "should_trigger": true
+  },
+  {
+    "query": "critique my commander deck",
+    "skill": "commander-deck-tuning",
+    "should_trigger": true
+  },
+  {
+    "query": "can you improve this edh list, its losing a lot",
+    "skill": "commander-deck-tuning",
+    "should_trigger": true
+  },
+  {
+    "query": "what would you swap out of my krenko deck to make it faster",
+    "skill": "commander-deck-tuning",
+    "should_trigger": true
+  },
+  {
+    "query": "upgrade my precon for about $50",
+    "skill": "commander-deck-tuning",
+    "should_trigger": true
+  },
+  {
+    "query": "is rampaging baloths worth its slot in my omnath deck",
+    "skill": "commander-deck-tuning",
+    "should_trigger": true
+  },
+  {
+    "query": "what can i replace cultivate with in my yuriko deck",
+    "skill": "commander-deck-tuning",
+    "should_trigger": true
+  },
+  {
+    "query": "i need to cut 6 cards from my 106 card commander list",
+    "skill": "commander-deck-tuning",
+    "should_trigger": true
+  },
+  {
+    "query": "which cards in my deck are win-more",
+    "skill": "commander-deck-tuning",
+    "should_trigger": true
+  },
+  {
+    "query": "rate my atraxa deck and tell me the weak cards",
+    "skill": "commander-deck-tuning",
+    "should_trigger": true
+  },
+  {
+    "query": "how many lands should a 3 color commander deck run",
+    "skill": "commander-deck-ratios",
+    "should_trigger": false
+  },
+  {
+    "query": "how much ramp and draw do i need in edh",
+    "skill": "commander-deck-ratios",
+    "should_trigger": false
+  },
+  {
+    "query": "help me start a commander deck around squirrels",
+    "skill": "commander-deck-ratios",
+    "should_trigger": false
+  },
+  {
+    "query": "is 8 removal spells enough for commander",
+    "skill": "commander-deck-ratios",
+    "should_trigger": false
+  },
+  {
+    "query": "find me cheap green ramp legal in commander",
+    "skill": "scryfall-query-craft",
+    "should_trigger": false
+  },
+  {
+    "query": "blue instants under $1 that draw two cards",
+    "skill": "scryfall-query-craft",
+    "should_trigger": false
+  },
+  {
+    "query": "what combos work with thassa's oracle",
+    "skill": "spellbook-combo-craft",
+    "should_trigger": false
+  },
+  {
+    "query": "show me my deck as card images",
+    "skill": "card-gallery",
+    "should_trigger": false
+  },
+  {
+    "query": "how does ward work with board wipes",
+    "skill": "mtg-rules",
+    "should_trigger": false
+  },
+  {
+    "query": "swap two variables in python without a temp",
+    "skill": "none",
+    "should_trigger": false
+  }
+]

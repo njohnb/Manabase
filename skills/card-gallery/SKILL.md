@@ -1,7 +1,7 @@
 ---
 name: card-gallery
 description: "Show Magic: The Gathering cards as a gallery of full card images on a private claude.ai page — a deck in overlapping piles by type, role, name or mana value with the commander pinned, a handful of cards side by side to compare, a combo's cards beside its steps, or two decks in a Venn of what they share — built from a decklist, a list of names or a combo answer, and updated in place when the deck changes."
-when_to_use: "Use when someone explicitly asks to see or visualize cards: show me this deck, visualize my decklist, lay out these cards, show these side by side, compare these cards visually, walk me through this combo with the cards, compare these two decks visually, open the gallery, update the gallery. Do not run it on your own after a card search, a deck review or a combo answer; at most offer it in one line."
+when_to_use: "Use when someone explicitly asks to see or visualize cards: show me this deck, visualize my decklist, lay out these cards, show these side by side, compare these cards visually, walk me through this combo with the cards, compare these two decks visually, open the gallery, update the gallery. Also use right after commander-deck-tuning gives a swap list, without being asked. Do not run it on your own after a card search, any other deck answer or a combo answer; at most offer it in one line."
 ---
 
 # Card gallery
@@ -15,8 +15,10 @@ template. You write the page **data** (`data.json`), never page code.
 
 - **Run** when the user asks to see cards: "show me this deck", "visualize my list", "update the
   gallery".
-- **Offer, in one line, and wait for a yes** at the end of a deck, edit or combo answer. Never run
-  it unasked, and never offer it after a plain card search.
+- **Run without being asked in one case only:** straight after `commander-deck-tuning` gives a swap
+  list. Build the proposed swaps page below.
+- **Offer, in one line, and wait for a yes** at the end of any other deck, edit or combo answer.
+  Never run it unasked there, and never offer it after a plain card search.
 
 ## 0. Pick the page kind
 
@@ -83,6 +85,19 @@ in this order of preference:
 Write the passes oldest first; the page shows the newest first. `data-schema.md` has the fields.
 Every cut card in any pass is a name the page needs — step 2 fetches it.
 
+### Proposed swaps
+
+A swap list the user has not accepted yet gets **its own `deck` page**, so the deck's real page never
+shows a deck they do not have.
+
+- **Title and deck name:** `<deck name> - proposed swaps`.
+- **Cards:** the deck **with the swaps applied**, so the page's Export gives the new list.
+- **Edits:** one pass titled `Proposed swaps`, dated today: each recommended cut and its replacement
+  is a swap, with the reason you gave. Leave out the deck's older passes.
+- **The user rejects or changes a swap:** rebuild this same page.
+- **The user accepts:** the swaps are now an edit pass of the real deck. Offer in one line to update
+  the deck's own page.
+
 ### A comparison
 
 The card names are the ones the user named or the ones your answer was about, in that order, each
@@ -144,7 +159,7 @@ Read the answer:
 
 The page's title is how it is found again, so build it the same way every time:
 
-- **Deck:** the deck name.
+- **Deck:** the deck name. Proposed swaps: `<deck name> - proposed swaps`.
 - **Comparison:** the user's own name for the set when they gave one; else the card names joined
   by ` vs `.
 - **Combo:** the `uses` names in the tool's order joined by ` + `, then ` combo`.
@@ -182,14 +197,18 @@ Artifact tool's `publish`, `url` set, `asset: true`, and `file_paths` — **at m
 Each result gives the new asset's `url`.
 
 - **New page:** publish `viewer.html` first, with `title` set to the page's title, `capabilities:
-  {"assets": {}}`, `files: {"data.json": "<staged data.json>"}`, `icon: "cards"`, and a one-line
+  {"assets": {}, "downloads": true}`, `files: {"data.json": "<staged data.json>"}`, `icon: "cards"`, and a one-line
   `description`. Then upload the images, write each face's `src` into `data.json`, and publish
   `viewer.html` again from the same path.
 - **Existing page:** upload the missing images, write every `src`, then publish `viewer.html` with
-  that page's `url` and `files: {"data.json": …}`. Omit `capabilities` and `icon`; the page keeps
-  them.
+  that page's `url`, `files: {"data.json": …}` and the same `capabilities` as a new page, because
+  an older page lacks `downloads`. Omit `icon`; the page keeps it.
 
 `src` is the asset's `url` exactly as returned (`/_blob/…`). Never a local path, never Scryfall.
+
+**Export** is built into every `deck` page: a button that copies the list, or saves it as a `.txt`
+file, as plain `1 Card Name` lines. It reads `data.json`; you add nothing for it. Without the
+`downloads` capability the page offers copying only.
 
 ## 6. Report
 

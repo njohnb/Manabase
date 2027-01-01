@@ -97,6 +97,14 @@ page ([`docs/PLUGIN-PRD.md` PC-07](./docs/PLUGIN-PRD.md#pc-07--card-gallery), st
 It loaded in a real session and the author accepted all five page kinds; it has not been checked at
 phone width, and the one-line offer it should make after a deck answer was not observed.
 
+**A deck tuning skill was written on a branch, 2026-12-29, and is in nothing you can install yet.** Paste a
+Commander deck and ask Claude to improve it, critique it or replace a card. It reads every card,
+says what the deck is trying to do, asks how far to go (3–5 swaps up to 21 or more), and shows each
+card's full text, price and Scryfall link. A swap list is followed by a gallery of the proposed deck,
+with an Export button that copies the list or saves it as a text file
+([`docs/PLUGIN-PRD.md` PC-08](./docs/PLUGIN-PRD.md#pc-08--commander-deck-tuning), `specified`). The
+published gallery page has not been checked with it yet.
+
 ## Where it runs
 
 Manabase is a Claude Code plugin, and a plugin does not reach every surface the same way. Surface

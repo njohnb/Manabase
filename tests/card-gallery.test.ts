@@ -361,6 +361,57 @@ describe("card gallery — edit passes (ticket 05)", () => {
   });
 });
 
+describe("card gallery — export and proposed swaps", () => {
+  const SKILL = repoFile("skills/card-gallery/SKILL.md");
+
+  /** The pure export functions in viewer.html, cut out between their markers and evaluated alone. */
+  function exportMath(): { exportText: (deck: unknown) => string; exportFileName: (name: unknown) => string } {
+    const start = VIEWER.indexOf("// ---- export math");
+    const end = VIEWER.indexOf("// ---- end export math");
+    assert.ok(start > 0 && end > start, "viewer.html marks its export math");
+    return new Function(VIEWER.slice(start, end) + "\nreturn { exportText, exportFileName };")();
+  }
+
+  test("exports plain quantity-and-name lines, commander first, repeated lines added up", () => {
+    const deck = {
+      cards: [
+        { name: "Plains", quantity: 1 },
+        { name: "Mountain", quantity: 2 },
+        { name: "Vren, the Relentless", quantity: 1, commander: true },
+        { name: "Plains", quantity: 3 },
+      ],
+    };
+    assert.equal(exportMath().exportText(deck), "1 Vren, the Relentless\n4 Plains\n2 Mountain");
+  });
+
+  test("the export keeps every copy in the sample deck, not-found cards included", () => {
+    const sample = SAMPLE as { decks: { cards: { quantity: number }[] }[] };
+    const lines = exportMath().exportText(sample.decks[0]).split("\n");
+    const copies = sample.decks[0]?.cards.reduce((n, c) => n + c.quantity, 0);
+    assert.equal(lines.reduce((n, l) => n + Number(l.split(" ")[0]), 0), copies);
+    assert.ok(lines.includes("1 Mahadi Emporium Mastr"), "a card Scryfall does not know is still in the deck");
+  });
+
+  test("a deck name becomes a safe .txt file name", () => {
+    const { exportFileName } = exportMath();
+    assert.equal(exportFileName("Rats: A/B - proposed swaps"), "Rats A B - proposed swaps.txt");
+    assert.equal(exportFileName("../?"), "decklist.txt");
+  });
+
+  test("only deck pages get Export, and Download appears only when the page can save files", () => {
+    assert.match(VIEWER, /if \(data\.kind === "deck"\) setUpExport\(/);
+    assert.match(VIEWER, /id="export-save" type="button" hidden/);
+    assert.match(SKILL, /"downloads": true/);
+  });
+
+  test("a swap list from commander-deck-tuning is the only unasked run, on its own page", () => {
+    const TUNING = repoFile("skills/commander-deck-tuning/SKILL.md");
+    assert.match(SKILL, /Run without being asked in one case only/);
+    assert.match(SKILL, /<deck name> - proposed swaps/);
+    assert.match(TUNING, /`card-gallery`/);
+  });
+});
+
 describe("card gallery — SKILL.md (PLUGIN-PRD PC-07)", () => {
   const SKILL = repoFile("skills/card-gallery/SKILL.md");
 
