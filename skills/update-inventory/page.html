@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card inventory</title>
+<meta name="claude:search" content="A searchable gallery of a Magic: The Gathering paper card collection, shown as card images in overlapping piles. Search by card name, type or rules text, filter by color identity, card type, rarity, mana value and foils, open a card to see it large with its text and the printings owned, and copy the matching list. Also known as a card binder, trade binder or MTG collection list.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Manabase card inventory. Same look and data.json approach as the Manabase card gallery.
+   Everything comes from ./data.json and the picture sheets in ./s/, both made by the inventory page
+   tool: 16 pictures to a sheet, four across. */
+:root {
+  color-scheme: light;
+  --bg: #e6eaef; --surface: #f5f7fa; --fg: #19202c; --muted: #586374; --line: #c3ccd7;
+  --accent: #7d5310; --accent-soft: #efe2c6;
+  --ph: #d4dbe4; --strip: -118%;
+  --display: "Cinzel", "Trajan Pro", Georgia, serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { color-scheme: dark; --bg: #0f131a; --surface: #171d27; --fg: #e5e9ef; --muted: #96a1b3; --line: #2b3442; --accent: #d9a94c; --accent-soft: #3a2f1a; --ph: #232b38; }
+}
+:root[data-theme="dark"] { color-scheme: dark; --bg: #0f131a; --surface: #171d27; --fg: #e5e9ef; --muted: #96a1b3; --line: #2b3442; --accent: #d9a94c; --accent-soft: #3a2f1a; --ph: #232b38; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 var(--body); overflow-x: clip; }
+.wrap { max-width: 1440px; margin: 0 auto; padding: 24px 16px 40px; display: grid; gap: 18px; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+h1 { margin: 0; font: 700 clamp(30px, 5vw, 44px)/1.05 var(--display); letter-spacing: .02em; }
+.sub { margin: 6px 0 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.tools { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+#q { width: 100%; min-height: 50px; padding: 10px 14px; font-size: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.row { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: end; }
+.field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); border: 0; margin: 0; padding: 0; }
+.field legend { padding: 0; margin-bottom: 4px; }
+select, .btn { min-height: 44px; padding: 8px 12px; font-size: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
+select { max-width: 100%; }
+.btn { cursor: pointer; }
+.btn:hover, select:hover { border-color: var(--accent); }
+.pips { display: flex; gap: 4px; }
+.pips label { position: relative; }
+.pips input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pips span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: 500 16px/1 var(--mono); }
+.pips input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pips input:checked + span { box-shadow: 0 0 0 3px var(--accent); }
+.W { --p: #f6efcf; } .U { --p: #a9d5ee; } .B { --p: #c4bab8; } .R { --p: #f3ab90; } .G { --p: #9fd0ae; } .C { --p: #d3d0cc; }
+.pips input:checked + span, .mana i { background: var(--p, #d3d0cc); color: #17120c; }
+.check { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; font-size: 16px; cursor: pointer; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent); }
+
+.status { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.status p { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* Piles, as in the card gallery: each card's name bar shows. The pile never moves, so the pointer
+   is always on the card it looks to be on; that card is marked and shown whole beside the pile. */
+#view { display: grid; gap: 34px; }
+.group > h2 { margin: 0 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font: 600 20px/1.3 var(--display); letter-spacing: .03em; display: flex; justify-content: space-between; gap: 12px; }
+.group > h2 span { font: 500 15px var(--mono); color: var(--muted); letter-spacing: 0; }
+.group { scroll-margin-top: 16px; }
+.piles { display: grid; gap: 24px 16px; grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr)); align-items: start; }
+.stack { display: flex; flex-direction: column; }
+.stack > .card + .card { margin-top: var(--strip); }
+.stack > .card:hover::after, .stack > .card:focus-within::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--accent); border-radius: 4.5% / 3.2%; pointer-events: none; }
+.card { position: relative; width: 100%; aspect-ratio: 63 / 88; }
+.face { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 4.5% / 3.2%; }
+.art { position: relative; display: block; width: 100%; height: 100%; }
+.ph { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 6px; padding: 5% 7%; text-align: start; border-radius: 4.5% / 3.2%; background: var(--ph); border: 1px solid var(--line); overflow: hidden; }
+.ph strong { font: 600 13px/1.25 var(--body); overflow-wrap: anywhere; }
+.ph small { font-size: 13px; color: var(--muted); }
+.pic { position: absolute; inset: 0; border-radius: 4.5% / 3.2%; background-size: 400% 400%; background-repeat: no-repeat; }
+.done > .ph { visibility: hidden; }
+.tags { position: absolute; top: 3%; inset-inline-end: 4%; display: flex; gap: 4px; align-items: center; pointer-events: none; }
+.tag { padding: 4px 6px; border-radius: 4px; background: var(--fg); color: var(--bg); font: 600 13px/1 var(--mono); }
+.tag.foil { background: var(--accent-soft); color: var(--fg); border: 1px solid var(--accent); padding: 3px 5px; }
+.flip { pointer-events: auto; cursor: pointer; border: 1px solid var(--line); background: var(--surface); border-radius: 4px; padding: 3px 8px; font: 600 13px/1.2 var(--body); }
+.flip:hover { border-color: var(--accent); }
+#preview { position: fixed; z-index: 50; display: none; pointer-events: none; filter: drop-shadow(0 10px 28px rgb(0 0 0 / .45)); }
+#preview.on { display: block; }
+.jump { display: flex; flex-wrap: wrap; gap: 6px; }
+.jump button { min-height: 40px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); cursor: pointer; font-size: 15px; }
+.jump button:hover { border-color: var(--accent); }
+.jump span { color: var(--muted); font: 500 13px var(--mono); margin-inline-start: 6px; }
+
+dialog { width: min(820px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--fg); }
+dialog::backdrop { background: rgb(8 10 14 / .72); }
+.sheet { display: grid; grid-template-columns: 336px minmax(0, 1fr); gap: 22px; align-items: start; }
+#big { width: 100%; max-width: 336px; aspect-ratio: 63 / 88; justify-self: center; }
+.facts { display: grid; gap: 12px; }
+.facts h2 { margin: 0; font: 700 24px/1.15 var(--display); }
+.facts p { margin: 0; }
+.type { color: var(--muted); }
+.mana { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; font: 500 14px var(--mono); color: var(--muted); }
+.mana i { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 12px; font: 500 13px/1 var(--mono); }
+.text { white-space: pre-line; max-width: 60ch; }
+.prints { list-style: none; margin: 0; padding: 0; }
+.prints a { display: inline-block; padding: 5px 0; color: inherit; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.foil-note { margin-inline-start: 8px; padding: 2px 7px; border-radius: 5px; background: var(--accent-soft); font-size: 13px; font-weight: 600; }
+.empty { padding: 28px 16px; margin: 0; text-align: center; color: var(--muted); }
+footer { border-top: 1px solid var(--line); padding-top: 14px; font-size: 13px; color: var(--muted); max-width: 80ch; }
+footer p { margin: 0 0 4px; }
+@media (max-width: 640px) {
+  .sheet { grid-template-columns: minmax(0, 1fr); }
+  #big { max-width: 300px; }
+  .field.grow { flex: 1 1 40%; } .field.grow select { width: 100%; }
+  .piles { gap: 20px 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="title">Card inventory</h1>
+    <p class="sub" id="sub">Loading the cards…</p>
+  </header>
+  <section class="tools" aria-label="Search and filters" id="tools" hidden>
+    <input id="q" type="search" placeholder="Search names, types and rules text" aria-label="Search names, types and rules text" autocomplete="off" spellcheck="false">
+    <div class="row">
+      <fieldset class="field"><legend>Fits these colors</legend><div class="pips" id="colors"></div></fieldset>
+      <label class="field grow">Type<select id="type"><option value="">Any type</option></select></label>
+      <label class="field grow">Mana value<select id="mv"><option value="">Any</option></select></label>
+      <label class="field grow">Rarity<select id="rarity"><option value="">Any</option><option value="common">Common</option><option value="uncommon">Uncommon</option><option value="rare">Rare</option><option value="mythic">Mythic</option></select></label>
+      <label class="field grow">Group by<select id="group"><option value="color">Color</option><option value="type">Type</option><option value="mv">Mana value</option><option value="rarity">Rarity</option><option value="name">Name</option></select></label>
+      <label class="check"><input id="foil" type="checkbox">Foils only</label>
+    </div>
+  </section>
+  <div class="status" id="bar" hidden>
+    <p id="count" role="status"></p>
+    <div class="acts"><button class="btn" id="clear" type="button">Clear filters</button><button class="btn" id="copy" type="button">Copy this list</button></div>
+  </div>
+  <nav class="jump" id="jump" aria-label="Jump to a group" hidden></nav>
+  <main id="view"></main>
+  <footer>
+    <p>Manabase Card Inventory is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p>
+    <p>Card images and details from Scryfall; images are shown whole at reduced size. Counts are a snapshot from the date above.</p>
+  </footer>
+</div>
+<div id="preview" aria-hidden="true"></div>
+<dialog id="sheet" aria-labelledby="sheet-name">
+  <div class="sheet">
+    <div id="big"></div>
+    <div class="facts">
+      <h2 id="sheet-name"></h2>
+      <div id="sheet-facts" class="facts"></div>
+      <div class="acts"><button class="btn" id="sheet-flip" type="button">Flip</button><button class="btn" id="sheet-close" type="button">Close</button></div>
+    </div>
+  </div>
+</dialog>
+<script>
+{
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+  const TYPES = ["Creature", "Planeswalker", "Battle", "Instant", "Sorcery", "Artifact", "Enchantment", "Land"];
+  const COLORS = { W: "White", U: "Blue", B: "Black", R: "Red", G: "Green", C: "Colorless" };
+  const PILE = 10, PER_SHEET = 16;
+  const fold = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’‘]/g, "'").toLowerCase();
+  const num = (n) => n.toLocaleString();
+  let all = [], sets = {}, hits = [];
+  const flipped = new Map(); // card name -> face shown
+
+  // ---- search: pure, no DOM
+  function filterCards(cards, f) {
+    const words = fold(f.q).split(/\s+/).filter(Boolean);
+    return cards.filter((c) =>
+      words.every((w) => c.hay.includes(w)) &&
+      // "Fits": every color of the card's identity is among those picked. C alone means colorless.
+      (!f.colors.length || [...c.c].every((x) => f.colors.includes(x))) &&
+      (!f.type || c.t.includes(f.type)) &&
+      (f.mv === "" || (f.mv === "7" ? c.v >= 7 : Math.floor(c.v) === Number(f.mv))) &&
+      // One printing must meet both, so "rare" plus "foils only" means a rare foil.
+      ((!f.rarity && !f.foil) || c.p.some((p) => (!f.rarity || p[2] === f.rarity) && (!f.foil || p[3] !== "normal"))))
+      .sort((a, b) => a.v - b.v || a.key.localeCompare(b.key));
+  }
+  // ---- end search
+
+  const state = () => ({
+    q: $("q").value, colors: [...document.querySelectorAll("#colors input:checked")].map((i) => i.value),
+    type: $("type").value, mv: $("mv").value, rarity: $("rarity").value, foil: $("foil").checked, group: $("group").value,
+  });
+
+  function mana(cost) {
+    const box = el("span", "mana");
+    for (const part of cost.match(/\{[^}]+\}|\/\//g) || []) {
+      const s = part.replace(/[{}]/g, "");
+      if (s === "//") { box.append("//"); continue; }
+      const color = (s.match(/[WUBRG]/) || [""])[0];
+      box.append(el("i", color, s));
+    }
+    return box;
+  }
+
+  // ---- groups
+  const COLOR_ORDER = ["White", "Blue", "Black", "Red", "Green", "Multicolor", "Colorless", "Lands"];
+  const typeOf = (c) => { const front = c.t.split(" // ")[0].split("—")[0]; return TYPES.find((t) => front.includes(t)) || "Other"; };
+  const RARITY = ["mythic", "rare", "uncommon", "common"];
+  const rarest = (c) => RARITY.find((r) => c.p.some((p) => p[2] === r)) || "other";
+  const GROUPS = {
+    color: [(c) => typeOf(c) === "Land" ? "Lands" : c.c.length > 1 ? "Multicolor" : c.c ? COLORS[c.c] : "Colorless", COLOR_ORDER],
+    type: [typeOf, [...TYPES, "Other"]],
+    mv: [(c) => "Mana value " + (c.v >= 7 ? "7+" : Math.floor(c.v)), null],
+    rarity: [(c) => { const r = rarest(c); return r[0].toUpperCase() + r.slice(1); }, ["Mythic", "Rare", "Uncommon", "Common", "Other"]],
+    name: [(c) => { const k = c.key.replace(/[^a-z0-9]/g, "").charAt(0).toUpperCase(); return /[A-Z]/.test(k) ? k : "#"; }, null],
+  };
+
+  // ---- card pictures: 16 to a sheet file, loaded as piles come near the screen
+  const loads = new Map();
+  const sheetFile = (i) => "s/" + String(Math.floor(i / PER_SHEET)).padStart(3, "0") + ".webp";
+  function load(file) {
+    if (!loads.has(file)) loads.set(file, new Promise((ok, no) => {
+      const img = new Image();
+      img.onload = () => ok(); img.onerror = () => { loads.delete(file); no(new Error(file)); };
+      img.src = file;
+    }));
+    return loads.get(file);
+  }
+  const faceIndex = (c) => (flipped.get(c.n) || 0) % (c.i.length || 1);
+  function art(c) {
+    const box = el("span", "art"), ph = el("span", "ph"), pic = el("span", "pic");
+    ph.append(el("strong", "", c.n), el("small", "", c.t));
+    box.append(ph, pic);
+    box.tile = c.i[faceIndex(c)] ?? -1; // -1: no picture, so the name stays
+    return box;
+  }
+  function paint(box) {
+    if (box.tile < 0 || box.classList.contains("done")) return;
+    box.wanted = true;
+    const file = sheetFile(box.tile), at = box.tile % PER_SHEET;
+    load(file).then(() => {
+      if (!box.wanted) return;
+      const pic = box.lastChild;
+      pic.style.backgroundImage = "url(" + file + ")";
+      pic.style.backgroundPosition = (at % 4) * 100 / 3 + "% " + Math.floor(at / 4) * 100 / 3 + "%";
+      box.classList.add("done");
+    }, () => { /* the name stand-in stays */ });
+  }
+  // Pictures far off screen are let go, so a phone never holds thousands at once.
+  function unpaint(box) { box.wanted = false; box.classList.remove("done"); box.lastChild.style.backgroundImage = ""; }
+  const near = new IntersectionObserver((seen) => {
+    for (const s of seen) for (const box of s.target.querySelectorAll(".art")) (s.isIntersecting ? paint : unpaint)(box);
+  }, { rootMargin: "500px 0px" });
+
+  function cardEl(c) {
+    const wrap = el("div", "card"), b = el("button", "face");
+    b.type = "button";
+    b.setAttribute("aria-label", c.n + ", " + c.qty + (c.qty === 1 ? " copy" : " copies") + ". Show the full card");
+    b.append(art(c));
+    wrap.append(b);
+    const tags = el("div", "tags");
+    if (c.p.some((p) => p[3] !== "normal")) tags.append(el("span", "tag foil", "Foil"));
+    if (c.qty > 1) tags.append(el("span", "tag", "×" + c.qty));
+    if (c.i.length > 1) {
+      const f = el("button", "flip", "Flip"); f.type = "button"; f.setAttribute("aria-label", "Flip " + c.n);
+      f.addEventListener("click", () => { flip(c, b); if (preview.classList.contains("on")) showPreview(b, c); });
+      tags.append(f);
+    }
+    if (tags.childElementCount) wrap.append(tags);
+    b.addEventListener("click", () => openSheet(c, b));
+    b.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") showPreview(b, c); });
+    b.addEventListener("pointerleave", hidePreview);
+    b.addEventListener("focus", () => { if (b.matches(":focus-visible")) showPreview(b, c); });
+    b.addEventListener("blur", hidePreview);
+    return wrap;
+  }
+  function flip(c, from) {
+    flipped.set(c.n, faceIndex(c) + 1);
+    const a = art(c); from.replaceChildren(a); paint(a);
+  }
+
+  // ---- large picture beside the pointer, kept on screen
+  const preview = $("preview");
+  function showPreview(from, c) {
+    const vw = document.documentElement.clientWidth, m = 12, box = from.getBoundingClientRect();
+    // Level with the pile, so the picture stays put while the pointer moves down it.
+    const top = from.closest(".stack").getBoundingClientRect().top;
+    const h = Math.min(469, innerHeight - m * 2), w = h * 63 / 88;
+    const right = vw - box.right - m * 2 >= w;
+    if (!right && box.left - m * 2 < w) return;
+    const a = art(c); preview.replaceChildren(a); paint(a);
+    Object.assign(preview.style, { width: w + "px", height: h + "px", left: (right ? box.right + m : box.left - m - w) + "px", top: Math.max(m, Math.min(top, innerHeight - h - m)) + "px" });
+    preview.classList.add("on");
+  }
+  function hidePreview() { preview.classList.remove("on"); }
+  addEventListener("scroll", hidePreview, { passive: true });
+
+  // ---- the opened card
+  const sheet = $("sheet");
+  let open = null, from = null;
+  function openSheet(c, b) {
+    hidePreview(); open = c; from = b;
+    const a = art(c); $("big").replaceChildren(a); paint(a);
+    $("sheet-name").textContent = c.n;
+    $("sheet-flip").hidden = c.i.length < 2;
+    const list = el("ul", "prints");
+    for (const [set, number, rarity, finish, qty] of c.p) {
+      const li = el("li");
+      if (!number) { li.textContent = qty + " × " + (sets[set] || set.toUpperCase() || "unknown set") + ", not found on Scryfall"; list.append(li); continue; }
+      const link = el("a", "", qty + " × " + (sets[set] || set.toUpperCase()) + " #" + number + ", " + rarity);
+      link.href = "https://scryfall.com/card/" + encodeURIComponent(set) + "/" + encodeURIComponent(number);
+      link.target = "_blank"; link.rel = "noopener"; link.title = "See this printing on Scryfall";
+      li.append(link);
+      if (finish !== "normal") li.append(el("span", "foil-note", finish));
+      list.append(li);
+    }
+    $("sheet-facts").replaceChildren(el("p", "type", c.t), ...(c.m ? [mana(c.m)] : []),
+      ...(c.s || c.x ? [el("p", "text", [c.x, c.s].filter(Boolean).join("\n"))] : []),
+      ...(c.l ? [] : [el("p", "", "Not legal in Commander.")]), list);
+    sheet.showModal(); sheet.scrollTop = 0;
+  }
+  $("sheet-flip").addEventListener("click", () => { flip(open, from); const a = art(open); $("big").replaceChildren(a); paint(a); });
+  $("sheet-close").addEventListener("click", () => sheet.close());
+  sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });
+
+  function update() {
+    const f = state();
+    hits = filterCards(all, f);
+    hidePreview(); near.disconnect();
+    const copies = hits.reduce((n, c) => n + c.qty, 0);
+    $("count").textContent = num(hits.length) + (hits.length === 1 ? " card, " : " cards, ") + num(copies) + (copies === 1 ? " copy" : " copies");
+    $("clear").hidden = !(f.q || f.colors.length || f.type || f.mv || f.rarity || f.foil);
+    $("copy").disabled = !hits.length;
+    $("copy").textContent = "Copy this list";
+    const [key, order] = GROUPS[f.group], groups = new Map();
+    for (const c of hits) { const k = key(c); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
+    const names = order ? order.filter((k) => groups.has(k)) : [...groups.keys()].sort();
+    const sections = names.map((name) => {
+      const cards = groups.get(name), s = el("section", "group"), h = el("h2", "", name), piles = el("div", "piles");
+      h.append(el("span", "", num(cards.length) + (cards.length === 1 ? " card" : " cards")));
+      for (let i = 0; i < cards.length; i += PILE) {
+        const pile = el("div", "stack");
+        pile.append(...cards.slice(i, i + PILE).map(cardEl));
+        piles.append(pile); near.observe(pile);
+      }
+      s.append(h, piles);
+      return s;
+    });
+    $("view").replaceChildren(...(sections.length ? sections : [el("p", "empty", "No cards match. Try fewer words or clear a filter.")]));
+    $("jump").hidden = names.length < 2;
+    $("jump").replaceChildren(...names.map((name, i) => {
+      const b = el("button", "", name); b.type = "button"; b.append(el("span", "", num(groups.get(name).length)));
+      b.addEventListener("click", () => sections[i].scrollIntoView());
+      return b;
+    }));
+  }
+
+  fetch("./data.json", { cache: "no-store" })
+    .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then((d) => {
+      if (d.schema !== 1 || d.kind !== "inventory") throw new Error("unknown page data");
+      sets = d.sets;
+      all = d.cards.map((c) => ({ ...c, key: fold(c.n), hay: fold(c.n + " " + c.t + " " + c.x), qty: c.p.reduce((n, p) => n + p[4], 0) }));
+      const [y, m, day] = d.generated.split("-").map(Number);
+      $("sub").textContent = num(all.reduce((n, c) => n + c.qty, 0)) + " Magic cards, " + num(all.length) + " different, as of " +
+        new Date(y, m - 1, day).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+      for (const t of TYPES) $("type").append(new Option(t, t));
+      for (let i = 0; i <= 7; i++) $("mv").append(new Option(i === 7 ? "7 or more" : String(i), String(i)));
+      for (const [k, label] of Object.entries(COLORS)) {
+        const l = el("label", k), i = el("input"); i.type = "checkbox"; i.value = k; i.id = "color-" + k; i.setAttribute("aria-label", label);
+        l.title = label; l.append(i, el("span", "", k)); $("colors").append(l);
+      }
+      for (const id of ["tools", "bar"]) $(id).hidden = false;
+      let timer;
+      $("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(update, 120); });
+      $("tools").addEventListener("change", (e) => { if (e.target.id !== "q") update(); });
+      $("clear").addEventListener("click", () => {
+        for (const i of document.querySelectorAll("#tools input")) { if (i.type === "checkbox") i.checked = false; else i.value = ""; }
+        for (const id of ["type", "mv", "rarity"]) $(id).value = "";
+        update(); $("q").focus();
+      });
+      $("copy").addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(hits.map((c) => c.qty + " " + c.n).join("\n")); $("copy").textContent = "Copied " + num(hits.length) + " cards"; }
+        catch { $("copy").textContent = "Copying was blocked"; }
+      });
+      // A new version reloads the page: put the search back.
+      const hot = window.claude?.hot;
+      hot?.snapshot?.(state);
+      const s = hot?.data;
+      if (s && typeof s.q === "string") {
+        for (const id of ["q", "type", "mv", "rarity", "group"]) $(id).value = s[id] ?? $(id).value;
+        $("foil").checked = Boolean(s.foil);
+        for (const k of s.colors || []) if ($("color-" + k)) $("color-" + k).checked = true;
+      }
+      update();
+    })
+    .catch((e) => { $("sub").textContent = "The card list did not load (" + e.message + "). Reload the page to try again."; });
+}
+</script>
+</body>
+</html>

@@ -34,6 +34,7 @@ const pkg = JSON.parse(
  */
 const PLUGIN_ONLY_TOOLS: ReadonlyMap<string, string> = new Map([
   ["card_images", "returns local file paths; the Chat tab has no shell or Artifact tool to use them"],
+  ["inventory_page", "makes files for the update-inventory skill to publish; same reason (MCP-PRD CAP-07)"],
 ]);
 
 describe("the plugin-only exemption is exact", () => {
@@ -45,8 +46,8 @@ describe("the plugin-only exemption is exact", () => {
     }
   });
 
-  test("the exemption names card_images and nothing else", () => {
-    assert.deepEqual([...PLUGIN_ONLY_TOOLS.keys()], ["card_images"]);
+  test("the exemption names card_images and inventory_page and nothing else", () => {
+    assert.deepEqual([...PLUGIN_ONLY_TOOLS.keys()], ["card_images", "inventory_page"]);
   });
 
   // The exemption is enforced by the server, not merely by the manifest's silence: the bundle

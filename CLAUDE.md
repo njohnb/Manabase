@@ -42,7 +42,7 @@ holds the planning prompts that generated the PRDs.
 npm run build       # esbuild bundle -> dist/index.js (self-contained, no runtime deps)
 npm run typecheck   # tsc --noEmit
 npm run lint:docs   # scripts/check-doc-links.mjs — every link and anchor in docs/ + README.md
-npm test            # node --experimental-strip-types --test  (634 tests, 148 suites)
+npm test            # node --experimental-strip-types --test  (664 tests, 154 suites)
 npm run acceptance  # scripts/cap01-live.mjs — 16 LIVE checks against real Scryfall
 npm run acceptance:rules # scripts/cr-live.mjs — 18 LIVE checks, 2 Wizards requests, no Scryfall
 npm run pack:mcpb   # stage + stamp + pack build/manabase.mcpb (PC-03)
@@ -103,6 +103,10 @@ src/tools/collection-import.ts collectionImport() (CAP-06) — a ManaBox CSV rep
                         collection under <cacheDir>/collection/; src/collection/ parses the export,
                         fetches details by id and holds the injected fs. Both surfaces
 skills/card-gallery/    PC-07 — SKILL.md, viewer.html (copied unchanged), data-schema.md
+src/tools/inventory-page.ts inventoryPage() (CAP-07) — the inventory page's data.json and 16-picture
+                        WebP sheets under <cacheDir>/inventory/; src/inventory/ holds layout, pixels
+                        and the wasm codec (only index.ts imports .wasm). Plugin surface only
+skills/update-inventory/ PC-09 — the /update-inventory command and its page.html
 skills/commander-deck-tuning/ PC-08 — judging and swapping cards in an existing deck
 src/tools/register.ts     tool definitions + dispatchToolCall(clients, name, args) + registerTools
 tests/                  handlers called as plain functions; fixtures under tests/fixtures/
@@ -997,12 +1001,18 @@ decks, and **the slot bands live only in `PC-05`'s skill**. A swap list is the g
 run (`PC-07` amended), on a separate proposed swaps page. Not verified: the fresh-reader no-facts
 review, and a real published page with Export. `PQ-07` is answered for pasted lists only.
 
-**`CAP-06` (`collection_import`, seventh tool) is `delivered` on `feat/collection-import`, 2026-12-31 —
-unmerged, not a slice.** A refresh saves at once; losing over 10% of copies stops until called with the
+**`CAP-06` (`collection_import`, seventh tool) is `delivered`, 2026-12-31 — merged as PR #66,
+released as `v0.8.0`, not a slice.** A refresh saves at once; losing over 10% of copies stops until called with the
 returned token. Nothing searches the collection yet (`OQ-17`). **A real Scryfall 429 was hit:** 32 of 37
 back-to-back requests at 500 ms, and Scryfall's own text says 60 seconds, so the Scryfall client waits
 61 s and a long run must rest between batches. The author approved changing `MCP-PRD.md` §3.4 from 30 to 60. Live
 acceptance was 15/16: check 9 fails because Scryfall serves no price for that printing.
+
+**`CAP-07` (`inventory_page`, eighth tool, plugin only) and `PC-09` (`/update-inventory <csv>`) were built
+2026-12-31 in PR #67, not a slice.** A picture keeps its place
+on its sheet until under half the places are in use, so a refresh normally uploads only the last sheets; what the page already has is known only from `published_build`. Not verified: a whole-collection
+build and a run publishing a real page. `@jsquash/webp` is pinned at 1.5.0 on purpose: three newer versions
+appeared in one day after months of silence. Gallery and inventory piles must not move on hover.
 
 Pre-triage feature ideas live in `IDEAS.md` at the repo root — non-binding, `IDEA-0N` IDs, captured
 by `/idea`. It is upstream of triage: an idea there has no `CAP`, `PC`, or slice yet. Questions

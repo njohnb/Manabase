@@ -105,6 +105,18 @@ with an Export button that copies the list or saves it as a text file
 ([`docs/PLUGIN-PRD.md` PC-08](./docs/PLUGIN-PRD.md#pc-08--commander-deck-tuning), `specified`). The
 published gallery page has not been checked with it yet.
 
+**Your own collection, added 2026-12-31.** Export your collection from ManaBox as CSV and type
+`/manabase:update-inventory` followed by the file's full path. Manabase imports it and creates a private,
+searchable page of every card you own, as card images in piles, which you can then share. After adding or
+removing cards in ManaBox, export again and run the command again: the same page is updated, and only what
+changed is uploaded. The first run of a collection of thousands takes several minutes. It needs Claude Code;
+on the Chat tab the collection can be imported but the page cannot be made. The import is in
+`v0.8.0` and later; the command and its page came after it, in PR #67, and have not yet been run on a whole
+collection. Claude cannot yet search the collection when building decks
+([`docs/PLUGIN-PRD.md` PC-09](./docs/PLUGIN-PRD.md#pc-09--update-inventory),
+[`docs/MCP-PRD.md` CAP-06](./docs/MCP-PRD.md#cap-06--collection-import) and
+[CAP-07](./docs/MCP-PRD.md#cap-07--inventory-page-files)).
+
 ## Where it runs
 
 Manabase is a Claude Code plugin, and a plugin does not reach every surface the same way. Surface
@@ -274,6 +286,7 @@ skills/
   scryfall-query-craft/  PC-01 — SKILL.md plus reference/ files read on demand
   mtg-rules/             PC-06 — rules and rulings citation; SKILL.md only
   card-gallery/          PC-07 — card image pages; SKILL.md, viewer.html template, data-schema.md
+  update-inventory/      PC-09 — the /update-inventory command; SKILL.md and page.html
 src/                   MCP server source (TypeScript)
 dist/                  committed build output — NOT gitignored (P-09)
 tests/                 handlers called as plain functions, no server (MCP-PRD D-03)

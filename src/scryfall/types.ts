@@ -34,11 +34,13 @@ export interface ScryfallCardFace {
 }
 
 /**
- * Only the one format read: `display`, the 672×936 WebP (MCP-PRD §4.1.4, addendum 2026-11-15).
- * The URI is used exactly as served — never assembled from a card `id`.
+ * Only the two formats read: `display`, the 672×936 WebP (MCP-PRD §4.1.4, addendum 2026-11-15),
+ * and `grid`, the 488×680 one, for the inventory page (CAP-07). Each URI is used exactly as
+ * served — never assembled from a card `id`.
  */
 export interface ScryfallImageUris {
   display?: string;
+  grid?: string;
 }
 
 export interface ScryfallCard {

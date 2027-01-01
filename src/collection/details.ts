@@ -19,6 +19,12 @@ function pickFace(source: ScryfallCard | ScryfallCardFace): StoredFace {
   return Object.fromEntries(FACE_FIELDS.filter((f) => source[f] !== undefined).map((f) => [f, source[f]]));
 }
 
+/** A card whose faces have pictures of their own has none at the top level (MCP-PRD §4.1.4). */
+function pictures(card: ScryfallCard): string[] {
+  const sources = card.image_uris !== undefined ? [card] : (card.card_faces ?? []);
+  return sources.map((s) => s.image_uris?.grid).filter((uri) => uri !== undefined);
+}
+
 function toStored(card: ScryfallCard, fetched_at: string): StoredCard {
   // A few layouts carry `oracle_id` only on their faces (MCP-PRD CAP-06).
   const oracle_id = card.oracle_id ?? card.card_faces?.[0]?.oracle_id;
@@ -31,8 +37,10 @@ function toStored(card: ScryfallCard, fetched_at: string): StoredCard {
     ...(card.keywords !== undefined ? { keywords: card.keywords } : {}),
     rarity: card.rarity,
     set: card.set,
+    ...(card.set_name !== undefined ? { set_name: card.set_name } : {}),
     ...(card.collector_number !== undefined ? { collector_number: card.collector_number } : {}),
     ...(card.legalities?.["commander"] !== undefined ? { commander: card.legalities["commander"] } : {}),
+    images: pictures(card),
     ...(card.card_faces !== undefined ? { faces: card.card_faces.map(pickFace) } : {}),
   };
 }
@@ -53,6 +61,8 @@ export async function fetchDetails(
   const fetchedAt = new Date(now).toISOString();
   const wanted = ids.filter((id) => {
     const known = cards[id];
+    // Saved before pictures were kept (CAP-07): fetch it once more.
+    if (known !== undefined && !known.not_found && known.images === undefined) return true;
     // Negated so an unreadable date counts as old.
     return known === undefined || !(now - Date.parse(known.fetched_at) <= MAX_AGE_MS);
   });

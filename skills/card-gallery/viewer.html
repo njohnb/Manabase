@@ -118,10 +118,10 @@ h1 { margin: 0; font: 700 clamp(26px, 4.4vw, 40px)/1.1 var(--font-display); lett
 .piles { display: grid; gap: 26px 16px; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); align-items: start; }
 .pile { display: grid; gap: 8px; min-width: 0; }
 .stack { display: flex; flex-direction: column; }
-.stack > .card + .card { margin-top: var(--strip); transition: margin-top .14s ease-out; }
-/* The card under the pointer (or keyboard focus) shows whole: every card below it slides down
-   instead of being covered, so the rest of the pile stays readable while you move through it. */
-.stack > .card:hover + .card, .stack > .card:focus-within + .card { margin-top: 8px; }
+.stack > .card + .card { margin-top: var(--strip); }
+/* The pile never moves: each card's visible strip stays where it is, so the pointer is always on
+   the card it looks to be on. The card is marked here and shown whole in the preview beside it. */
+.stack > .card:hover::after, .stack > .card:focus-within::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--accent); border-radius: 4.5% / 3.2%; pointer-events: none; }
 
 .card { position: relative; width: 100%; aspect-ratio: var(--card-ratio); max-width: 100%; }
 .card .face { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 4.5% / 3.2%; }
@@ -1254,12 +1254,14 @@ footer p { margin: 0; }
   function showPreview(anchor, entry, card) {
     const vw = document.documentElement.clientWidth, vh = window.innerHeight, m = 12;
     const r = anchor.getBoundingClientRect();
+    // Level with the pile, not the card, so the picture stays put while the pointer moves down it.
+    const top = (anchor.closest(".stack") || anchor).getBoundingClientRect().top;
     const right = vw - r.right - m * 2, left = r.left - m * 2;
     const { w, h } = fitSize(Math.max(right, left, 160), vh - m * 2);
     preview.replaceChildren(art(entry, card));
     preview.style.width = w + "px"; preview.style.height = h + "px";
     const x = right >= w ? r.right + m : left >= w ? r.left - m - w : Math.max(m, (vw - w) / 2);
-    const y = Math.min(Math.max(m, r.top), vh - h - m);
+    const y = Math.min(Math.max(m, top), vh - h - m);
     preview.style.left = x + "px"; preview.style.top = Math.max(m, y) + "px";
     preview.classList.add("on");
   }

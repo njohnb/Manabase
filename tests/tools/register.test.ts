@@ -172,11 +172,11 @@ describe("toolDefinitions", () => {
     assert.equal(tool.description, EXPECTED_DESCRIPTION);
   });
 
-  test("[CAP-03 to CAP-06] tools/list reports exactly SEVEN tools, collection_import last", () => {
-    assert.equal(toolDefinitions.length, 7);
+  test("[CAP-03 to CAP-07] tools/list reports exactly EIGHT tools, inventory_page last", () => {
+    assert.equal(toolDefinitions.length, 8);
     assert.deepEqual(
       toolDefinitions.map((t) => t.name),
-      ["card_search", "combo_search", "combo_find_deck", "card_rulings", "rules_lookup", "card_images", "collection_import"],
+      ["card_search", "combo_search", "combo_find_deck", "card_rulings", "rules_lookup", "card_images", "collection_import", "inventory_page"],
     );
   });
 
@@ -970,7 +970,7 @@ describe("registerTools — per-surface registration (code review)", () => {
     assert.ok((await fake.list()).includes("card_images"));
   });
 
-  test("the MCPB surface lists every tool except card_images", async () => {
+  test("the MCPB surface lists every tool except card_images and inventory_page", async () => {
     const fake = fakeServer();
     registerTools(fake.server, makeClients().clients, "mcpb");
     assert.deepEqual(await fake.list(), ["card_search", "combo_search", "combo_find_deck", "card_rulings", "rules_lookup", "collection_import"]);
